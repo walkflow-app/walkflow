@@ -127,7 +127,11 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
   merge (or one on the release pull request after the last of them was merged), once its checks in HARDWARE-TESTS.md passed
   on a treadmill (`scripts/release-gate.mjs`, in `release.yml` and the `release` skill).
 
-**Features** are built as tasks: sub-issues of an issue of type *Feature*, each with its blockers ("blocked by"). The
+**Features** are built locally, not on GitHub: one issue of type *Feature*, and one pull request per repository, reviewed
+before it is opened (`Local-Review: done`) and merged by the session that built it after green checks. Before merging, the
+session runs `node scripts/agent-pipeline.mjs protected <pr>`, which exits 0 only when nothing waits for the maintainer.
+
+Older features were built as tasks, sub-issues each with its blockers ("blocked by"), and the machinery still runs: the
 feature is approved by a comment that is only `approved`, by an owner in `.github/CODEOWNERS`. `dispatch.yml` (when an
 issue closes, and every hour) starts each open task of an approved feature whose blockers are all closed and that has none
 of `needs-maintainer`, `stuck` and `hold`: it sets `agent-ready` and starts `claude.yml` with the issue number, at most
