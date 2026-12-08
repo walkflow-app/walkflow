@@ -418,6 +418,7 @@ export const de: Messages = {
     mapShow: 'Karte anzeigen',
     mapHide: 'Karte ausblenden',
     mapLabel: 'Karte der Strecke',
+    mapStartFinish: 'Start und Ziel',
     mapFailed: 'Die Karte konnte nicht geladen werden. Sie braucht eine Internetverbindung.',
     mapZoomIn: 'Vergrößern',
     mapZoomOut: 'Verkleinern',

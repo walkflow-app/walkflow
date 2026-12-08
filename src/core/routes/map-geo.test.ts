@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routeBounds, routeLine, routeOutline } from './map-geo';
+import { routeBounds, routeLine, routeOutline, isLoop } from './map-geo';
 
 const points = [{ lat: 48.1, lon: 11.5, ele: 520 }, { lat: 48.103, lon: 11.49, ele: 523 }, { lat: 48.098, lon: 11.507, ele: 521 }];
 
@@ -73,5 +73,29 @@ describe('routeOutline', () => {
   it('copes with a route that is a single point on the ground', () => {
     const o = routeOutline([{ lat: 1, lon: 1 }, { lat: 1, lon: 1 }], 64, 4);
     expect(nums(o.d).every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('isLoop', () => {
+  // 0.001 degrees of latitude are about 111 m
+  const square = [{ lat: 52, lon: 13 }, { lat: 52.002, lon: 13 }, { lat: 52.002, lon: 13.003 }, { lat: 52, lon: 13.003 }];
+
+  it('is a loop when the track ends where it started', () => {
+    expect(isLoop([...square, square[0]!])).toBe(true);
+  });
+
+  it('is a loop when the track ends a few metres from the start, as recorded tracks do', () => {
+    expect(isLoop([...square, { lat: 52.0003, lon: 13 }])).toBe(true);
+  });
+
+  it('is not a loop when the track ends elsewhere', () => {
+    expect(isLoop(square)).toBe(false);
+    expect(isLoop([...square, { lat: 52.001, lon: 13 }])).toBe(false);
+  });
+
+  it('is not a loop when the whole track stays around the start', () => {
+    expect(isLoop([{ lat: 52, lon: 13 }, { lat: 52.0003, lon: 13 }])).toBe(false);
+    expect(isLoop([{ lat: 52, lon: 13 }])).toBe(false);
+    expect(isLoop([])).toBe(false);
   });
 });

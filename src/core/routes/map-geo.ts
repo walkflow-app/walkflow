@@ -1,6 +1,6 @@
 // What the map needs from a route, as plain data: no map library here, so it is testable without a browser.
 
-import type { RoutePoint } from './routes';
+import { distanceBetween, type RoutePoint } from './routes';
 
 /** [longitude, latitude], the order maps use */
 export type LngLat = [number, number];
@@ -25,6 +25,16 @@ export interface RouteLine {
 
 export function routeLine(points: readonly RoutePoint[]): RouteLine {
   return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map(p => [p.lon, p.lat] as LngLat) } };
+}
+
+/** A track that ends this close to its start is a loop: recorded tracks rarely close to the metre */
+const LOOP_GAP = 50;
+
+/** Whether start and finish are the same place. A track that never leaves the start is not a loop. */
+export function isLoop(points: readonly RoutePoint[]): boolean {
+  const start = points[0];
+  if (!start || distanceBetween(start, points.at(-1)!) > LOOP_GAP) return false;
+  return points.some(p => distanceBetween(start, p) > LOOP_GAP);
 }
 
 const OUTLINE_MAX_POINTS = 120;

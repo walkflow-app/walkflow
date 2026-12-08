@@ -427,6 +427,7 @@ export const uk = {
     mapShow: 'Показати карту',
     mapHide: 'Сховати карту',
     mapLabel: 'Карта маршруту',
+    mapStartFinish: 'Старт і фініш',
     mapFailed: 'Не вдалося завантажити карту. Потрібне інтернет-з’єднання.',
     mapZoomIn: 'Збільшити',
     mapZoomOut: 'Зменшити',

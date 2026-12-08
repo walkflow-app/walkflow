@@ -4,7 +4,7 @@
 import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { routeBounds, routeLine } from '../../core/routes/map-geo';
+import { isLoop, routeBounds, routeLine } from '../../core/routes/map-geo';
 import { applyTint, mapTint } from '../../core/routes/map-tint';
 import { placeWaypoints, waypointText } from '../../core/routes/route-waypoints';
 import { analyzeRoute, type Route } from '../../core/routes/routes';
@@ -27,6 +27,8 @@ export interface RouteMapOptions {
   tint: boolean;
   /** Texts of the map's own controls and gesture hints */
   locale: Record<string, string>;
+  /** Name of the marker where a loop starts and finishes */
+  startFinish: string;
   /** The style, a tile or the WebGL context failed to load */
   onError(): void;
 }
@@ -63,6 +65,8 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
   let marker: Marker | null = null;
   /** The waypoints of the route on show, a small marker each with its name as the tooltip */
   let waypointMarkers: Marker[] = [];
+  /** Where a loop starts and finishes; null for a route from one place to another */
+  let loopMarker: Marker | null = null;
 
   function draw(route: Route) {
     const data = routeLine(route.points);
@@ -76,6 +80,7 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
       map.addLayer({ id: 'route-line', type: 'line', source: SOURCE, layout, paint: { 'line-color': COLORS[opts.dark ? 'dark' : 'light'].line, 'line-width': 4 } });
     }
     drawWaypoints(route);
+    drawStartFinish(route);
     fit(route);
     shown = route;
     touched = false;
@@ -90,6 +95,19 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
       el.title = waypointText(w.name, lang) ?? '';
       return new Marker({ element: el }).setLngLat([w.lon, w.lat]).addTo(map);
     });
+  }
+
+  function drawStartFinish(route: Route) {
+    loopMarker?.remove();
+    loopMarker = null;
+    if (!isLoop(route.points)) return;
+    const el = document.createElement('div');
+    el.className = 'map-start-finish';
+    el.title = opts.startFinish;
+    el.setAttribute('role', 'img');
+    el.setAttribute('aria-label', opts.startFinish);
+    const { lat, lon } = route.points[0]!;
+    loopMarker = new Marker({ element: el }).setLngLat([lon, lat]).addTo(map);
   }
 
   function fit(route: Route) {
@@ -124,6 +142,8 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
     destroy() {
       for (const m of waypointMarkers) m.remove();
       waypointMarkers = [];
+      loopMarker?.remove();
+      loopMarker = null;
       marker?.remove();
       marker = null;
       map.remove();
