@@ -419,6 +419,7 @@ export const en = {
     mapShow: 'Show map',
     mapHide: 'Hide map',
     mapLabel: 'Map of the route',
+    mapStartFinish: 'Start and finish',
     mapFailed: 'The map could not be loaded. It needs an internet connection.',
     mapZoomIn: 'Zoom in',
     mapZoomOut: 'Zoom out',

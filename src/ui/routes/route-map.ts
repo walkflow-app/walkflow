@@ -70,7 +70,7 @@ export function createMapSlot(box: HTMLElement, style: () => { url: string; dark
       const { createRouteMap } = await import('./map-view');
       if (gen !== generation || !wanted()) return;
       const chosen = style();
-      map = createRouteMap(box, { style: chosen.url, dark: chosen.dark, tint: isDefaultMapStyle(chosen.url, chosen.dark), locale: mapLocale(), onError: () => onProblem(t.routes.mapFailed) });
+      map = createRouteMap(box, { style: chosen.url, dark: chosen.dark, tint: isDefaultMapStyle(chosen.url, chosen.dark), locale: mapLocale(), startFinish: t.routes.mapStartFinish, onError: () => onProblem(t.routes.mapFailed) });
       map.show(route!);
       shown = key(route!);
       map.mark(pos);

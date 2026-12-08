@@ -421,6 +421,7 @@ export const fr: Messages = {
     mapShow: 'Afficher la carte',
     mapHide: 'Masquer la carte',
     mapLabel: 'Carte du parcours',
+    mapStartFinish: 'Départ et arrivée',
     mapFailed: 'La carte n’a pas pu être chargée. Elle nécessite une connexion Internet.',
     mapZoomIn: 'Zoom avant',
     mapZoomOut: 'Zoom arrière',
