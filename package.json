@@ -24,7 +24,7 @@
   },
   "devDependencies": {
     "@noble/secp256k1": "3.2.0",
-    "@trystero-p2p/nostr": "0.26.0",
+    "@trystero-p2p/nostr": "0.27.0",
     "@types/node": "26.6.11",
     "@types/web-bluetooth": "0.0.22",
     "electron": "45.6.1",
@@ -35,7 +35,7 @@
     "maplibre-gl": "6.21.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
-    "trystero": "0.26.0",
+    "trystero": "0.27.0",
     "typescript": "7.0.2",
     "vite": "8.4.1",
     "vite-plugin-pwa": "2.0.0",
