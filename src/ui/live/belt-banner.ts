@@ -1,6 +1,7 @@
 // The banner over the live figures: green while the belt gets ready to start (and fading out), red while it stops (and
 // getting stronger), a grey "not connected" overlay without a connection. Display only: nothing here sends anything or
-// holds anything back, it follows the belt phase of the treadmill (ftms-treadmill: state.belt) and the measured speed. No DOM.
+// holds anything back, it follows the belt phase of the treadmill (ftms-treadmill: state.belt), the measured speed and, for a stop at
+// the treadmill itself, the treadmill's Post-Workout hint (Training Status 0f). No DOM.
 
 import { MOVING_KMH, STANDING_KMH, START_MS, STOP_MAX_MS } from 'ftms-treadmill';
 
@@ -8,6 +9,8 @@ export { START_MS } from 'ftms-treadmill';
 
 /** How long the red stays after the belt stands */
 export const STOP_HOLD_MS = 3000;
+/** A stop that a hint started counts as a hint without a stop while the red is below this: the belt has not slowed down */
+const HINT_FALL = 0.05;
 
 type BannerKind = 'none' | 'start' | 'stopping' | 'stopped' | 'offline';
 export interface BannerState {
@@ -23,7 +26,7 @@ export class BeltBanner {
   private isConnected = false;
   private speedNow: number | undefined;
   private startAt: number | null = null;
-  private stop: { at: number; from: number; strongest: number; standingAt: number | null } | null = null;
+  private stop: { at: number; from: number; strongest: number; standingAt: number | null; byHint: boolean } | null = null;
 
   setConnected(connected: boolean): void {
     this.isConnected = connected;
@@ -38,11 +41,32 @@ export class BeltBanner {
 
   /** A stop or pause was sent, or the treadmill says it stopped. Nothing to show if the belt does not move. */
   stopRequested(nowMs: number): void {
-    if (this.stop) return;
+    // A stop that is under way keeps its banner; one that only a hint started and that the belt did not follow (it went on, or
+    // faster) starts anew from the speed the belt has now, so a later real stop gets all its time and its colour
+    if (this.stop && !this.hintWithoutFall(this.stop)) return;
     this.startAt = null;
+    this.stop = null;
     const v = this.speedNow;
     if (v === undefined || v < STANDING_KMH) return;
-    this.stop = { at: nowMs, from: v, strongest: 0, standingAt: null };
+    this.stop = { at: nowMs, from: v, strongest: 0, standingAt: null, byHint: false };
+  }
+
+  private hintWithoutFall(s: { strongest: number; standingAt: number | null; byHint: boolean }): boolean {
+    return s.byHint && s.strongest < HINT_FALL && s.standingAt === null;
+  }
+
+  /**
+   * The treadmill hints at a stop (Training Status "Post-Workout"). At the treadmill's own Stop it comes with the first
+   * slowing, 4 to 8 s before the report that the belt stopped, and no phase changes by it (ftms-treadmill). The banner starts
+   * without colour and gets red with the speed falling, so a hint with a belt that goes on shows nothing (and a stop that comes
+   * later starts it anew, see stopRequested). A start under way is left alone: if a hint comes during the countdown, the belt
+   * does not move yet.
+   */
+  stopHinted(nowMs: number): void {
+    if (this.startAt !== null) return;
+    const had = this.stop !== null;
+    this.stopRequested(nowMs);
+    if (!had && this.stop) this.stop.byHint = true;
   }
 
   /** The measured speed of the belt in km/h */
