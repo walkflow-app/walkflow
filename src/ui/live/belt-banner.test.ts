@@ -116,3 +116,88 @@ describe('BeltBanner: stop', () => {
     expect(b.state(1100).opacity).toBe(0.5);
   });
 });
+
+describe('BeltBanner: a stop at the treadmill itself (the Post-Workout hint)', () => {
+  it('starts without colour at the hint and gets redder as the belt slows, then says it stands and is gone', () => {
+    const b = connected();
+    b.speed(3.5, 0);
+    b.stopHinted(1000);
+    expect(b.state(1000)).toEqual({ kind: 'stopping', opacity: 0 });
+    b.speed(2.8, 2000);
+    expect(b.state(2000).opacity).toBeCloseTo(0.2, 5);
+    b.speed(1, 4000);
+    expect(b.state(4000).opacity).toBeCloseTo(1 - 1 / 3.5, 5);
+    b.speed(0, 7000);
+    expect(b.state(7000)).toEqual({ kind: 'stopped', opacity: 1 });
+    expect(b.state(7000 + STOP_HOLD_MS)).toEqual({ kind: 'none', opacity: 0 });
+  });
+
+  it('shows nothing when the belt does not move or its speed is not known', () => {
+    const idle = connected();
+    idle.speed(0, 0);
+    idle.stopHinted(100);
+    expect(idle.state(100).kind).toBe('none');
+    const unknown = connected();
+    unknown.stopHinted(100);
+    expect(unknown.state(100).kind).toBe('none');
+  });
+
+  it('leaves a start under way alone: the hint can come while the treadmill counts down', () => {
+    const b = connected();
+    b.startRequested(0);
+    b.stopHinted(500);
+    expect(b.state(500).kind).toBe('start');
+  });
+
+  it('does not begin again after the app stopped the belt itself', () => {
+    const b = connected();
+    b.speed(4, 0);
+    b.stopRequested(1000);
+    b.speed(2, 2000);
+    b.stopHinted(2500);
+    expect(b.state(2500)).toEqual({ kind: 'stopping', opacity: 0.5 });
+  });
+
+  it('shows no colour when the belt does not slow down, and ends by itself', () => {
+    const b = connected();
+    b.speed(3.5, 0);
+    b.stopHinted(1000);
+    b.speed(3.5, 3000);
+    expect(b.state(3000)).toEqual({ kind: 'stopping', opacity: 0 });
+    expect(b.state(60_000).kind).toBe('none');
+  });
+
+  it('gives a stop that follows a hint with a belt that went on its own banner, from the speed it has then', () => {
+    const b = connected();
+    b.speed(3.5, 0);
+    b.stopHinted(1000);
+    b.speed(6, 5000);
+    b.stopRequested(15_000);
+    b.speed(3, 16_000);
+    expect(b.state(16_000)).toEqual({ kind: 'stopping', opacity: 0.5 });
+    expect(b.state(15_000 + 19_000).kind).toBe('stopping');
+    b.speed(0, 26_000);
+    expect(b.state(26_000)).toEqual({ kind: 'stopped', opacity: 1 });
+  });
+
+  it('keeps the banner of a stop that is under way when the app stops the belt as well', () => {
+    const b = connected();
+    b.speed(4, 0);
+    b.stopHinted(1000);
+    b.speed(2, 2000);
+    b.stopRequested(2500);
+    expect(b.state(2500)).toEqual({ kind: 'stopping', opacity: 0.5 });
+    b.speed(1, 3000);
+    expect(b.state(3000).opacity).toBe(0.75);
+  });
+
+  it('is forgotten when the connection is lost', () => {
+    const b = connected();
+    b.speed(3.5, 0);
+    b.stopHinted(1000);
+    b.setConnected(false);
+    b.setConnected(true);
+    expect(b.state(1500).kind).toBe('none');
+  });
+});
+

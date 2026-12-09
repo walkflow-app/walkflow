@@ -19,7 +19,7 @@ function fakeTreadmill() {
 function rig(opts: { active?: boolean } = {}) {
   const tm = fakeTreadmill();
   const figures = newFigures();
-  const banner = { startRequested: vi.fn(), stopRequested: vi.fn(), speed: vi.fn() };
+  const banner = { startRequested: vi.fn(), stopRequested: vi.fn(), stopHinted: vi.fn(), speed: vi.fn() };
   const runner = { active: opts.active ?? false, abort: vi.fn(), tick: vi.fn() };
   const recorder = { feed: vi.fn() };
   const log = vi.fn();
@@ -84,6 +84,16 @@ describe('the program tick (#49 D)', () => {
 });
 
 describe('the banner', () => {
+  it('learns of a stop at the treadmill from the Post-Workout hint, and from nothing else', () => {
+    const r = rig();
+    r.tm.emit('trainingStatus', { hex: '01 0e', status: 0x0e, text: 'Pre-Workout' });
+    r.tm.emit('trainingStatus', { hex: '01 01', status: 0x01, text: 'Idle' });
+    r.tm.emit('trainingStatus', { hex: '01 ff', status: null, text: null });
+    expect(r.banner.stopHinted).not.toHaveBeenCalled();
+    r.tm.emit('trainingStatus', { hex: '01 0f', status: 0x0f, text: 'Post-Workout' });
+    expect(r.banner.stopHinted).toHaveBeenCalledWith(5000);
+  });
+
   it('follows the belt phase and the measured speed', () => {
     const r = rig();
     r.tm.emit('phase', 'starting');

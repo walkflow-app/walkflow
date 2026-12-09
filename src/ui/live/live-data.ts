@@ -27,7 +27,7 @@ export const newFigures = (): Figures => ({ cur: {}, samples: [] });
 export interface LiveDataHost {
   tm: Pick<Treadmill, 'on'>;
   figures: Figures;
-  banner: Pick<BeltBanner, 'startRequested' | 'stopRequested' | 'speed'>;
+  banner: Pick<BeltBanner, 'startRequested' | 'stopRequested' | 'stopHinted' | 'speed'>;
   runner: Pick<ProgramRunner, 'active' | 'abort' | 'tick'>;
   recorder: Pick<RunRecorder, 'feed'>;
   now(): number;
@@ -53,6 +53,9 @@ function endText(reason: Exclude<EndReason, 'standstill'>): Text {
     case 'safety-key': return () => t.program.endedBy(describeMachineStatus({ kind: 'safety-key' }));
   }
 }
+
+/** Training Status "Post-Workout" (the library keeps it to itself, see ftms-treadmill `reports.ts`) */
+const TRAINING_POST_WORKOUT = 0x0f;
 
 export function setupLiveData(host: LiveDataHost) {
   const { tm, figures, banner, runner } = host;
@@ -104,7 +107,11 @@ export function setupLiveData(host: LiveDataHost) {
     host.log(t.machine.status(hex, event ? describeMachineStatus(event) : null));
     if (event?.kind === 'control-lost') host.log(t.machine.controlLostLog);
   });
-  tm.on('trainingStatus', ({ hex, text }) => host.log(t.machine.training(hex, text)));
+  tm.on('trainingStatus', ({ hex, status, text }) => {
+    host.log(t.machine.training(hex, text));
+    // A stop at the treadmill itself: the report that the belt stopped comes when it already stands, this hint when it slows
+    if (status === TRAINING_POST_WORKOUT) banner.stopHinted(host.now());
+  });
   tm.on('controlResponse', r => host.log(`← ${describeControlPointResponse(r)}`));
   tm.on('notice', n => {
     host.log(noticeText(n));
