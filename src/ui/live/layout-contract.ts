@@ -290,7 +290,7 @@ export function checkLayoutContract(input: ContractInput): string[] {
   // 5. Quiet mode hides only the safety notice, developer mode only the console and the log
   for (const r of rules) {
     if (/\[data-quiet=/.test(r.selector) && r.decls.display === 'none' && !/safety-notice|safetyNotice|module-notice/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" hides more than the safety notice in quiet mode`);
-    if (/\[data-dev(tools)?=/.test(r.selector) && r.decls.display === 'none' && !/#consoleCard|#logCard|\.dev-toggle|#devDemo|\.more/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" hides more than the console in developer mode`);
+    if (/\[data-dev(tools)?=/.test(r.selector) && r.decls.display === 'none' && !/#consoleCard|#logCard|\.dev-toggle|#devDemo|\.more\b(?![-_])/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" hides more than the console in developer mode`);
   }
 
   // 6. The layout file touches nothing of the stop bar, and every rule of it except its two fallbacks sits behind the large media query

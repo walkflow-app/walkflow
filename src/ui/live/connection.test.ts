@@ -102,6 +102,34 @@ describe('the treadmill count', () => {
 
 // What the stage shows around the connection (conn-state.ts, data-conn on <html>): the module is hidden while it says "fresh", so
 // "fresh" must never be there while the treadmill is connected, and a break that may leave the belt running is never "fresh".
+describe('the demo flag (the log and the console show with the demo treadmill)', () => {
+  const up = (r: ReturnType<typeof rig>) => { r.host.tm.state.connected = true; return Promise.resolve({}); };
+
+  it('is on after a demo connect and off after a real one', async () => {
+    const r = rig(() => up(r));
+    await r.conn.connect('demo');
+    expect(r.host.demo).toHaveBeenLastCalledWith(true);
+    const s = rig(() => up(s));
+    await s.conn.connect('ble');
+    expect(s.host.demo).toHaveBeenLastCalledWith(false);
+  });
+
+  it('goes off when the connection ends', async () => {
+    const r = rig(() => up(r));
+    await r.conn.connect('demo');
+    r.host.tm.state.connected = false;
+    (r.host.tm.on.mock.calls.find(c => c[0] === 'disconnected')![1] as (e: { wasRunning: boolean }) => void)({ wasRunning: false });
+    expect(r.host.demo).toHaveBeenLastCalledWith(false);
+  });
+
+  it('is off before a connect is tried, so a failed connect never leaves it on', async () => {
+    const r = rig(() => Promise.reject(new Error('no device')));
+    await r.conn.connect('ble').catch(() => undefined);
+    expect(r.host.demo.mock.calls[0]).toEqual([false]);
+    expect(r.host.demo).toHaveBeenLastCalledWith(false);
+  });
+});
+
 describe('data-conn follows the connection', () => {
   const state = () => (document.documentElement.dataset as Record<string, string>).conn;
   /** What the library says when the connection ends */

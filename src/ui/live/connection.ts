@@ -72,6 +72,7 @@ export function setupConnection(host: ConnectionHost) {
   async function connect(kind: 'ble' | 'demo') {
     if (connected() || connecting || !(await ensureDisclaimer())) return;
     connecting = true;
+    host.demo(false);
     $button('connect').disabled = true;
     $button('demo').disabled = true;
     try {
