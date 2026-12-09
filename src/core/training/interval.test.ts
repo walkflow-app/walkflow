@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endingSoon, stepBars, timeLeftTotal, traceX, upcoming, workoutPosition } from './interval';
+import { endingSoon, stepBars, timeLeftTotal, tracePath, traceX, upcoming, workoutPosition } from './interval';
 import type { ProgramProgress, ProgramStep } from './program';
 
 describe('stepBars', () => {
@@ -144,5 +144,20 @@ describe('timeLeftTotal: the time left of the whole workout, only when every ste
 
   it('is nothing for no steps', () => {
     expect(timeLeftTotal([], progress([], -1, null))).toBeNull();
+  });
+});
+
+describe('tracePath', () => {
+  it('is empty without points', () => {
+    expect(tracePath([], 100)).toBe('');
+  });
+
+  it('joins the points of one stretch with lines', () => {
+    expect(tracePath([{ x: 0, y: 10 }, { x: 0.5, y: 20 }], 100)).toBe('M0.0,10.0 L50.0,20.0');
+  });
+
+  it('starts a new stretch after a gap, so a pause is not drawn as a drop to zero and back', () => {
+    const d = tracePath([{ x: 0, y: 10 }, { x: 0.25, y: 10 }, { x: 0.25, y: 12, gap: true }, { x: 0.5, y: 12 }], 100);
+    expect(d).toBe('M0.0,10.0 L25.0,10.0 M25.0,12.0 L50.0,12.0');
   });
 });

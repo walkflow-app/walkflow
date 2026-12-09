@@ -4,7 +4,7 @@
 // Display only; it reads the runner's progress and changes nothing.
 
 import { t } from '../../i18n/i18n';
-import { endingSoon, stepBars, traceX, upcoming, workoutPosition, type WorkoutPosition } from '../../core/training/interval';
+import { endingSoon, stepBars, tracePath, traceX, upcoming, workoutPosition, type TracePoint, type WorkoutPosition } from '../../core/training/interval';
 import { fmtDistance, fmtLength, fmtTime, programLength, type ProgramProgress, type ProgramStep } from '../../core/training/program';
 import type { ResumeFrom } from '../../core/training/resume';
 import { el } from '../components/elements';
@@ -21,11 +21,13 @@ const NEXT_COUNT = 3;
 const TRACE_STEP = 0.002;
 const TRACE_EVERY_MS = 1000;
 const TRACE_MAX = 3000;
+/** Below this speed the belt counts as standing and the walked line is not drawn */
+const TRACE_MIN_KMH = 0.5;
 
 export function setupInterval() {
   const strip = $('ivStrip') as unknown as SVGSVGElement;
   const trace = $('ivTrace') as unknown as SVGSVGElement;
-  const walked = document.createElementNS(SVG_NS, 'polyline');
+  const walked = document.createElementNS(SVG_NS, 'path');
   walked.setAttribute('class', 'iv-walked');
   walked.setAttribute('fill', 'none');
   trace.replaceChildren(walked);
@@ -34,7 +36,9 @@ export function setupInterval() {
   /** The steps as chosen and where the run before this one ended (resumed runs); the panel counts in these */
   let original: readonly ProgramStep[] | null = null;
   let base: ResumeFrom | null = null;
-  let points: { x: number; y: number }[] = [];
+  let points: TracePoint[] = [];
+  /** The belt stood (a pause, a stop): the next point starts a new stretch of the line */
+  let standing = false;
   let lastAt = 0;
   let fastest = 0.1;
 
@@ -58,20 +62,23 @@ export function setupInterval() {
   const describe = (s: ProgramStep) => `${fmtLength({ sec: s.sec ?? 0, meters: s.meters ?? 0 })} · ${t.control.speed(s.speed)}`;
 
   function drawWalked() {
-    walked.setAttribute('points', points.map(p => `${(p.x * STRIP_W).toFixed(1)},${p.y.toFixed(1)}`).join(' '));
+    walked.setAttribute('d', tracePath(points, STRIP_W));
   }
 
   /** The walked speed at the position, drawn over the blocks: by step and share of the step, so it fits time and distance steps */
   function addPoint(steps: readonly ProgramStep[], pos: WorkoutPosition, actual: number | null) {
     if (actual === null || pos.index < 0) return;
+    // A standing belt draws nothing: the pause is no drop to zero and back, the line goes on where the belt runs again
+    if (actual < TRACE_MIN_KMH) { standing = true; return; }
     const x = traceX(steps, pos);
     const y = STRIP_H - Math.min(1.2, Math.max(0, actual) / fastest) * STRIP_H * BLOCKS_SHARE;
     const now = Date.now();
     const last = points.at(-1);
     if (last && Math.abs(last.x - x) < TRACE_STEP && now - lastAt < TRACE_EVERY_MS) { last.y = y; drawWalked(); return; }
     // (A resumed run starts again at the step it was cut in; its line joins the one from before)
-    points.push({ x, y });
-    if (points.length > TRACE_MAX) points = points.filter((_, i) => i % 2 === 0);
+    points.push(standing && points.length ? { x, y, gap: true } : { x, y });
+    standing = false;
+    if (points.length > TRACE_MAX) points = points.filter((p, i) => i % 2 === 0 || p.gap);
     lastAt = now;
     drawWalked();
   }
@@ -97,7 +104,7 @@ export function setupInterval() {
       $<HTMLProgressElement>('ivBar').value = 0;
       drawStrip(steps);
       // Another workout than the last run's: what was walked does not belong to it
-      if (original && JSON.stringify(original) !== JSON.stringify(steps)) { original = null; base = null; points = []; drawWalked(); }
+      if (original && JSON.stringify(original) !== JSON.stringify(steps)) { original = null; base = null; points = []; standing = false; drawWalked(); }
       rects.forEach(r => r.setAttribute('class', 'iv-todo'));
       $('ivNext').replaceChildren(...upcoming(steps, -1, NEXT_COUNT).map(s => Object.assign(document.createElement('li'), { textContent: describe(s) })));
       card(t.interval.startTotal(fmtLength(programLength(steps))), '', '', false, steps[0] ? t.interval.firstStep(describe(steps[0])) : '');
@@ -142,6 +149,7 @@ export function setupInterval() {
       original = steps;
       base = from;
       drawn = null;
+      standing = false;
       if (!from) { points = []; drawWalked(); }
     },
   };

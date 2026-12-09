@@ -83,6 +83,14 @@ export function traceX(original: readonly ProgramStep[], pos: WorkoutPosition): 
   return clamp01(before + own * clamp01(pos.share));
 }
 
+/** A point of the walked line: x along the width of the blocks (0..1), y in the strip; `gap` starts a new stretch (after a pause) */
+export interface TracePoint { x: number; y: number; gap?: boolean }
+
+/** The walked line as an SVG path: one stretch from point to point, a new one wherever a point says `gap` */
+export function tracePath(points: readonly TracePoint[], width: number): string {
+  return points.map((p, i) => `${i === 0 || p.gap ? 'M' : 'L'}${(p.x * width).toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+}
+
 /** Seconds left of the whole workout; null unless every step is timed (a distance step cannot be told in seconds) */
 export function timeLeftTotal(original: readonly ProgramStep[], p: ProgramProgress): number | null {
   if (!original.length || !original.every(s => s.sec !== undefined)) return null;
