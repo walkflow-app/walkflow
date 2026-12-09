@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrived, glideMs, MAX_GLIDE_MS, MIN_GLIDE_MS, positionAt, samePosition, START_GLIDE_MS, wholeSteps } from './map-follow';
+import { arrived, glideMs, MAX_GLIDE_MS, MIN_GLIDE_MS, positionAt, samePosition, START_GLIDE_MS, stepToward } from './map-follow';
 
 const seg = { from: { lat: 50, lon: 8 }, to: { lat: 50.001, lon: 8.002 }, start: 1000, ms: 2000 };
 
@@ -41,12 +41,25 @@ describe('the glide of the following map', () => {
     expect(positionAt({ ...seg, ms: 0 }, 1000)).toEqual(seg.to);
   });
 
-  it('lets the camera move in whole steps only, in both directions', () => {
-    expect(wholeSteps(1.9)).toBe(0);
-    expect(wholeSteps(2)).toBe(2);
-    expect(wholeSteps(5.3)).toBe(4);
-    expect(wholeSteps(-5.3)).toBe(-4);
-    expect(Math.abs(wholeSteps(-1.9))).toBe(0);
-    expect(wholeSteps(7, 3)).toBe(6);
+  it('does not move the camera while neither direction has a whole step', () => {
+    expect(stepToward(1.9, -1.9)).toEqual({ x: 0, y: 0 });
+    expect(stepToward(0, 0)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('moves along a line: a step in one direction takes the other along when that is about as far', () => {
+    expect(stepToward(2, 0)).toEqual({ x: 2, y: 0 });
+    expect(stepToward(4.3, 3.9)).toEqual({ x: 4, y: 4 });
+    expect(stepToward(-4.3, 3.9)).toEqual({ x: -4, y: 4 });
+    expect(stepToward(6.2, 2.9)).toEqual({ x: 6, y: 2 });
+  });
+
+  it('leaves the other direction where it is while it has less than half a step', () => {
+    expect(stepToward(2.4, 0.9)).toEqual({ x: 2, y: 0 });
+    expect(stepToward(2.4, 1)).toEqual({ x: 2, y: 0 });
+    expect(stepToward(0.9, -2.5)).toEqual({ x: 0, y: -2 });
+  });
+
+  it('works with another step', () => {
+    expect(stepToward(7, 2, 3)).toEqual({ x: 6, y: 3 });
   });
 });
