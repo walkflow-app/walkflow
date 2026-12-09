@@ -95,15 +95,36 @@
   html[data-view="training"] .stage[data-mode="map"] #routeLive[data-elev="1"] #routeProfile .profile-svg { background:color-mix(in srgb, var(--accent) 6%, transparent); }
   html[data-view="training"] .cap-note { display:block; }
   html[data-view="training"] #routeWaypoint { display:none; }
-  html[data-view="training"] .mode-card { display:grid; background:var(--card); border:1px solid var(--card-border); box-shadow:0 8px 24px rgba(0, 0, 0, .18); }
-  html[data-view="training"] .mode-card .rw-next { font-weight:650; font-size:1.1rem; }
-  /* The zoom buttons and, above them, the map's brightness (dark theme, a vertical slider) in the lower right corner of the map
-     (left of the module, over the attribution); the route's bar keeps clear of them (its width leaves 72 px at both sides) */
-  html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:auto; bottom:36px; right:var(--module-w); }
-  html[data-view="training"] #mapBrightnessBox {
-    position:fixed; z-index:8; right:calc(var(--module-w) + 10px); bottom:124px; width:29px; height:120px; padding:0; border-radius:6px;
-    display:block; background:color-mix(in srgb, var(--card) 92%, transparent); border:1px solid var(--card-border);
+  /* The info cards (the next waypoint, the workout) are a little see-through, like the route's bar; alarms stay opaque */
+  html[data-view="training"] .mode-card, html[data-view="training"] #updateBanner {
+    background:color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter:blur(6px);
   }
+  html[data-view="training"] .mode-card { display:grid; border:1px solid var(--card-border); box-shadow:0 8px 24px rgba(0, 0, 0, .18); }
+  html[data-view="training"] .mode-card .rw-next { font-weight:650; font-size:1.1rem; }
+  /* Not connected: nothing but the connect panel and the safety notice (module) is on the stage. The route's bar and the info cards
+     appear with the connection; alarms are never hidden. */
+  html[data-view="training"]:not(.connected) .stage > :is(#stageHead, #routeProgress, #stageInfo, #routeLive, #todayPlan),
+  html[data-view="training"]:not(.connected) #messages > :is(#routeCard, #workoutCard) { display:none; }
+  /* The map's controls in the lower right corner of the map, all three one kind of box: the brightness (dark theme, a vertical
+     slider) above the zoom buttons. The map is the whole window, so they sit at the very edge and the module may cover them. */
+  html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:auto; bottom:36px; right:0; }
+  html[data-view="training"] .stage .maplibregl-ctrl-group,
+  html[data-view="training"] #mapBrightnessBox {
+    width:32px; box-sizing:border-box; border-radius:8px; background:color-mix(in srgb, var(--card) 92%, transparent);
+    border:1px solid var(--card-border); box-shadow:0 2px 8px rgba(0, 0, 0, .18); backdrop-filter:blur(6px); overflow:hidden;
+  }
+  html[data-view="training"] .stage .maplibregl-ctrl-group button {
+    width:30px; height:32px; min-height:0; padding:0; border:0; border-radius:0; background:transparent; transform:none;
+  }
+  html[data-view="training"] .stage .maplibregl-ctrl-group button + button { border-top:1px solid var(--card-border); height:33px; }
+  html[data-view="training"] .stage .maplibregl-ctrl-group button:hover:not(:disabled) { background:var(--btn-hover); }
+  /* The icons take the text colour of the theme (the library's own are fixed dark) */
+  html[data-view="training"] .stage .maplibregl-ctrl-group .maplibregl-ctrl-icon {
+    background-image:none; background-color:var(--fg); mask-position:center; mask-repeat:no-repeat; mask-size:18px;
+  }
+  html[data-view="training"] .stage .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon { mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 5v14M5 12h14' stroke='black' stroke-width='2.4' stroke-linecap='round'/></svg>"); }
+  html[data-view="training"] .stage .maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon { mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 12h14' stroke='black' stroke-width='2.4' stroke-linecap='round'/></svg>"); }
+  html[data-view="training"] #mapBrightnessBox { position:fixed; z-index:8; right:10px; bottom:112px; height:120px; padding:0; display:block; }
   html[data-view="training"] #mapBrightnessBox > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   html[data-view="training"] #mapBrightnessBox > input { position:absolute; left:50%; top:50%; width:100px; margin:0; translate:-50% -50%; rotate:-90deg; }
 
