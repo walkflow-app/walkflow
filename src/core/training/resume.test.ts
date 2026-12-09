@@ -123,6 +123,16 @@ describe('the resume state: the presses of the app and the end of a run', () => 
     s.press('continue');
     expect(s.memory()?.ask).toBe('ask');
   });
+  it('Stop, then Pause before the run has ended: still ask', () => {
+    const s = createResumeState();
+    s.begin(); s.press('ask'); s.press('continue'); s.end({ ...src, from });
+    expect(s.memory()?.ask).toBe('ask');
+  });
+  it('Pause, then Stop, then Pause again while running: ask', () => {
+    const s = createResumeState();
+    s.begin(); s.press('continue'); s.press('ask'); s.press('continue'); s.end({ ...src, from });
+    expect(s.memory()?.ask).toBe('ask');
+  });
   it('a run that ended with no position (finished, nothing entered) leaves no memory', () => {
     const s = createResumeState();
     s.begin(); s.press('continue'); s.end(null);
