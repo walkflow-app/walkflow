@@ -98,6 +98,11 @@ describe('the checker finds a layout that breaks the contract', () => {
     expect(hide('html[data-view="training"][data-conn="fresh"] .module-box')).toMatch(/display: none on the module or a control/);
     expect(hide('html[data-view="training"][data-conn="fresh"] .dock-foot')).toMatch(/display: none on the module or a control/);
   });
+  it('an ancestor of the module may not be hidden either (that would hide the module without naming it)', () => {
+    const hide = (sel: string) => checkLayoutContract(input({ css: GOOD.replace('.dock-foot { position: sticky; bottom: 0; }', `.dock-foot { position: sticky; bottom: 0; }\n  ${sel} { display: none; }`) })).join();
+    expect(hide('html[data-view="training"][data-conn="fresh"] .layout')).toMatch(/display: none on an ancestor of the module/);
+    expect(hide('html[data-view="training"] .app')).toMatch(/display: none on an ancestor of the module/);
+  });
   it('a message column that takes no clicks must give them back to the alarms inside it', () => {
     expect(checkLayoutContract(input({ css: GOOD.replace('.messages > * { pointer-events: auto; }', '') })).join()).toMatch(/restore pointer-events: auto/);
     expect(checkLayoutContract(input())).toEqual([]);

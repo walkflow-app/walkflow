@@ -12,6 +12,8 @@ const CONTROL_IDS = ['start', 'pause', 'stop', 'slider', 'minus', 'plus'] as con
 const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
 /** The rules that may hide the module's container: the view gating (the controls exist in the training view only) */
 const ALLOWED_HIDING = [/^html:not\(\[data-stop="controls"\]\) \.side$/];
+/** The one rule that hides an ancestor: the page stays invisible until the texts are loaded (no flash of untranslated text) */
+const ALLOWED_ANCESTOR_HIDING = /^html:not\(\.i18n-ready\) body$/;
 /** Before any connection (conn-state.ts: fresh) there is no belt to run or to stop, and the connect panel is all the stage shows: the
  *  whole module container may be hidden then, and only it, and only in that state. Not for a lost connection, where its safety notice stays. */
 const HIDDEN_BEFORE_CONNECTION = /^html\[data-view="training"\]\[data-conn="fresh"\] #controlModule$/;
@@ -204,6 +206,8 @@ export function checkLayoutContract(input: ContractInput): string[] {
       const v = r.decls[p];
       if (v !== undefined && test(v)) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${v} on an ancestor of the module (it would trap the fixed module)`);
     }
+    // Hiding an ancestor hides the module without naming it
+    for (const r of rulesFor(rules, a).filter(x => !ALLOWED_ANCESTOR_HIDING.test(x.selector))) if (r.decls.display === 'none' || r.decls.visibility === 'hidden') bad.push(`${r.file}: "${r.selector}" sets ${r.decls.display === 'none' ? 'display: none' : 'visibility: hidden'} on an ancestor of the module`);
   }
   const guarded = [mod, ...controls, ...controls.flatMap(ancestors).filter(n => n !== mod && ancestors(n).includes(mod) || n === mod)];
   const uniq = [...new Set(guarded)];

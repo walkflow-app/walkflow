@@ -113,6 +113,7 @@ export function setupConnection(host: ConnectionHost) {
         // Connected, but drawing something failed on the way (#49 C): the Stop buttons must not stay disabled, and the
         // desktop app must know (global stop shortcut, display sleep)
         desktop?.connectionChanged(true);
+        loss.connected();
         setUi(true);
       }
     } finally {
@@ -133,7 +134,9 @@ export function setupConnection(host: ConnectionHost) {
     // Without a connection there is nothing left to stop from here: the connection alarm below takes over
     $('stopAlarm').hidden = true;
     setUi(false);
-    conn(lost ? 'lost' : 'ended');
+    // A break that may leave the belt running is a loss, even when the person had pressed "Disconnect anyway": the stage must not claim
+    // that there is nothing left (the module with its notice stays, nothing is hidden)
+    conn(lost || wasRunning ? 'lost' : 'ended');
     if (wasRunning) {
       $('alarm').hidden = false;
       revealAlarm($('alarm'));
