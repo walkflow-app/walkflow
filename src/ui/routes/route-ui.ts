@@ -52,6 +52,10 @@ export interface RoutesHost {
   chosen(): void;
   /** True while the training view is about a route (and not about a workout or free training) */
   wanted(): boolean;
+  /** "Train freely instead" was pressed on the chosen route: the training view is about nothing chosen again */
+  released(): void;
+  /** A program runs: the chosen route cannot be released now */
+  busy(): boolean;
 }
 
 export function setupRoutes(host: RoutesHost) {
@@ -124,6 +128,7 @@ export function setupRoutes(host: RoutesHost) {
     const shown = trainingRoute();
     live.hidden = $('routeProgress').hidden = !shown;
     // With an elevation profile that is the progress line in the large layout (training-layout.css); without it the bar stays
+    // The large layout's one line: what is left of the walk, at the right of the title (the old layout has routeText)
     live.dataset.elev = $('routeProgress').dataset.elev = shown?.stats.hasElevation ? '1' : '0';
     if (!shown) { stageView.mark(null); stageView.hideCard(); return; }
     const { route, stats } = shown;
@@ -131,6 +136,8 @@ export function setupRoutes(host: RoutesHost) {
     const bar = $<HTMLProgressElement>('routeBar');
     bar.value = Math.round(pos.fraction * 1000);
     bar.setAttribute('aria-label', t.routes.progressLabel);
+    $('shLeftMain').textContent = pos.done ? t.routes.finished : t.routes.remaining(fmtDistance(stats.total - pos.meters));
+    $('shLeftSub').textContent = pos.done ? '' : t.routes.timeLeft(minutesLeft(stats.total - pos.meters, Math.min(routeSpeed(route), host.maxSpeed())));
     $('routeText').textContent = pos.done
       ? t.routes.finished
       : [t.routes.progress(pos.meters, stats.total), t.routes.remaining(fmtDistance(stats.total - pos.meters)), t.routes.timeLeft(minutesLeft(stats.total - pos.meters, Math.min(routeSpeed(route), host.maxSpeed())))].join(' · ');
@@ -211,14 +218,18 @@ export function setupRoutes(host: RoutesHost) {
       const flag = r.country ? flagUrl(r.country) : null;
       const kmh = routeSpeed(r);
       const minutes = Math.max(1, Math.round(walkSeconds(stats.total, kmh) / 60));
-      const use = iconButton('walkflow', t.routes.use, () => { select(r.id); host.chosen(); location.hash = ''; });
-      use.classList.add('primary');
+      // The route that the training view is about has "Train freely instead" in place of "Use" (the stage has no such link)
+      const inTraining = r.id === selectedId && host.wanted();
+      const use = inTraining
+        ? iconButton('close', t.stage.clear, () => host.released())
+        : iconButton('walkflow', t.routes.use, () => { select(r.id); host.chosen(); location.hash = ''; });
+      if (inTraining) use.disabled = host.busy(); else use.classList.add('primary');
       const item = el('li', { className: 'wk-item rt-item' },
         outlineEl(r),
         el('div', { className: 'wk-info' },
           el('div', { className: 'wk-name' },
             ...(flag ? [el('img', { className: 'flag', src: flag, alt: countryName(r.country!, lang), title: countryName(r.country!, lang) })] : []), routeName(r, lang),
-            ...(r.id === selectedId && host.wanted() ? [' ', el('span', { className: 'badge rec', textContent: t.routes.useHint })] : []),
+            ...(inTraining ? [' ', el('span', { className: 'badge rec', textContent: t.routes.useHint })] : []),
             ...(COMMUNITY_ENABLED && r.shared ? [' ', el('span', { className: 'badge', textContent: t.community.sharedBadge })] : [])),
           el('div', { className: 'rt-meta' },
             el('span', { className: 'rt-length', textContent: fmtDistance(stats.total) }),

@@ -134,6 +134,13 @@
         <div class="belt-banner bb-offline" id="beltBanner" role="status">
           <div class="bb-text" id="bbText"></div>
           <button type="button" class="linkish bb-connect" id="openConn" data-i18n="connection.connectNow">Connect now</button>
+          <!-- Large layout, in the middle of the stage: the connection menu's content instead of the line above (same texts, same actions) -->
+          <div class="bb-panel" id="bbPanel">
+            <strong class="menu-title" data-i18n="connection.title">Connect your treadmill</strong>
+            <button id="bbConnect" type="button" class="primary big"><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"/></svg><span data-i18n="connection.connect">Connect</span></button>
+            <button id="bbDemo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-demo"/></svg><span data-i18n="connection.demo">Demo (no treadmill)</span></button>
+            <p class="hint" data-i18n="connection.vendorAppHint">Close the manufacturer’s app first, the treadmill usually allows only one connection at a time.</p>
+          </div>
         </div>
         <div class="hero">
           <div class="hero-speed">
@@ -162,6 +169,8 @@
         <!-- What the Start button starts: a workout or a route chosen in its own view, or nothing (free training) -->
         <div class="stage-head" id="stageHead" hidden>
           <div class="sh-title"><span class="badge" id="shKind"></span><strong id="shName"></strong><span class="hint" id="shPlace"></span></div>
+          <!-- Large layout: what is left of the route, at the right of the title -->
+          <div class="sh-left" id="shLeft"><strong id="shLeftMain"></strong><span class="hint" id="shLeftSub"></span></div>
           <button id="shClear" type="button" class="linkish"></button>
         </div>
         <!-- Route progress sits above the map; the description and the length below it (order in style.css) -->

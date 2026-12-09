@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CONTROL_POS_DEFAULT, clampPos, formatPos, posAfterDrag, readControlPos } from './control-position';
+import { CONTROL_POS_DEFAULT, clampPos, dragContinues, formatPos, posAfterDrag, readControlPos } from './control-position';
 
 // Where the control module sits at the right edge: one number, its share of the free height (0 top, 1 bottom). Never a
 // horizontal value, never outside the window, whatever is stored (spec 0017, FR-004).
@@ -47,5 +47,19 @@ describe('posAfterDrag: only the vertical movement counts, the module stays in t
   });
   it('a pointer that reports nonsense changes nothing', () => {
     expect(posAfterDrag(0.3, Number.NaN, 400)).toBe(0.3);
+  });
+});
+
+describe('dragContinues: a drag that lost its end does not stick to the pointer', () => {
+  it('goes on while the primary button is held (or a touch / pen is down)', () => {
+    expect(dragContinues(1)).toBe(true);
+    expect(dragContinues(3)).toBe(true);
+  });
+  it('ends when a move arrives with no button held: the release was lost (trackpad drag lock, window switch)', () => {
+    expect(dragContinues(0)).toBe(false);
+  });
+  it('ends for a value that is none', () => {
+    expect(dragContinues(Number.NaN)).toBe(false);
+    expect(dragContinues(undefined as unknown as number)).toBe(false);
   });
 });

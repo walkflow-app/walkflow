@@ -273,6 +273,7 @@ html:not([data-stop="controls"]) .layout { grid-template-columns:minmax(0, 1fr);
 .bb-offline .bb-text { font-size:1.25rem; font-weight:600; }
 .bb-connect { display:none; font-size:1.25rem; font-weight:600; }
 .bb-offline .bb-connect { display:inline; }
+.bb-panel, .sh-left { display:none; }
 .hero { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:20px 40px; align-items:center; }
 .hero-speed .v { font-size:clamp(3.5rem, 5.5vw, 6rem); font-weight:650; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 .hero-speed .l { color:var(--mute); margin-top:4px; }

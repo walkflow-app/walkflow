@@ -13,6 +13,9 @@
     --hdr: 68px;
     --module-w: clamp(300px, 24vw, 380px);
     --figures-w: 280px;
+    /* The free area between the veil of the figures and the module; the messages, the belt banner and the route's bar are centred in it */
+    --area-w: calc(100vw - var(--module-w) - var(--figures-w));
+    --bar-w: min(720px, max(calc(var(--area-w) - 144px), 340px));
     /* The veil under the figures and the messages: the page's own background, so every palette keeps its contrast */
     --veil: color-mix(in srgb, var(--bg) 84%, transparent);
   }
@@ -53,15 +56,23 @@
   html[data-view="training"] #routeMap { height:auto; }
 
   /* A route: the map is the stage (left of the module); the info bar lies over its bottom edge; the route's card is in the message column */
-  html[data-view="training"] .stage[data-mode="map"] { padding-top:0; gap:0; }
+  html[data-view="training"] .stage[data-mode="map"] { padding:0 var(--module-w) 16px var(--figures-w); gap:0; }
   html[data-view="training"] .stage[data-mode="map"] > #routeMap { position:absolute; inset:0 var(--module-w) 0 0; flex:none; height:auto; z-index:0; }
   html[data-view="training"] .stage[data-mode="map"] > #routeShape {
     position:absolute; inset:var(--hdr) var(--module-w) 280px var(--figures-w); flex:none; height:auto; z-index:0;
   }
   html[data-view="training"] .stage[data-mode="map"] > :is(#stageHead, #routeProgress, #stageInfo, #routeLive) {
     position:relative; z-index:1; order:3; padding:6px 16px; background:color-mix(in srgb, var(--card) 95%, transparent);
-    backdrop-filter:blur(6px); border-inline:1px solid var(--card-border);
+    backdrop-filter:blur(6px); border-inline:1px solid var(--card-border); width:var(--bar-w); align-self:center;
   }
+  /* One line (FR-013): title and place at the left, what is left of the walk at the right; no kind chip, no link to leave the route
+     (that is in the routes view), no second progress text; the elevation line and the profile under it */
+  html[data-view="training"] .stage[data-mode="map"] :is(#shKind, #shClear, #routeText) { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] > #routeProgress[data-elev="1"] { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] > #routeProgress { padding-block:0; }
+  html[data-view="training"] .stage[data-mode="map"] .sh-left { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; justify-content:flex-end; }
+  html[data-view="training"] .stage[data-mode="map"] #shLeftMain { font-size:1.3rem; font-variant-numeric:tabular-nums; }
+  html[data-view="training"] .stage[data-mode="map"] .sh-left { margin-inline-start:auto; }
   html[data-view="training"] .stage[data-mode="map"] > #stageHead { margin-top:auto; border-top:1px solid var(--card-border); border-radius:14px 14px 0 0; padding-top:10px; }
   html[data-view="training"] .stage[data-mode="map"] > #routeLive { border-bottom:1px solid var(--card-border); border-radius:0 0 14px 14px; padding-bottom:10px; }
   html[data-view="training"] .stage[data-mode="map"] > #stageInfo { gap:2px; }
@@ -85,16 +96,19 @@
   html[data-view="training"] #routeWaypoint { display:none; }
   html[data-view="training"] .mode-card { display:grid; background:var(--card); border:1px solid var(--card-border); box-shadow:0 8px 24px rgba(0, 0, 0, .18); }
   html[data-view="training"] .mode-card .rw-next { font-weight:650; font-size:1.1rem; }
-  /* The map's brightness (dark theme) sits above the zoom buttons, which are moved down to make room */
+  /* The zoom buttons and, above them, the map's brightness (dark theme, a vertical slider) in the lower right corner of the map
+     (left of the module, over the attribution); the route's bar keeps clear of them (its width leaves 72 px at both sides) */
+  html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:auto; bottom:36px; right:var(--module-w); }
   html[data-view="training"] #mapBrightnessBox {
-    position:fixed; z-index:8; top:calc(var(--hdr) + 4px); right:calc(var(--module-w) + 10px); padding:6px 12px; border-radius:12px;
-    background:color-mix(in srgb, var(--card) 92%, transparent); border:1px solid var(--card-border);
+    position:fixed; z-index:8; right:calc(var(--module-w) + 10px); bottom:124px; width:29px; height:120px; padding:0; border-radius:6px;
+    display:block; background:color-mix(in srgb, var(--card) 92%, transparent); border:1px solid var(--card-border);
   }
-  html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:calc(var(--hdr) + 44px); }
+  html[data-view="training"] #mapBrightnessBox > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  html[data-view="training"] #mapBrightnessBox > input { position:absolute; left:50%; top:50%; width:100px; margin:0; translate:-50% -50%; rotate:-90deg; }
 
   /* The figures, written directly on the stage at the left, on a soft veil */
   html[data-view="training"] .live {
-    position:fixed; z-index:5; left:0; top:var(--hdr); display:block; width:var(--figures-w); padding:12px 28px 40px 24px;
+    position:fixed; z-index:5; left:0; top:0; bottom:0; display:block; width:var(--figures-w); padding:calc(var(--hdr) + 12px) 28px 40px 24px;
     background:linear-gradient(to right, var(--veil) 55%, transparent); border:0; border-radius:0; box-shadow:none;
     pointer-events:none;
   }
@@ -109,13 +123,20 @@
     position:fixed; inset:auto; z-index:6; left:var(--figures-w); right:var(--module-w); top:50%; translate:0 -50%;
     margin-inline:auto; width:fit-content; max-width:calc(100vw - var(--module-w) - var(--figures-w) - 32px); border-radius:24px; padding:20px 36px;
   }
+  /* Not connected: the connection menu's content stands here in place of "Not connected. Connect now" */
+  html[data-view="training"] .belt-banner.bb-offline :is(.bb-text, .bb-connect) { display:none; }
+  html[data-view="training"] .belt-banner.bb-offline .bb-panel { display:grid; gap:12px; width:min(380px, 100%); text-align:start; }
+  html[data-view="training"] .bb-panel .menu-title { font-size:1.25rem; }
+  html[data-view="training"] .bb-panel .hint { margin:0; }
 
   /* The messages: one column at the top middle of the stage area; alarms first, never hidden, scrolls when there are many */
   html[data-view="training"] .messages {
-    position:fixed; z-index:15; top:calc(var(--hdr) - 4px); left:0; right:var(--module-w); margin-inline:auto;
-    width:min(640px, calc(100vw - var(--module-w) - 32px)); max-height:calc(100dvh - var(--hdr) - 24px); overflow-y:auto;
-    display:flex; flex-direction:column; gap:8px; padding:4px;
+    position:fixed; z-index:15; top:calc(var(--hdr) - 4px); left:var(--figures-w); right:var(--module-w); margin-inline:auto;
+    width:min(768px, var(--area-w)); max-height:calc(100dvh - var(--hdr) - 24px); overflow-y:auto;
+    display:flex; flex-direction:column; gap:8px; padding:4px 24px 32px; pointer-events:none;
   }
+  /* The room around the cards is for their shadows (the scroller would cut them into a visible box); it takes no clicks */
+  html[data-view="training"] .messages > * { pointer-events:auto; }
   html[data-view="training"] .messages > .banner.alarm { order:-1; }
 
   /* The experiment console and the log: a drawer at the bottom, left of the module; developer mode only */
@@ -136,8 +157,8 @@
   /* The control module: fixed at the right edge below the header, moved up and down only. The container takes no clicks (the
      map under it stays usable); the box does. The two flex spacers hold the stored share of the free height (--pos, 0 to 1). */
   html[data-view="training"] #controlModule {
-    position:fixed; z-index:50; top:var(--hdr); right:0; bottom:0; width:var(--module-w); max-width:100vw;
-    display:flex; flex-direction:column; padding:0 12px 12px 0; pointer-events:none;
+    position:fixed; z-index:50; top:calc(var(--hdr) - 4px); right:0; bottom:0; width:var(--module-w); max-width:100vw;
+    display:flex; flex-direction:column; gap:0; padding:0 12px 12px 0; pointer-events:none;
   }
   html[data-view="training"] #controlModule::before { content:""; flex:var(--pos, 0) 1 0; min-height:0; }
   html[data-view="training"] #controlModule::after { content:""; flex:calc(1 - var(--pos, 0)) 1 0; min-height:0; }

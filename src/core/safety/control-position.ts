@@ -24,3 +24,12 @@ export function posAfterDrag(start: number, deltaY: number, freeHeight: number):
   if (!Number.isFinite(deltaY) || !(freeHeight > 0)) return clampPos(start);
   return clampPos(start + deltaY / freeHeight);
 }
+
+/**
+ * Whether a drag goes on when the pointer moves. `buttons` is what the move event reports: bit 0 is the primary button (a touch or
+ * a pen in contact counts as it). A move with nothing held means the release got lost (trackpad drag lock, a window switch while
+ * holding), so the drag is over and must not follow the pointer back to the grip.
+ */
+export function dragContinues(buttons: number): boolean {
+  return Number.isFinite(buttons) && (buttons & 1) === 1;
+}

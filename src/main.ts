@@ -106,6 +106,8 @@ const routes = setupRoutes({
   changed: () => { if (booted) { stage.render(); community.libraryChanged(); routeStore.refresh(); } },
   chosen: () => stage.setActive('route'),
   wanted: () => chosen.get() === 'route',
+  released: () => { if (!runner.active) stage.setActive(null); },
+  busy: () => runner.active,
 });
 
 // The route store: routes from the route-store repository, read from GitHub when the person opens the list (none without a repository)
@@ -217,6 +219,15 @@ onThemeChange(readout.redrawChart);
 
 $button('connect').onclick = () => { connMenu.close(); void connection.connect('ble'); };
 $button('demo').onclick = () => { connMenu.close(); void connection.connect('demo'); };
+$button('bbConnect').onclick = () => $button('connect').click();
+$button('bbDemo').onclick = () => $button('demo').click();
+// Without a connection the status in the header leads to the connect panel in the middle of the stage (large training layout)
+$button('statusBtn').addEventListener('click', e => {
+  const panel = $('bbPanel');
+  if (tm.state.connected || panel.getClientRects().length === 0) return;
+  e.stopImmediatePropagation();
+  ($button('bbConnect').disabled ? $button('bbDemo') : $button('bbConnect')).focus();
+}, true);
 $button('disconnect').onclick = () => { connMenu.close(); void connection.disconnectClicked(); };
 $button('openConn').onclick = () => { connMenu.open(); if ($button('connect').disabled) $button('demo').focus(); else $button('connect').focus(); };
 $button('alarmAck').onclick = () => { $('alarm').hidden = true; };

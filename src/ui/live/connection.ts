@@ -186,6 +186,9 @@ export function setupConnection(host: ConnectionHost) {
     host.renderSettingsLock();
     $button('connect').disabled = isConnected || !$('unsupported').hidden;
     $button('demo').disabled = isConnected;
+    // The same two actions in the middle of the stage (large layout)
+    $button('bbConnect').disabled = $button('connect').disabled;
+    $button('bbDemo').disabled = $button('demo').disabled;
     $button('disconnect').disabled = !isConnected;
     document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.needs-conn').forEach(el => { el.disabled = !isConnected; });
     host.renderControls();

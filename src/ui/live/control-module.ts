@@ -3,7 +3,7 @@
 // It never touches the buttons, only the position. Belt code by path: it sits where Stop is.
 
 import {
-  CONTROL_POS_DEFAULT, CONTROL_POS_STORAGE_KEY, formatPos, posAfterDrag, readControlPos,
+  CONTROL_POS_DEFAULT, CONTROL_POS_STORAGE_KEY, dragContinues, formatPos, posAfterDrag, readControlPos,
 } from '../../core/safety/control-position';
 import { store } from '../store';
 import { $ } from '../ui';
@@ -28,18 +28,23 @@ export function setupControlModule() {
     grip.setPointerCapture(e.pointerId);
     e.preventDefault();
   });
-  grip.addEventListener('pointermove', e => {
-    if (!drag) return;
-    pos = posAfterDrag(drag.pos, e.clientY - drag.y, drag.free);
-    show();
-  });
   const end = () => {
     if (!drag) return;
     drag = null;
     store.set(CONTROL_POS_STORAGE_KEY, formatPos(pos));
   };
+  grip.addEventListener('pointermove', e => {
+    if (!drag) return;
+    // A release that never arrived (trackpad drag lock, a window switch) ends the drag here instead of sticking to the pointer
+    if (!dragContinues(e.buttons)) { end(); return; }
+    pos = posAfterDrag(drag.pos, e.clientY - drag.y, drag.free);
+    show();
+  });
   grip.addEventListener('pointerup', end);
   grip.addEventListener('pointercancel', end);
+  grip.addEventListener('lostpointercapture', end);
+  window.addEventListener('blur', end);
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') end(); });
   grip.addEventListener('dblclick', () => {
     pos = CONTROL_POS_DEFAULT;
     store.remove(CONTROL_POS_STORAGE_KEY);
