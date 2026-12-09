@@ -3,7 +3,7 @@
 What is being done on the Walkflow app and its site, what comes next, and what may come later. The maintainer decides what
 moves into *Now*. Each line links to where the work is. The treadmill library and the route store have their own roadmaps:
 [ftms-treadmill](https://github.com/walkflow-app/ftms-treadmill/blob/main/ROADMAP.md),
-[route-store](https://github.com/walkflow-app/route-store/blob/main/ROADMAP.md). Last updated: 2026-11-26.
+[route-store](https://github.com/walkflow-app/route-store/blob/main/ROADMAP.md). Last updated: 2026-12-09.
 
 State: [0.8.1](https://github.com/walkflow-app/walkflow/releases/tag/v0.8.1) (2026-11-26), with ftms-treadmill 0.4.0, tested on
 a Sportstech sPad 500.
@@ -16,13 +16,11 @@ a Sportstech sPad 500.
 
 ## Next
 
-- **Community (sharing between devices) for a release.** Built but switched off ([docs/P2P.md](docs/P2P.md)). Open before it
-  goes live: one room for everyone instead of one per language, a message when a room is full, the number of connections
-  measured, a test with several real devices and from the desktop app. `spec`
-- **Share and receive with a code** (sending to one person), the other half of the screens in [docs/P2P.md](docs/P2P.md).
 
 ## Later, maybe
 
+- **Community (sharing between devices) for a release.** Built but switched off ([docs/P2P.md](docs/P2P.md)); not planned for now.
+- **Share and receive with a code** (sending to one person), the other half of the screens in [docs/P2P.md](docs/P2P.md).
 - **Incline:** a percent per level, configurable (the real slope of a level is unknown).
 - **macOS app signed and notarized** (prepared in `electron-builder.config.cjs`, needs an Apple Developer ID).
 - **Community extras** ([docs/P2P.md → Later](docs/P2P.md#later-maybe),
