@@ -63,12 +63,13 @@ request; Dependabot keeps the GitHub Actions, which are pinned by commit, and th
   changing a test next to that code or under `tests/`, and warns when such a change has no `safety` title or no update of
   HARDWARE-TESTS.md.
 - **Small and focused.** One change per pull request, with the tests that show it works.
-- **Through a pull request only.** `main` takes no direct pushes; a pull request is merged once CI (`test`) is green.
+- **Through a pull request only.** `main` takes no direct pushes; a pull request is merged once CI (`test` and `safety-gate`) is green.
 - **Working with an AI agent?** `CLAUDE.md` holds the rules an agent needs (safety, hardware checks, texts, releases) and
   `.claude/settings.json` the commands it may and may not run, `.claude/skills/` and `.claude/agents/` the ways of working (release,
   hardware checks, specs) and the reviewers (safety, docs and texts, architecture, the site); `.github/CODEOWNERS` names the owners and what needs their care.
 - **No new dependency without asking first** (open an issue). What the app runs is bundled at build time and kept small on purpose:
-  besides its own code only the treadmill library, the map library and the sharing library.
+  besides its own code only the treadmill library, the map library and the sharing library; the desktop app also runs
+  `electron-updater` (a runtime dependency in `package.json`, not bundled: `scripts/build-desktop.mjs` leaves it external).
 - **Texts.** The app is in English, German, French and Ukrainian. A new text needs all four (`src/i18n/locales/`); a test checks that
   they have the same shape. If you cannot write one of them, put a clear English text there and say so, and it will be fixed.
 - **Structure.** `docs/ARCHITECTURE.md` describes the layers. `npm test` checks them: lower layers do not import higher ones, nothing
