@@ -570,7 +570,7 @@ export const de: Messages = {
     mapLoad: 'Karte laden',
     mapLoadStart: 'beim Start der App',
     mapLoadWalk: 'wenn das Gehen beginnt',
-    mapLoadHint: 'Für eine gewählte Strecke. Die Karte kommt von tiles.openfreemap.org; deine IP-Adresse erreicht diesen Server, du kannst also auch warten, bis du gehst.',
+    mapLoadHint: 'Die Karte kommt von tiles.openfreemap.org.',
     hiddenWarn: 'nur warnen',
     hiddenPause: 'Band pausieren',
     rangeUnknown: 'Geräte-Range: unbekannt',
