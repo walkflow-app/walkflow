@@ -29,7 +29,9 @@ export function createBelt(tm: TreadmillCommands, abort: (reason: Text) => void,
     pause: (reason?: Text) => {
       note('continue');
       if (reason) abort(reason);
-      return tm.pause().then(ok => { if (!ok) note('ask'); return ok; }, (e: unknown) => { note('ask'); throw e; });
+      let sent: Promise<boolean>;
+      try { sent = tm.pause(); } catch (e) { note('ask'); throw e; }
+      return sent.then(ok => { if (!ok) note('ask'); return ok; }, (e: unknown) => { note('ask'); throw e; });
     },
   };
 }
