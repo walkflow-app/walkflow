@@ -159,6 +159,8 @@ interface RunState {
  */
 export class ProgramRunner {
   private cur: RunState | null = null;
+  /** Where the last run stood when it was aborted after a step was entered; null otherwise (see lastProgress) */
+  private last: ProgramProgress | null = null;
   private readonly countdownMs: number;
   private readonly now: () => number;
 
@@ -174,7 +176,18 @@ export class ProgramRunner {
   /** Read-only view of the running program for the display; changes nothing. null = no program. */
   progress(): ProgramProgress | null {
     const st = this.cur;
-    if (!st) return null;
+    return st ? this.progressOf(st) : null;
+  }
+
+  /**
+   * Where the last run stood when it ended by an abort (Pause, Stop, a lost connection, ...), so the app can offer to
+   * continue from there. null when the run finished, when no step had been entered (aborted while the belt started, in
+   * its countdown, or the start failed), before any run, and after a new run began. Display and resume only: it is
+   * never used to decide what is sent to the belt.
+   */
+  lastProgress(): ProgramProgress | null { return this.last; }
+
+  private progressOf(st: RunState): ProgramProgress {
     const step = st.phase === 'running' ? st.steps[st.index] : undefined;
     const base = { phase: st.phase, steps: st.steps, index: st.index };
     if (!step) return { ...base, fraction: 0, left: null };
@@ -195,6 +208,7 @@ export class ProgramRunner {
 
   run(steps: readonly ProgramStep[]): Promise<'finished' | 'aborted'> {
     if (this.cur) this.end(this.cur);
+    this.last = null;
     return new Promise(resolve => {
       const st: RunState = {
         steps, phase: 'starting', t0: null, index: -1, stepStart: 0, lastDist: undefined, covered: 0, limitMs: 0,
@@ -303,7 +317,11 @@ export class ProgramRunner {
   private end(st: RunState, resolveAborted = true) {
     if (st.timer !== null) clearTimeout(st.timer);
     st.timer = null;
-    if (this.cur === st) this.cur = null;
+    if (this.cur === st) {
+      // Taken before the run is resolved, so whoever awaits run() reads it
+      this.last = resolveAborted && st.phase === 'running' && st.index >= 0 && st.index < st.steps.length ? this.progressOf(st) : null;
+      this.cur = null;
+    }
     if (resolveAborted) st.resolve('aborted');
   }
 }
