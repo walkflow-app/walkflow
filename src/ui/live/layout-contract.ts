@@ -228,10 +228,15 @@ export function checkLayoutContract(input: ContractInput): string[] {
   const box = findAll(root, n => n.classes.includes('module-box') && ancestors(n).includes(mod))[0];
   if (!box) bad.push('the module needs its .module-box');
   else if (!/^(auto|scroll)$/.test(inLarge(box)['overflow-y'] ?? '')) bad.push('.module-box must scroll (overflow-y: auto) in the large layout: it is the only part of the module that does');
+  // What applies to a part in the large layout: the rules without a media query and the large ones, in source order
+  const applied = (n: Node) => { const m: Record<string, string> = {}; for (const r of rulesFor(rules, n).filter(x => x.media === null || isLarge(x))) Object.assign(m, r.decls); return m; };
   const sticky = (cls: string, edge: 'top' | 'bottom') => {
     const n = findAll(root, x => x.classes.includes(cls) && ancestors(x).includes(mod))[0];
-    const m = n ? inLarge(n) : {};
+    const m = n ? applied(n) : {};
     if (!n || m.position !== 'sticky' || m[edge] === undefined) bad.push(`.${cls} must be position: sticky with ${edge} set in the large layout, so it never scrolls out of the module`);
+    // Sticky does nothing on a box that is not drawn (display: contents), and a rule outside the media query could undo it
+    if (n && (m.display === 'contents' || m.display === 'none')) bad.push(`.${cls} must draw its own box in the large layout (display: ${m.display} makes sticky do nothing)`);
+    if (n) for (const r of rulesFor(rules, n).filter(x => x.media === null)) for (const p of ['position', 'overflow', 'overflow-x', 'overflow-y']) if (r.decls[p] !== undefined) bad.push(`${r.file}: "${r.selector}" sets ${p} on .${cls} outside the large layout's media query, where it can undo the sticky part`);
   };
   sticky('adjust', 'top');
   sticky('dock-foot', 'bottom');

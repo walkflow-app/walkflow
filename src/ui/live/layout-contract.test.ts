@@ -90,6 +90,9 @@ describe('the checker finds a layout that breaks the contract', () => {
     expect(checkLayoutContract(input({ css: GOOD.replace('overflow-y: auto; }\n  html[data-view="training"] .adjust', 'overflow-y: visible; }\n  html[data-view="training"] .adjust') })).join()).toMatch(/\.module-box must scroll/);
     expect(checkLayoutContract(input({ css: GOOD.replace('.dock-foot { position: sticky; bottom: 0; }', '.dock-foot { position: static; }') })).join()).toMatch(/\.dock-foot must be position: sticky/);
     expect(checkLayoutContract(input({ css: GOOD.replace('.adjust { position: sticky; top: 28px; }', '') })).join()).toMatch(/\.adjust must be position: sticky/);
+    // sticky on a box that is not drawn, and a rule outside the media query that undoes it
+    expect(checkLayoutContract(input({ css: GOOD.replace('.dock-foot { position: sticky; bottom: 0; }', '.dock-foot { position: sticky; bottom: 0; display: contents; }') })).join()).toMatch(/must draw its own box/);
+    expect(checkLayoutContract(input({ style: STYLE + '.dock-foot { position: static; }' })).join()).toMatch(/outside the large layout/);
     expect(checkLayoutContract(input({ style: STYLE + '.module-box { overflow: hidden; }' })).join()).toMatch(/clip/);
     expect(checkLayoutContract(input({ style: STYLE + '.side { overflow-y: clip; }' })).join()).toMatch(/clip/);
     expect(checkLayoutContract(input({ html: HTML.replace('<div class="dock-foot"><button id="start"></button>', '<button id="start"></button><div class="dock-foot">') })).join()).toMatch(/#start must lie inside \.dock-foot/);

@@ -261,7 +261,7 @@ describe('what the app tells the resume memory before it acts (Pause continues, 
   it('a Pause the treadmill did not take (refused or thrown) is not remembered as "continue": the run that goes on ends as "ask"', async () => {
     const r = await rig();
     r.tm.pause = () => Promise.resolve(false);
-    await r.belt.pause();
+    expect(await r.belt.pause()).toBe(false);
     expect(r.press.mock.calls).toEqual([['continue'], ['ask']]);
     r.press.mockClear();
     r.tm.pause = () => Promise.reject(new Error('write failed'));
