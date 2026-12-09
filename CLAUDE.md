@@ -87,7 +87,8 @@ npm run dev                                     # Demo (no treadmill) in the con
 - **A rule that does not fit:** follow the principles as far as you can, and write the rule with a proposed change under
   **Process notes** in your pull request or last comment. Never loosen a rule in your own run.
 
-- **Bigger features start as a spec** (skill `write-spec`, in `docs/specs/`); code starts once the maintainer approved the
+- **Bigger features start as a spec** in the private repository `meta` (`../meta/specs/NNNN-name/`, a session started there;
+  this repository has no `docs/specs/`); code starts once the maintainer approved the
   Feature issue (a comment `approved`; it carries the spec), or set a spec without a Feature issue to `accepted`. Small fixes
   need none.
 - **Before opening a pull request**, run the reviewers that apply and fix what they find (or say in the pull request why not):
