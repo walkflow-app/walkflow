@@ -149,8 +149,7 @@ export function setupInterval() {
       original = steps;
       base = from;
       drawn = null;
-      standing = false;
-      if (!from) { points = []; drawWalked(); }
+      if (!from) { points = []; standing = false; drawWalked(); }
     },
   };
 }
