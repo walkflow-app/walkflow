@@ -249,6 +249,13 @@ describe('what the app tells the resume memory before it acts (Pause continues, 
     expect(order).toEqual(['press continue', 'abort', 'pause']);
   });
 
+  it('a Pause that throws at once, before it returns a promise, still records "ask" and the error comes out', async () => {
+    const r = await rig();
+    r.tm.pause = () => { throw new Error('sync'); };
+    expect(() => r.belt.pause()).toThrow('sync');
+    expect(r.press.mock.calls).toEqual([['continue'], ['ask']]);
+  });
+
   it('Stop is never held back by the resume memory: a press callback that throws changes nothing', async () => {
     const r = await rig();
     r.press.mockImplementation(() => { throw new Error('broken'); });

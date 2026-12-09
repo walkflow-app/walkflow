@@ -92,8 +92,9 @@ export function createResumeState() {
     memory(): ResumeMemory | null { return mem ? structuredClone(mem) : null; },
     begin() { mem = null; running = true; pending = null; },
     press(kind: PressKind) {
-      if (running) pending = kind;
-      // Stop after Pause: the question comes back. Pause after Stop changes nothing.
+      // Stop after Pause: the question comes back. Pause after Stop changes nothing, while running or after.
+      // A Pause the treadmill refused is recorded as 'ask', so it counts as a Stop for this run.
+      if (running) { if (!(kind === 'continue' && pending === 'ask')) pending = kind; }
       else if (mem && kind === 'ask') mem.ask = 'ask';
     },
     end(e: ResumeEnd | null) {
