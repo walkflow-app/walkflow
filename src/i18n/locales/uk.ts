@@ -414,7 +414,6 @@ export const uk = {
     elevation: (m: number) => `Висота ${u.short(m)}`,
     grade: (pct: number) => `наступні ${u.short(100)}: ${pct > 0 ? '+' : ''}${n(pct, 1)} %`,
     finished: 'Маршрут пройдено.',
-    restart: 'Почати маршрут заново',
     profileLabel: 'Профіль висот',
     detailsShow: 'Показати подробиці',
     detailsHide: 'Сховати подробиці',
@@ -619,6 +618,9 @@ export const uk = {
   },
   start: {
     title: 'Запустити полотно?',
+    resumeTitle: 'Продовжити чи почати заново?',
+    resumeContinue: (left: string) => `Продовжити (залишилось ${left})`,
+    resumeRestart: 'Почати заново',
     sideRails: 'Ви стоїте на бічних опорах, а не на полотні?',
     safetyKey: 'Ключ безпеки вставлено й прикріплено до одягу?',
     confirm: 'Так, запустити',

@@ -12,6 +12,7 @@ import { bindText, clearText, initLanguage } from './ui/i18n-dom';
 import { setupMenu, setupPrefs } from './ui/settings/menus';
 import { setupInterval } from './ui/workouts/interval-ui';
 import { ProgramRunner } from './core/training/program';
+import { createResumeState } from './core/training/resume';
 import { dialogStopShown } from './core/safety/dialog-stop';
 import { settingsLocked } from './core/safety/settings-lock';
 import { setupPwa } from './ui/pwa';
@@ -22,7 +23,7 @@ import { setupCommunity } from './ui/community/community';
 import { disclaimerAccepted, ensureDisclaimer } from './ui/disclaimer';
 import { setupConnection } from './ui/live/connection';
 import { createBelt, globalStop } from './ui/live/belt';
-import { makeConfirmStart } from './ui/live/confirm-start';
+import { makeConfirmResume, makeConfirmStart } from './ui/live/confirm-start';
 import { setupControls } from './ui/live/controls';
 import { setupInclineCard } from './ui/live/incline-card';
 import { setupConsole } from './ui/live/console';
@@ -114,7 +115,9 @@ const community = COMMUNITY_ENABLED
 if (!COMMUNITY_ENABLED) document.querySelectorAll('[data-view="community"], .community-part').forEach(e => e.remove());
 
 // Start, pause and stop. A reason is what a running program shows as its end; without one it shows what the treadmill says.
-const belt = createBelt(tm, reason => runner.abort(reason));
+// What a run that ended leaves to continue: the belt tells it how the app ended the run (Pause continues, Stop asks)
+const resume = createResumeState();
+const belt = createBelt(tm, reason => runner.abort(reason), kind => resume.press(kind));
 
 /** A Stop or Pause that did not get through although the treadmill is connected: the person has to stop the belt on the treadmill */
 const stopFailed = (failed: boolean) => {
@@ -134,11 +137,13 @@ const runner = new ProgramRunner({
 
 // The question before a start (quiet mode skips it)
 const confirmStart = makeConfirmStart(() => settings.quiet);
+// After Stop, instead of that question when something can be continued
+const confirmResume = makeConfirmResume(() => settings.quiet);
 
 // What the training view shows and starts: the chosen workout or route
 const stage = setupStage({
   chosen, workouts, routes, interval, runner, recorder, tm,
-  connected: () => tm.state.connected, effectiveMax, confirmStart, redrawChart: () => readout.redrawChart(), count,
+  connected: () => tm.state.connected, effectiveMax, confirmStart, confirmResume, resume, redrawChart: () => readout.redrawChart(), count,
 });
 
 const incline = setupInclineCard({

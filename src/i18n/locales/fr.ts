@@ -408,7 +408,6 @@ export const fr: Messages = {
     elevation: (m: number) => `Altitude ${u.short(m)}`,
     grade: (pct: number) => `${u.short(100)} suivants : ${pct > 0 ? '+' : ''}${n(pct, 1)} %`,
     finished: 'Parcours terminé.',
-    restart: 'Recommencer le parcours',
     profileLabel: 'Profil altimétrique',
     detailsShow: 'Afficher les détails',
     detailsHide: 'Masquer les détails',
@@ -613,6 +612,9 @@ export const fr: Messages = {
   },
   start: {
     title: 'Démarrer le tapis ?',
+    resumeTitle: 'Reprendre ou recommencer ?',
+    resumeContinue: (left: string) => `Reprendre (encore ${left})`,
+    resumeRestart: 'Recommencer',
     sideRails: 'Êtes-vous debout sur les repose-pieds latéraux et non sur la bande ?',
     safetyKey: 'La clé de sécurité est-elle insérée et attachée à vos vêtements ?',
     confirm: 'Oui, démarrer',

@@ -406,7 +406,6 @@ export const en = {
     elevation: (m: number) => `Elevation ${u.short(m)}`,
     grade: (pct: number) => `next ${u.short(100)}: ${pct > 0 ? '+' : ''}${n(pct, 1)} %`,
     finished: 'Route completed.',
-    restart: 'Restart route',
     profileLabel: 'Elevation profile',
     detailsShow: 'Show details',
     detailsHide: 'Hide details',
@@ -611,6 +610,9 @@ export const en = {
   },
   start: {
     title: 'Start the belt?',
+    resumeTitle: 'Continue or start again?',
+    resumeContinue: (left: string) => `Continue (${left} left)`,
+    resumeRestart: 'Start again',
     sideRails: 'Are you standing on the side rails and not on the belt?',
     safetyKey: 'Is the safety key inserted and attached to your clothing?',
     confirm: 'Yes, start',

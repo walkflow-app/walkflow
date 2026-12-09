@@ -339,7 +339,6 @@ export function setupRoutes(host: RoutesHost) {
   }
 
   // ---------- Events ----------
-  $button('routeRestart').onclick = () => { tracker.reset(); renderProgress(); };
   const fileInput = $<HTMLInputElement>('rtFile');
   $button('rtImport').onclick = () => fileInput.click();
   fileInput.onchange = () => {
@@ -382,6 +381,8 @@ export function setupRoutes(host: RoutesHost) {
     use(id: string) { if (id !== selectedId) select(id); },
     /** A walk starts: the route begins at its start, wherever the counter is now */
     restart() { tracker.reset(); renderProgress(); },
+    /** How far along the route the walk is, in m; a walk that is continued does not reset it */
+    covered: () => tracker.covered,
     /** A run was saved: today's goal may have moved */
     refreshGoal,
     setVisible(on: boolean) {

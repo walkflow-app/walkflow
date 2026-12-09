@@ -405,7 +405,6 @@ export const de: Messages = {
     elevation: (m: number) => `Höhe ${u.short(m)}`,
     grade: (pct: number) => `nächste ${u.short(100)}: ${pct > 0 ? '+' : ''}${n(pct, 1)} %`,
     finished: 'Strecke geschafft.',
-    restart: 'Strecke neu starten',
     profileLabel: 'Höhenprofil',
     detailsShow: 'Details anzeigen',
     detailsHide: 'Details ausblenden',
@@ -610,6 +609,9 @@ export const de: Messages = {
   },
   start: {
     title: 'Band starten?',
+    resumeTitle: 'Fortsetzen oder neu starten?',
+    resumeContinue: (left: string) => `Fortsetzen (noch ${left})`,
+    resumeRestart: 'Neu starten',
     sideRails: 'Stehst du auf den Seitenflächen und nicht auf dem Band?',
     safetyKey: 'Ist der Sicherheitsschlüssel eingesteckt und an deiner Kleidung befestigt?',
     confirm: 'Ja, starten',
