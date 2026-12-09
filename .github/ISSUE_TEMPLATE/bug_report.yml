@@ -42,5 +42,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: The Log section of the training view, if the problem has to do with the connection. It contains the name of the treadmill, nothing else about you.
+      description: The log (in a window of 1024 × 600 px or more it is shown only with Settings → General → Developer mode on, or while the Demo treadmill is connected), if the problem has to do with the connection. It contains the name of the treadmill, nothing else about you.
       render: text
