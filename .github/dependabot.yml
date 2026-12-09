@@ -16,3 +16,8 @@ updates:
     groups:
       dev-dependencies:
         dependency-type: development
+    ignore:
+      # Electron 45 (Chromium 156) can not resize a window on a second display (electron/electron#55518); the app
+      # is pinned to 44.10.1. Remove this when a 45.x or 46 release fixes it and a bare window has been tried.
+      - dependency-name: electron
+        versions: ["45.x"]
