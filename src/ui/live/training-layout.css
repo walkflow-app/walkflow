@@ -39,7 +39,9 @@
   /* The chart and the workout's blocks start right of the figures; the map (route) is the whole stage */
   html[data-view="training"] .stage:is([data-mode="chart"], [data-mode="interval"]) { padding-left:var(--figures-w); }
   html[data-view="training"] .stage > :is(#stageChart, #stageInterval, #routeMap) { flex:1 1 0; min-height:0; }
-  html[data-view="training"] .stage > #todayPlan, html[data-view="training"] .stage > #stageHead { order:1; }
+  html[data-view="training"] .stage > #stageHead { order:1; }
+  /* Free training: today's suggestion is the info bar under the chart */
+  html[data-view="training"] .stage > #todayPlan { order:3; }
   html[data-view="training"] .stage > :is(#routeMap, #stageInterval, #stageChart) { order:2; }
   html[data-view="training"] .stage > :is(#routeProgress, #stageInfo, #routeLive) { order:3; }
   html[data-view="training"] .stage[data-kind="route"] > :is(#stageInfo, #routeLive) { order:3; }
@@ -61,8 +63,18 @@
   html[data-view="training"] .stage[data-mode="map"] > #stageHead { margin-top:auto; border-top:1px solid var(--card-border); border-radius:14px 14px 0 0; padding-top:10px; }
   html[data-view="training"] .stage[data-mode="map"] > #routeLive { border-bottom:1px solid var(--card-border); border-radius:0 0 14px 14px; padding-bottom:10px; }
   html[data-view="training"] .stage[data-mode="map"] > #stageInfo { gap:2px; }
-  html[data-view="training"] :is(#shInfo, #shDesc, #routeEstimate) { display:none; }
-  html[data-view="training"] #stageInfo:not(:has(.cap-note:not(:empty))) { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] :is(#shInfo, #shDesc, #routeEstimate) { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] > #stageInfo:not(:has(.cap-note:not(:empty))) { display:none; }
+
+  /* A workout: the steps are the stage, the walked speed lies over them; the card is in the message column */
+  html[data-view="training"] .stage[data-mode="interval"] > #stageHead { order:3; }
+  html[data-view="training"] .stage[data-mode="interval"] > #stageInfo { order:4; }
+  html[data-view="training"] #stageInterval { display:flex; flex-direction:column; padding-top:104px; }
+  html[data-view="training"] #stageInterval[hidden] { display:none; }
+  html[data-view="training"] #stageInterval :is(.iv-now, #ivBar, .iv-next) { display:none; }
+  html[data-view="training"] .iv-blocks { flex:1 1 0; min-height:0; }
+  html[data-view="training"] .iv-strip { height:100%; }
+  html[data-view="training"] .iv-trace { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   html[data-view="training"] .stage[data-mode="map"] #routeProfile .profile-svg { height:56px; }
   html[data-view="training"] .cap-note { display:block; }
   html[data-view="training"] #routeWaypoint { display:none; }

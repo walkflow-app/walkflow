@@ -4,7 +4,8 @@
 
 import type { RunRecorder, RunTag } from '../../core/history/runs';
 import { routeDescription, routeName } from '../../core/routes/route-text';
-import { fmtDistance, fmtLength, programLength, type ProgramRunner, type ProgramStep } from '../../core/training/program';
+import { fmtDistance, fmtLength, fmtTime, programLength, type ProgramRunner, type ProgramStep } from '../../core/training/program';
+import { timeLeftTotal } from '../../core/training/interval';
 import { progressToFrom, resumeChoice, resumeSteps, type ResumeFrom, type ResumeState } from '../../core/training/resume';
 import { ACTIVE_STORAGE_KEY, readActive, type Active } from '../../core/training/selection';
 import type { Treadmill } from 'ftms-treadmill';
@@ -30,13 +31,15 @@ type Chosen = ReturnType<typeof loadChosen>;
 
 export interface StageHost {
   chosen: Chosen;
-  workouts: Pick<ReturnType<typeof setupWorkouts>, 'selectedInfo' | 'refresh'>;
+  workouts: Pick<ReturnType<typeof setupWorkouts>, 'selectedInfo' | 'refresh' | 'refreshToday'>;
   routes: Pick<ReturnType<typeof setupRoutes>, 'current' | 'mapActive' | 'refresh' | 'refreshGoal' | 'restart' | 'walkRequest' | 'covered' | 'walkStarted'>;
   interval: Pick<ReturnType<typeof setupInterval>, 'render' | 'renderPreview' | 'reset'>;
   runner: ProgramRunner;
   recorder: RunRecorder;
   tm: Pick<Treadmill, 'state' | 'setProgramActive'>;
   connected(): boolean;
+  /** The speed the belt reports now, km/h; null without a connection or a value */
+  actualSpeed(): number | null;
   effectiveMax(): number;
   /** The question before a start, with an optional introduction */
   confirmStart(intro?: string): Promise<boolean>;
@@ -62,6 +65,12 @@ export function setupStage(host: StageHost) {
     if (chosen.get() === 'workout' && workouts.selectedInfo()) return 'workout';
     if (chosen.get() === 'route' && routes.current()) return 'route';
     return null;
+  }
+
+  /** What today's suggestion needs to know: free training, and whether the belt may run or a program runs */
+  function trainingState() {
+    const a = host.tm.state.controls;
+    return { freeTraining: effectiveActive() === null, beltMayRun: a.pause || (host.connected() && !a.start), programRunning: runner.active };
   }
 
   function setActive(kind: Active) {
@@ -93,9 +102,13 @@ export function setupStage(host: StageHost) {
     const workout = kind === 'workout' ? workouts.selectedInfo() : null;
     const route = kind === 'route' ? routes.current() : null;
     $('stageHead').hidden = $('stageInfo').hidden = !kind;
+    workouts.refreshToday();
     $('shKind').textContent = kind === 'workout' ? t.history.tagWorkout : t.history.tagRoute;
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
-    $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) : route?.info ?? '';
+    const totalLeft = runningSteps && workout ? timeLeftTotal(workout.steps, p) : null;
+    $('shInfo').textContent = workout
+      ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) + (totalLeft !== null ? ` · ${t.interval.totalLeft(fmtTime(totalLeft))}` : '')
+      : route?.info ?? '';
     const desc = route ? routeDescription(route.route, lang) : workout?.description ?? null;
     $('shDesc').textContent = desc?.text ?? '';
     $('shDesc').hidden = !desc;
@@ -105,7 +118,8 @@ export function setupStage(host: StageHost) {
     clear.disabled = runner.active;
 
     $('stageInterval').hidden = mode !== 'interval';
-    if (runningSteps) interval.render(p, host.tm.state.target);
+    $('workoutCard').hidden = mode !== 'interval';
+    if (runningSteps) interval.render(p, host.tm.state.target, host.actualSpeed());
     else if (workout) interval.renderPreview(workout.steps);
     $('stageChart').hidden = mode !== 'chart';
     $('stageFreeHint').hidden = kind !== null;
@@ -154,7 +168,8 @@ export function setupStage(host: StageHost) {
     onBegin?.();
     const token = recorder.begin(tag);
     const mine = activeRun = { kind: tag.kind, name: tag.name };
-    interval.reset();
+    // The strip and the card are those of the steps as they were chosen; a resumed run keeps what was walked of them
+    interval.reset(steps, base);
     host.resume.begin();
     // Start stays locked while it runs; a belt that stands still ends it (the treadmill watches while it runs)
     host.tm.setProgramActive(true);
@@ -190,6 +205,6 @@ export function setupStage(host: StageHost) {
   }
 
   return {
-    effectiveActive, setActive, render, runProgram, runRoute,
+    effectiveActive, setActive, render, runProgram, runRoute, trainingState,
   };
 }

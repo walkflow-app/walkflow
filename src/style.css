@@ -556,6 +556,13 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 .iv-now .l, .iv-next .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
 #ivBar { width:100%; height:10px; accent-color:var(--accent); }
 .iv-strip { width:100%; height:72px; display:block; }
+.iv-blocks { position:relative; }
+/* The speed that was walked over the blocks: only in the large layout (training-layout.css) */
+.iv-trace { display:none; }
+.iv-walked { stroke:var(--link); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; fill:none; }
+.iv-card-left { font-size:1.9rem; font-weight:650; line-height:1.1; font-variant-numeric:tabular-nums; }
+.iv-card-left.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) { .iv-card-left.iv-ending { animation:none; } }
 .iv-strip .iv-todo { fill:var(--line); }
 .iv-strip .iv-done { fill:var(--accent); fill-opacity:.35; }
 .iv-strip .iv-now-bar { fill:var(--accent); }

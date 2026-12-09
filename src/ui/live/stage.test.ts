@@ -41,7 +41,7 @@ describe('the usage count in the stage (wired into the runner status hook)', () 
     }, { countdownMs: 1000, now: () => Date.now() });
     const host: StageHost = {
       chosen: { get: () => 'workout', set: () => undefined },
-      workouts: { selectedInfo: () => ({ id: 'w', name: 'W', steps, description: null }), refresh: () => undefined },
+      workouts: { selectedInfo: () => ({ id: 'w', name: 'W', steps, description: null }), refresh: () => undefined, refreshToday: () => undefined },
       routes: {
         current: () => null, mapActive: () => false, refresh: () => undefined, refreshGoal: () => undefined,
         restart: () => undefined, walkRequest: () => null, covered: () => 0, walkStarted: () => undefined,
@@ -51,6 +51,7 @@ describe('the usage count in the stage (wired into the runner status hook)', () 
       recorder: { begin: () => 1, complete: () => undefined, settled: () => Promise.resolve() } as never,
       tm: { state: { target: null } as never, setProgramActive: () => undefined },
       connected: () => true,
+      actualSpeed: () => null,
       effectiveMax: () => 6,
       confirmStart: () => Promise.resolve(true),
       confirmResume: () => Promise.resolve('continue'),
@@ -120,13 +121,14 @@ function rig(opts: { kind: 'workout' | 'route'; covered?: () => number; answer?:
   const recorder = { begin: vi.fn(() => 1), complete: vi.fn(), settled: () => Promise.resolve() };
   const host: StageHost = {
     chosen: { get: () => chosenKind, set: k => { chosenKind = k; } },
-    workouts: { selectedInfo: () => ({ id: 'w', name: 'W', steps: workout, description: null }), refresh: () => undefined },
+    workouts: { selectedInfo: () => ({ id: 'w', name: 'W', steps: workout, description: null }), refresh: () => undefined, refreshToday: () => undefined },
     routes: routes as never,
     interval: { render: () => undefined, renderPreview: () => undefined, reset: () => undefined },
     runner,
     recorder: recorder as never,
     tm: { state: { target: null } as never, setProgramActive: () => undefined },
     connected: () => true,
+    actualSpeed: () => null,
     effectiveMax: () => 6,
     confirmStart, confirmResume, resume,
     redrawChart: () => undefined,

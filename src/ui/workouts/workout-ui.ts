@@ -42,6 +42,8 @@ export interface WorkoutsHost {
   wanted(): boolean;
   /** What is shown for the chosen workout may have changed (library loaded, workout edited) */
   changed(): void;
+  /** What the training view is doing now: free training, and whether the belt may run or a program runs */
+  training(): { freeTraining: boolean; beltMayRun: boolean; programRunning: boolean };
 }
 
 interface Draft {
@@ -232,6 +234,7 @@ export function setupWorkouts(host: WorkoutsHost) {
     savePlan: async next => { plan = next; await (await ready).setPlan(next); },
     useRoute: id => host.useRoute(id),
     useWorkout: id => { select(id); host.useWorkout(); },
+    training: () => host.training(),
   });
 
   const importer = setupWorkoutImport({
@@ -294,6 +297,8 @@ export function setupWorkouts(host: WorkoutsHost) {
     selectedInfo,
     /** The training view's choice changed: the "selected" marks in the library follow */
     refresh: renderLists,
+    /** The training view changed what it is doing: today's suggestion shows or waits */
+    refreshToday: () => weekPlan.renderToday(),
     /** The limit changed: the note in the editor depends on it */
     refreshLimit: renderTotals,
     setVisible(on: boolean) {

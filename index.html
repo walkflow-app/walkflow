@@ -116,6 +116,8 @@
   </div>
   <!-- The route's card (the next waypoint, or the one the person is at) in the large layout; the old layout has it in the stage -->
   <div id="routeCard" class="banner mode-card" role="status" hidden></div>
+  <!-- The workout's card (step i of n, what is left, the next step) in the large layout; the old layout has these in the stage -->
+  <div id="workoutCard" class="banner mode-card" role="status" hidden></div>
   </div>
 
   <!-- Wide screens: main column + sticky controls on the right. Narrow screens: one column, and while connected
@@ -186,7 +188,11 @@
             <div class="iv-right"><div class="iv-v" id="ivLeft">–</div><div class="l" id="ivLeftLabel"></div></div>
           </div>
           <progress id="ivBar" max="1000" value="0"></progress>
-          <svg id="ivStrip" class="iv-strip" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="iv-blocks">
+            <svg id="ivStrip" class="iv-strip" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <!-- The speed that was walked, over the blocks (large layout) -->
+            <svg id="ivTrace" class="iv-trace" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
           <div class="iv-next"><span class="l" data-i18n="interval.next">Next</span><ol id="ivNext"></ol></div>
         </div>
         <div id="stageChart">

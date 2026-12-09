@@ -99,6 +99,7 @@ const workouts = setupWorkouts({
   useWorkout: () => stage.setActive('workout'),
   wanted: () => chosen.get() === 'workout',
   changed: () => { if (booted) { stage.render(); community.libraryChanged(); } },
+  training: () => stage.trainingState(),
 });
 const routes = setupRoutes({
   maxSpeed: effectiveMax,
@@ -143,7 +144,7 @@ const confirmResume = makeConfirmResume(() => settings.quiet);
 // What the training view shows and starts: the chosen workout or route
 const stage = setupStage({
   chosen, workouts, routes, interval, runner, recorder, tm,
-  connected: () => tm.state.connected, effectiveMax, confirmStart, confirmResume, resume, redrawChart: () => readout.redrawChart(), count,
+  connected: () => tm.state.connected, actualSpeed: () => (tm.state.connected ? figures.cur.speed ?? null : null), effectiveMax, confirmStart, confirmResume, resume, redrawChart: () => readout.redrawChart(), count,
 });
 
 const incline = setupInclineCard({

@@ -201,6 +201,11 @@ export const de: Messages = {
     distanceLeft: 'noch',
     next: 'Als Nächstes',
     lastStep: 'Das ist der letzte Schritt',
+    stepOf: (step: number, of: number) => `Schritt ${n(step)} von ${n(of)}`,
+    totalLeft: (rest: string) => `noch ${rest} insgesamt`,
+    startTotal: (len: string) => `Workout mit ${len}`,
+    nextStep: (detail: string) => `Als Nächstes: ${detail}`,
+    firstStep: (detail: string) => `Zuerst: ${detail}`,
     label: 'Fortschritt des Workouts',
   },
   workouts: {
