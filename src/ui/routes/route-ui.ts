@@ -77,7 +77,7 @@ export function setupRoutes(host: RoutesHost) {
   let mapOn = mapStyles !== null && store.get(MAP_STORAGE_KEY) === '1';
   const training = { slot: null as MapSlot | null, toggle: $button('routeMapToggle'), note: $('routeMapNote'), problem: null as string | null };
   if (mapStyles) {
-    training.slot = createMapSlot($('routeMap'), pickStyle, message => { training.problem = message; renderMaps(); });
+    training.slot = createMapSlot($('routeMap'), pickStyle, message => { training.problem = message; renderMaps(); }, true);
     training.slot.setEnabled(mapOn);
     training.toggle.onclick = () => setMapOn(!mapOn);
   }

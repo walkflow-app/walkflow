@@ -48,7 +48,7 @@ const settle = () => vi.advanceTimersByTimeAsync(3000);
 
 const key = (k: string, target: Partial<KeyTarget> = {}): KeyEventLike => ({
   key: k, code: k === ' ' ? 'Space' : k, repeat: false, preventDefault: vi.fn(),
-  target: () => ({ tag: 'BODY', type: '', editable: false, onMap: false, ...target }),
+  target: () => ({ tag: 'BODY', type: '', editable: false, ...target }),
 });
 
 beforeEach(() => { vi.useFakeTimers(); });

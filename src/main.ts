@@ -25,6 +25,7 @@ import { disclaimerAccepted, ensureDisclaimer } from './ui/disclaimer';
 import { setupConnection } from './ui/live/connection';
 import { createBelt, globalStop } from './ui/live/belt';
 import { makeConfirmResume, makeConfirmStart } from './ui/live/confirm-start';
+import { revealAlarm, stopFailedHandler } from './ui/live/messages';
 import { setupControlModule } from './ui/live/control-module';
 import { setupControls } from './ui/live/controls';
 import { setupInclineCard } from './ui/live/incline-card';
@@ -116,16 +117,13 @@ const community = COMMUNITY_ENABLED
   : { libraryChanged() { /* no Community in this build */ } };
 if (!COMMUNITY_ENABLED) document.querySelectorAll('[data-view="community"], .community-part').forEach(e => e.remove());
 
-// Start, pause and stop. A reason is what a running program shows as its end; without one it shows what the treadmill says.
 // What a run that ended leaves to continue: the belt tells it how the app ended the run (Pause continues, Stop asks)
 const resume = createResumeState();
+// Start, pause and stop. A reason is what a running program shows as its end; without one it shows what the treadmill says.
 const belt = createBelt(tm, reason => runner.abort(reason), kind => resume.press(kind));
 
 /** A Stop or Pause that did not get through although the treadmill is connected: the person has to stop the belt on the treadmill */
-const stopFailed = (failed: boolean) => {
-  $('stopAlarm').hidden = !failed;
-  if (failed) { log(t.alarm.stopTitle); $('stopAlarm').scrollIntoView({ block: 'start' }); }
-};
+const stopFailed = stopFailedHandler({ alarm: $('stopAlarm'), log: () => log(t.alarm.stopTitle), reveal: () => revealAlarm($('stopAlarm')) });
 const runner = new ProgramRunner({
   start: belt.start,
   stop: () => belt.stop(),

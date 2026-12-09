@@ -79,6 +79,8 @@
     grid-template-columns:minmax(0, 1fr); max-height:60dvh; overflow-y:auto;
   }
   html:not([data-dev="1"]) #logCard { display:none; }
+  /* The drawer's two closed bars take room from the stage */
+  html[data-view="training"][data-dev="1"] .stage { padding-bottom:140px; }
 
   /* The safety notice sits in the module here; its place in the page is empty */
   html[data-view="training"] .main-col > #safetyNotice { display:none; }

@@ -29,6 +29,8 @@ export interface RouteMapOptions {
   locale: Record<string, string>;
   /** Name of the marker where a loop starts and finishes */
   startFinish: string;
+  /** The training view's map follows the position: no keyboard (the arrows change the speed) and no panning */
+  follow: boolean;
   /** The style, a tile or the WebGL context failed to load */
   onError(): void;
 }
@@ -47,6 +49,8 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
     style: opts.style,
     locale: opts.locale,
     cooperativeGestures: true,
+    keyboard: !opts.follow,
+    dragPan: !opts.follow,
     dragRotate: false,
     touchPitch: false,
     pitchWithRotate: false,

@@ -39,8 +39,9 @@ function mapLocale(): Record<string, string> {
  * @param box where the map goes; shown while a route is drawn and the map is on
  * @param style the map style for the current theme (the build's, see src/core/routes/map-config.ts), asked for whenever a map is made
  * @param onProblem a message to show, or null when there is nothing to report
+ * @param follow the training view's map: it follows the position, takes no keyboard and no panning
  */
-export function createMapSlot(box: HTMLElement, style: () => { url: string; dark: boolean }, onProblem: (message: string | null) => void): MapSlot {
+export function createMapSlot(box: HTMLElement, style: () => { url: string; dark: boolean }, onProblem: (message: string | null) => void, follow = false): MapSlot {
   let enabled = false;
   let route: Route | null = null;
   let pos: { lat: number; lon: number } | null = null;
@@ -70,7 +71,7 @@ export function createMapSlot(box: HTMLElement, style: () => { url: string; dark
       const { createRouteMap } = await import('./map-view');
       if (gen !== generation || !wanted()) return;
       const chosen = style();
-      map = createRouteMap(box, { style: chosen.url, dark: chosen.dark, tint: isDefaultMapStyle(chosen.url, chosen.dark), locale: mapLocale(), startFinish: t.routes.mapStartFinish, onError: () => onProblem(t.routes.mapFailed) });
+      map = createRouteMap(box, { style: chosen.url, dark: chosen.dark, tint: isDefaultMapStyle(chosen.url, chosen.dark), locale: mapLocale(), startFinish: t.routes.mapStartFinish, follow, onError: () => onProblem(t.routes.mapFailed) });
       map.show(route!);
       shown = key(route!);
       map.mark(pos);

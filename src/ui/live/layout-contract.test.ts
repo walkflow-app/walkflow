@@ -97,6 +97,16 @@ describe('the checker finds a layout that breaks the contract', () => {
   });
 });
 
+describe('the figures stay readable in every palette (spec 0017, FR-002)', () => {
+  it('are written on a veil and an outline made of the page background, whose contrast with the text theme.test.ts checks (4.5:1)', () => {
+    expect(layoutCss).toMatch(/--veil:\s*color-mix\(in srgb, var\(--bg\)/);
+    expect(layoutCss).toMatch(/\.live \{[^}]*var\(--veil\)/);
+    expect(layoutCss).toMatch(/\.live :is\(\.v, \.l, \.hint\) \{ text-shadow:[^}]*var\(--bg\)/);
+    // the figures use the text colours that theme.test.ts checks against --bg
+    expect(layoutCss).not.toMatch(/\.live[^{]*\{[^}]*\bcolor:\s*#/);
+  });
+});
+
 describe('the real layout', () => {
   it('keeps the controls reachable', () => {
     const files = import.meta.glob<string>(['/src/**/*.ts', '!/src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true });

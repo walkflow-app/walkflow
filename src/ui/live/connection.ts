@@ -2,6 +2,7 @@
 // that is lost, the header status, and which buttons need a connection. It owns the two adapters. The treadmill itself
 // (connecting, asking for control, forgetting the belt) is the ftms-treadmill library; what it reports is shown by live-data.ts.
 
+import { revealAlarm } from './messages';
 import type { BleAdapter, ConnectResult, Treadmill } from 'ftms-treadmill';
 import { SimulatorAdapter } from 'ftms-treadmill/sim';
 import { WebBluetoothAdapter } from 'ftms-treadmill/web-bluetooth';
@@ -129,7 +130,7 @@ export function setupConnection(host: ConnectionHost) {
     setUi(false);
     if (wasRunning) {
       $('alarm').hidden = false;
-      $('alarm').scrollIntoView({ block: 'start' });
+      revealAlarm($('alarm'));
       log(t.disconnect.lostWhileRunning);
     }
     host.recorder.finish();

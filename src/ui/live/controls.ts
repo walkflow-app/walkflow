@@ -27,7 +27,7 @@ export interface ControlsHost {
 }
 
 /** What a key press says about where it happened; plain values, so a test needs no DOM */
-export interface KeyTarget { tag: string; type: string; editable: boolean; onMap: boolean }
+export interface KeyTarget { tag: string; type: string; editable: boolean }
 export interface KeyEventLike {
   key: string;
   code: string;
@@ -68,7 +68,6 @@ export function keydownHandler(host: Pick<ControlsHost, 'connected' | 'belt' | '
       key: e.key, code: e.code, tag: target.tag, type: target.type, repeat: e.repeat,
       view: page.view(),
       inDialog: page.dialogOpen(),
-      onMap: target.onMap,
       editable: target.editable,
     });
     if (action === 'stop') {
@@ -111,7 +110,7 @@ export function setupControls(host: ControlsHost) {
         const el = e.target instanceof HTMLElement ? e.target : document.body;
         return {
           tag: el.tagName, type: el instanceof HTMLInputElement ? el.type : '',
-          editable: el.isContentEditable, onMap: el.closest('.route-map, .maplibregl-map') !== null,
+          editable: el.isContentEditable,
         };
       },
     });

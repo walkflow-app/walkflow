@@ -459,6 +459,7 @@
         <label class="hint field"><span data-i18n="settings.maxStep">Maximum change per command (km/h)</span>
           <input type="text" inputmode="decimal" autocomplete="off" id="maxStep" value="0.5">
         </label>
+        <p class="hint" data-i18n="control.rampHint">The app approaches larger jumps in steps (see settings). Stop always takes effect immediately.</p>
         <label class="hint field"><span data-i18n="settings.hiddenMode">When the tab goes to the background while the belt is running</span>
           <select id="hiddenMode">
             <option value="warn" data-i18n="settings.hiddenWarn">only warn</option>
@@ -538,6 +539,7 @@
 
       <section class="sd-panel" id="sd-info" role="tabpanel" aria-labelledby="tab-info" hidden>
         <p class="hint" id="infoVersion"></p>
+        <p class="hint" id="infoLinks"></p>
         <h3 data-i18n="info.safetyTitle">Safety and liability</h3>
         <ul id="infoDisclaimer"></ul>
         <p id="infoDisclaimerUsage"></p>
