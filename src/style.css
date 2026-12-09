@@ -614,7 +614,7 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 
 /* Quiet mode (settings): no safety notice. Everything that limits or stops the belt stays. */
 html[data-quiet="1"] #safetyNotice { display:none; }
-/* The experiment console only in developer mode (src/ui/settings/settings-ui.ts) */
+/* The console, the drawer's title and the demo's buttons only in developer mode or with the demo treadmill (src/ui/live/dev-drawer.ts) */
 html:not([data-devtools="1"]) :is(#consoleCard, .dev-toggle, #devDemo) { display:none; }
 /* The drawer's folding title and the demo's buttons only exist in the large layout (training-layout.css) */
 .dev-toggle, .dev-demo { display:none; }
