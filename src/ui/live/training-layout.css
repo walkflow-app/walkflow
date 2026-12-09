@@ -67,7 +67,8 @@
   }
   /* One line (FR-013): title and place at the left, what is left of the walk at the right; no kind chip, no link to leave the route
      (that is in the routes view), no second progress text; the elevation line and the profile under it */
-  html[data-view="training"] .stage[data-mode="map"] :is(#shKind, #shClear, #routeText) { display:none; }
+  html[data-view="training"] .stage #shClear { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] :is(#shKind, #routeText) { display:none; }
   html[data-view="training"] .stage[data-mode="map"] > #routeProgress[data-elev="1"] { display:none; }
   html[data-view="training"] .stage[data-mode="map"] > #routeProgress { padding-block:0; }
   html[data-view="training"] .stage[data-mode="map"] .sh-left { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; justify-content:flex-end; }

@@ -98,6 +98,8 @@ const workouts = setupWorkouts({
   useRoute: id => { routes.use(id); stage.setActive('route'); },
   useWorkout: () => stage.setActive('workout'),
   wanted: () => chosen.get() === 'workout',
+  released: () => { if (!runner.active) stage.setActive(null); },
+  busy: () => runner.active,
   changed: () => { if (booted) { stage.render(); community.libraryChanged(); } },
   training: () => stage.trainingState(),
 });
