@@ -27,7 +27,7 @@
     "@trystero-p2p/nostr": "0.26.0",
     "@types/node": "26.6.11",
     "@types/web-bluetooth": "0.0.22",
-    "electron": "45.6.1",
+    "electron": "44.10.1",
     "electron-builder": "26.18.0",
     "esbuild": "0.28.2",
     "ftms-treadmill": "0.4.0",
