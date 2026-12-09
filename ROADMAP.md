@@ -16,9 +16,6 @@ a Sportstech sPad 500.
 
 ## Next
 
-- **A new training screen.** The route, workout or free training fills the window, with the figures and the controls laid over it
-  (windows from 1024 × 600 px). Belt code: test first, one treadmill check before the release. `spec`
-
 ## Later, maybe
 
 - **Community (sharing between devices) for a release.** Built but switched off ([docs/P2P.md](docs/P2P.md)); not planned for now.
@@ -34,6 +31,7 @@ a Sportstech sPad 500.
 
 ## Done recently
 
+- 2026-12-09: a new training screen ([#163](https://github.com/walkflow-app/walkflow/issues/163)): the route, workout or free training fills the window with the controls in one module at the right edge, Start continues after Pause and asks after Stop, the map loads only for a chosen route (setting *Load the map*); in the next release after one session on the treadmill ([HARDWARE-TESTS.md → Training screen](HARDWARE-TESTS.md)).
 - 2026-11-26: 0.8.1 (0.8.0 was never published: its Windows build stopped on a test that fails only on Windows), with the belt bugs ([#111](https://github.com/walkflow-app/walkflow/issues/111)): 15 defects of the ramp, Start, Stop, dialogs and routes and backups from outside, fixed in the app, in ftms-treadmill 0.4.0 and in the route store; two sessions on a sPad 500, results in [HARDWARE-TESTS.md](HARDWARE-TESTS.md). Open from them: [ftms-treadmill#66](https://github.com/walkflow-app/ftms-treadmill/issues/66), [#62](https://github.com/walkflow-app/ftms-treadmill/issues/62), [#130](https://github.com/walkflow-app/walkflow/issues/130).
 - 2026-11-26: anonymous usage counts ([#74](https://github.com/walkflow-app/walkflow/issues/74)): the official build counts to its own GoatCounter site, with two switches in the settings (*Improve*, *Errors*), no cookies and no ID; on with the release 0.8.1.
 - 2026-11-16: 0.7.2, exported files are named after the local time

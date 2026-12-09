@@ -6,6 +6,8 @@ Always: safety key inserted, low speed, start while standing on the side rails.
 An agent can prepare a session (skill `hardware-check`, mode C, with `scripts/hardware-session.mjs`): it starts the right
 build in a Chrome of its own, follows the log, and gives you the steps; nothing to copy or paste.
 
+Every check below that reads the log needs **Settings → General → Developer mode** (the log is shown only there since the new training screen); without it the training view shows no log.
+
 Log lines below are quoted in English. Either switch the app to English (language picker at the top right) to compare them word for word, or compare the hex bytes, which are the same in every language.
 
 ## Results so far: Sportstech sPad 500, desktop app on macOS, 2026-11-09 (BLE module FITHOME JJ-BT2-DL, HW 2.0, FW 1.023)
@@ -75,11 +77,11 @@ Time steps work as before. A distance step ends when the treadmill’s own dista
 
 ## Routes
 
-The route’s progress follows the treadmill’s own distance counter. The route itself sends nothing to the treadmill: no incline, and no speed from the file. The checks up to “Restart route” only display; **Start** with a route chosen starts a workout (see below), so the belt moves only after the usual confirmation.
+The route’s progress follows the treadmill’s own distance counter. The route itself sends nothing to the treadmill: no incline, and no speed from the file. The checks up to “Stop the belt and start it again” only display; **Start** with a route chosen starts a workout (see below), so the belt moves only after the usual confirmation.
 
 - [ ] Import a real GPX file (**Routes → Import GPX file**) and choose it with **Use** (the training view is about it then). Start the belt and walk 100 m: does “km of km” advance together with the distance shown on the treadmill’s display? Note how far apart the two are after 100 m.
-- [ ] With a route chosen, the progress bar, “km of km · km to go · about N min left” sit above the map, the length, speed and description below it. The time left is the distance left at the route’s walking speed (capped by the limit), rounded up to whole minutes. Over a longer walk, does it match the clock?
-- [ ] Press **Restart route**: the progress goes back to 0 and counts on from there, the belt is not affected.
+- [ ] With a route chosen, the info bar at the bottom of the map says the name, “km of km · km to go · about N min left”, one progress line (with the waypoints) and the elevation profile’s height and slope of the next 100 m. The time left is the distance left at the route’s walking speed (capped by the limit), rounded up to whole minutes. Over a longer walk, does it match the clock?
+- [ ] Pause, then Start: the route continues from the distance walked (see *Training screen* for the log lines). “Restart route” no longer exists: Stop, Start and “Start again” in the question begin at 0.
 - [ ] Stop the belt and start it again: does the route continue where it was, or did the treadmill’s counter reset and the route lose or double distance? (The app adds up only increases; a counter that goes back adds nothing.)
 - [ ] Disconnect and reconnect in the middle of a route: does the progress carry on without a jump?
 - [ ] The slope shown for the next 100 m is only information about the file. Check that the treadmill’s incline did not change at all while you walked.
@@ -100,12 +102,29 @@ With a route chosen, **Start** (its tooltip reads “Strecke gehen” / “Walk 
 
 The map only draws. It reads the position the route card already has and sends nothing to the treadmill.
 
-- [ ] Switch the map on in the training view (route chosen), then walk a route (with or without the map the log must look the same: same commands, same spacing, no extra writes). The blue-green dot should move along the line together with “km of km”.
-- [ ] With the map on, press Space/Esc and **Stop** during a walk: the belt stops as fast as without the map.
+- [ ] Choose a route (setting “Load the map” at app start, or when walking starts, which loads it after Start), then walk a route (with or without the map the log must look the same: same commands, same spacing, no extra writes). The dot should move along the line together with “km of km”, and the map follows it.
+- [ ] With the map showing, press Space/Esc and **Stop** during a walk: the belt stops as fast as without the map.
 - [x] **Stop from a dialog (touch).** Belt running, open a dialog (Routes → delete a route, the disconnect question, Settings): it has a red **Stop** at the top. Tap it: `→ 08 01` at once and the dialog closes as if cancelled (the route is not deleted). A question that must be answered stays open after the stop. With the belt standing there is no button (see *Belt bugs (#111)*). Esc inside a dialog: `→ 08 01` and the dialog closes too. *sPad 500, web app in Chrome on macOS, 2026-11-22, with the mouse: the red Stop in the disconnect question (`→ 08 01`, still connected), Esc in the delete question of a workout (`→ 08 01`, the workout stays), no Stop in that question with the belt standing; settings opened while standing, belt started with the treadmill's remote (`ℹ Status 04`, no command from the app): the Stop appeared, `→ 08 01`, the settings closed.*
-- [x] **Keys anywhere.** Belt running, the focus in the store search: Esc stops (`→ 08 01`), Space types a space. The focus on a select you just used, a checkbox or a slider: Space stops instead of opening, toggling or moving it. In the Routes view and on the map ↑ ↓ change nothing; in the training view holding ↑ for a second is one step (`→ 02 …` once), not a walk to the limit. *sPad 500, Chrome, 2026-11-22: in the workout name field Space typed a space, Esc stopped (`→ 08 01`); Space on the week plan select just used and on the speed slider stopped; holding ↑ at 2.0 gave one `→ 02 fa 00`, ↓ one `→ 02 c8 00`; in Routes ↑ ↓ sent nothing.*
+- [x] **Keys anywhere.** Belt running, the focus in the store search: Esc stops (`→ 08 01`), Space types a space. The focus on a select you just used, a checkbox or a slider: Space stops instead of opening, toggling or moving it. In the Routes view (also on its map) ↑ ↓ change nothing; after a click on the map of the training view they change the speed (see *Training screen*); in the training view holding ↑ for a second is one step (`→ 02 …` once), not a walk to the limit. *sPad 500, Chrome, 2026-11-22: in the workout name field Space typed a space, Esc stopped (`→ 08 01`); Space on the week plan select just used and on the speed slider stopped; holding ↑ at 2.0 gave one `→ 02 fa 00`, ↓ one `→ 02 c8 00`; in Routes ↑ ↓ sent nothing.*
 - [ ] **Not covered on 2026-11-22:** the Stop in the desktop device chooser and the pairing PIN, a touch screen, the store search (no store in a local build), ↑ ↓ on the map (no route).
 - [ ] Take the computer offline while the map is on: the route card keeps counting, the map shows a hint, the belt is not affected.
+
+## Training screen (new layout, not yet checked on a treadmill)
+
+The page was regrouped: the controls sit in one module at the right edge, messages in a column, the stage is the map, the blocks of a workout or the chart; and after Pause or Stop, Start can continue what was left. The module and the layout only move controls (the page cannot hide or cover them, a test checks that); the resume only decides which steps the runner is given again, with the same ramp, limit and stop. Developer mode on, window at least 1024 × 600 px.
+
+- [ ] **Controls where they were.** Free training, a workout, a route: Start, Pause, Stop, − + and the slider are visible without scrolling at 1024 × 600 and at the largest size; with the belt running, drag the module by its grip up and down: Stop stays reachable and never moves by itself. Press Stop at the top and at the bottom position: `→ 08 01` at once.
+- [ ] **Messages and the module.** Pull the safety key while walking (or disconnect): the alarm “If the connection drops …” comes first in the column at the top, readable, not under the module, whatever its height. Stop still works from the module and with Space and Esc (`→ 08 01`).
+- [ ] **Pause, then Start (a route).** Walk 100 m, press Pause (`→ 08 02`), press Start (the usual “Band starten?” question, no other): the log shows `→ 07` (Start) and the ramp up to the route speed (0.5 km/h per command, at least 1.5 s apart). The route progress continues from the distance walked (not from 0) and the card shows the rest as “to go”. Does the treadmill’s distance counter keep counting, or is it reset by Pause? Note what the progress does in either case.
+- [ ] **Pause, then Start (a workout with steps).** Pause in the middle of a time step, Start again: the run goes on with what is left of that step, then the next steps; “step *i* of *n*” keeps the original numbers; the walked line over the blocks goes on.
+- [ ] **Stop, then Start.** Stop (`→ 08 01`), Start: one dialog “Continue (… left) / Start again” instead of the usual question. “Continue” goes on as above; “Start again” begins at the start of the route or workout. Cancel starts nothing (no `→ 07`), and the dialog comes again at the next Start.
+- [ ] **Pause, then Stop, then Start:** the dialog (not a silent continue). **Pause, Pause:** nothing changes.
+- [ ] **Other ends ask too.** Stop on the treadmill itself, the safety key, a standstill: Start then shows the dialog. With **Hide warnings** on (quiet mode) the dialog stays but without the two safety lines.
+- [ ] **Another choice forgets it.** After a Stop choose another route or workout, or “Train freely instead”: Start begins the new one with the usual question, no dialog.
+- [ ] **Keys after a click on the map.** Click into the map of the training view, press ↑ and ↓: `→ 02 …` once per press (one step each), the map does not pan. Esc and Space stop (`→ 08 01`). Holding ↑ for a second is one step.
+- [ ] **No request before a route.** With nothing chosen (free training), at app start and after Start, the browser’s network log shows no request to `tiles.openfreemap.org`. With a route remembered from the last visit and “Load the map: when the app starts”, the map loads at once; with “when walking starts” only after Start (before it the route’s shape is drawn).
+- [ ] **Free training suggestion.** With a suggestion for today in the week plan, free training shows it under the chart. While the belt runs or a program runs its button is greyed out. With a workout or a route chosen it is not shown.
+- [ ] **A long walk.** 20 minutes on a route: the map follows without stutter, the figures and the speed commands are the same as in a walk without the new layout (compare with *Walk this route*).
 
 ## Settings and training view
 
@@ -116,8 +135,8 @@ The settings dialog and the training view only change what is shown, plus one se
 - [ ] **Settings → Safety → Hide warnings and safety questions**: switching it on asks first. Then press **Start** and start a workout: the belt starts without the “Band starten?” question. The log must still show the usual ramp (0.5 km/h per command, at least 1.5 s apart), the speed limit still caps a higher target, and Space/Esc still stops at once. A raw Start (`07`) in the experiment console (Settings → General → Developer mode) still asks.
 - [ ] With quiet mode on, pull the safety key or disconnect: the alarm for the lost connection still appears.
 - [ ] With a workout or a route chosen, **Start** starts exactly that, and nothing else (no free start). With nothing chosen (“Stattdessen frei trainieren”), Start begins free training as before. Pressing Start again while a program runs does nothing.
-- [ ] Run a workout with several steps: the main element shows the current step (target speed, time or distance left), the strip of all steps and the next steps. Compare the step changes with the treadmill’s display and with the log (speed commands at the step boundaries).
-- [ ] Choose a route and switch the map on: the map is the main element of the training view, also while the route is walked. During a workout with steps the steps are shown instead.
+- [ ] Run a workout with several steps: the stage shows the steps as blocks with the walked speed drawn over them, the card says step *i* of *n*, the time or distance left and the next step. Compare the step changes with the treadmill’s display and with the log (speed commands at the step boundaries).
+- [ ] Choose a route: the map is the stage of the training view, also while the route is walked. During a workout with steps the blocks are shown instead.
 
 - [ ] **Banner over the figures** (display only, nothing is sent). Press **Start** (confirm): the box with the speed turns green with “Mach dich bereit, das Band startet gleich …” and fades out over about 4.5 s, earlier if the belt already moves. Is it gone about when the belt starts to move? Press **Stop** (button, Space or Esc, also the stop on the device and the safety key) while the belt runs: the box turns red (“Band stoppt …”), the stronger the slower the belt is, “Band steht” when it stands, and after 3 s the normal display. Stop must work exactly as fast as before. Without a connection (also after pulling the Bluetooth) the box has a grey overlay “Nicht verbunden. Jetzt verbinden”, and the link opens the connection menu.
 
