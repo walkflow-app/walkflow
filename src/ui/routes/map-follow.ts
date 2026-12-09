@@ -44,7 +44,20 @@ export function arrived(seg: Segment, now: number): boolean {
 /** The camera moves in steps of this many CSS pixels at least: whole pixels of the page, so the dots and flags (placed on whole CSS pixels) and the map move together */
 const FOLLOW_STEP_PX = 2;
 
-/** How far the camera may move for a distance of `px` (CSS pixels): whole steps, nothing while it is less than one */
-export function wholeSteps(px: number, step = FOLLOW_STEP_PX): number {
-  return Math.trunc(px / step) * step;
+/** The nearest whole number of steps; a half goes to the smaller one, so the camera never goes further than the glide */
+function nearestSteps(value: number, step: number): number {
+  const n = Math.abs(value) / step;
+  const whole = Math.floor(n);
+  const k = n - whole > 0.5 ? whole + 1 : whole;
+  return (Math.sign(value) * k * step) || 0;
+}
+
+/**
+ * How far the camera moves for the distance `x`, `y` (CSS pixels) between it and the glide: nothing while neither direction
+ * has a whole step. When one has, both go by their nearest whole step, so a walk across the map moves the map across too and
+ * not only along one direction and then the other.
+ */
+export function stepToward(x: number, y: number, step = FOLLOW_STEP_PX): { x: number; y: number } {
+  if (Math.max(Math.abs(x), Math.abs(y)) < step) return { x: 0, y: 0 };
+  return { x: nearestSteps(x, step), y: nearestSteps(y, step) };
 }

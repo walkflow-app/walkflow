@@ -9,7 +9,7 @@ import { placeWaypoints, waypointText } from '../../core/routes/route-waypoints'
 import { analyzeRoute, type Route } from '../../core/routes/routes';
 import { lang } from '../../i18n/i18n';
 import { countError } from '../usage';
-import { arrived, glideMs, type Pos, positionAt, samePosition, type Segment, START_GLIDE_MS, wholeSteps } from './map-follow';
+import { arrived, glideMs, type Pos, positionAt, samePosition, type Segment, START_GLIDE_MS, stepToward } from './map-follow';
 
 export interface RouteMap {
   /** Draw the route and fit it into the view */
@@ -82,7 +82,7 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
   let loopMarker: Marker | null = null;
 
   /**
-   * One frame of the following map: the camera follows the glide in steps of a few whole pixels and only when there is one (a
+   * One frame of the following map: the camera follows the glide in steps of a few whole pixels, in both directions at once, and only when there is one (a
    * redraw of a large map costs a lot, and a camera that moves by fractions of a pixel makes thin edges and the frames of labels
    * shimmer). The dot sits at the camera's centre and moves with it. It stops when the glide has arrived and the camera is where
    * it should be.
@@ -95,8 +95,7 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
     if (!map.isMoving()) {
       const centre = map.project(map.getCenter());
       const goal = map.project([at.lon, at.lat]);
-      const dx = wholeSteps(goal.x - centre.x);
-      const dy = wholeSteps(goal.y - centre.y);
+      const { x: dx, y: dy } = stepToward(goal.x - centre.x, goal.y - centre.y);
       if (dx !== 0 || dy !== 0) { map.jumpTo({ center: map.unproject([centre.x + dx, centre.y + dy]) }); moved = true; }
       const c = map.getCenter();
       marker.setLngLat([c.lng, c.lat]);
