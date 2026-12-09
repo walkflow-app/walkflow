@@ -44,7 +44,8 @@ html:not([data-stop="controls"]) .side { display: none; }
 const GOOD = `
 @media (min-width: 1024px) and (min-height: 600px) {
   html[data-view="training"] #controlModule { position: fixed; z-index: 50; top: var(--hdr); right: 0; width: var(--module-w); }
-  html[data-view="training"] .messages, html[data-view="training"] #messages { right: var(--module-w); max-height: 50dvh; overflow-y: auto; z-index: 15; }
+  html[data-view="training"] .messages, html[data-view="training"] #messages { right: var(--module-w); max-height: 50dvh; overflow-y: auto; z-index: 15; pointer-events: none; }
+  html[data-view="training"] .messages > * { pointer-events: auto; }
   html[data-view="training"] .belt-banner, html[data-view="training"] #beltBanner { right: var(--module-w); }
   html[data-view="training"] .module-box { overflow-y: auto; }
   html[data-view="training"] .adjust { position: sticky; top: 28px; }
@@ -85,6 +86,10 @@ describe('the checker finds a layout that breaks the contract', () => {
   it('a message column or banner that reaches under the module, or a column that cannot scroll', () => {
     expect(checkLayoutContract(input({ css: GOOD.replace('right: var(--module-w); max-height: 50dvh; overflow-y: auto;', 'right: 0;') })).join()).toMatch(/message column/);
     expect(checkLayoutContract(input({ css: GOOD.replace('#beltBanner { right: var(--module-w); }', '#beltBanner { right: 0; }') })).join()).toMatch(/belt banner/);
+  });
+  it('a message column that takes no clicks must give them back to the alarms inside it', () => {
+    expect(checkLayoutContract(input({ css: GOOD.replace('.messages > * { pointer-events: auto; }', '') })).join()).toMatch(/restore pointer-events: auto/);
+    expect(checkLayoutContract(input())).toEqual([]);
   });
   it('a module that scrolls as a whole: the box must scroll, − + and Start / Pause / Stop must stick, nothing may clip', () => {
     expect(checkLayoutContract(input({ css: GOOD.replace('overflow-y: auto; }\n  html[data-view="training"] .adjust', 'overflow-y: visible; }\n  html[data-view="training"] .adjust') })).join()).toMatch(/\.module-box must scroll/);

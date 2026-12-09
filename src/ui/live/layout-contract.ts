@@ -270,6 +270,8 @@ export function checkLayoutContract(input: ContractInput): string[] {
     for (const r of rulesFor(rules, column[0]!).filter(isLarge)) Object.assign(m, r.decls);
     if (!/var\(--module-w\)/.test(m.right ?? '')) bad.push('the message column must keep right: var(--module-w)');
     if (!m['max-height'] || !/^(auto|scroll)$/.test(m['overflow-y'] ?? '')) bad.push('the message column needs a max-height and overflow-y: auto');
+    // A column that takes no clicks (its room around the cards) must give them back to its children: the alarms' buttons
+    if (m['pointer-events'] === 'none' && !rules.some(r => isLarge(r) && /(#messages|\.messages)\s*>\s*\*/.test(r.selector) && r.decls['pointer-events'] === 'auto')) bad.push('the message column takes no clicks, so `.messages > *` must restore pointer-events: auto (the alarms\' buttons)');
   }
   const banner = findAll(root, n => n.id === 'beltBanner')[0];
   if (banner) {

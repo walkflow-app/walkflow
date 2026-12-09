@@ -225,6 +225,9 @@ $button('bbDemo').onclick = () => $button('demo').click();
 $button('statusBtn').addEventListener('click', e => {
   const panel = $('bbPanel');
   if (tm.state.connected || panel.getClientRects().length === 0) return;
+  // A card over the panel (an alarm, the update notice) would leave a mouse user with nothing to click: then the menu opens as before
+  const r = panel.getBoundingClientRect();
+  if (!panel.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) return;
   e.stopImmediatePropagation();
   ($button('bbConnect').disabled ? $button('bbDemo') : $button('bbConnect')).focus();
 }, true);
