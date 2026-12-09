@@ -21,6 +21,7 @@ import { countError } from '../usage';
 import { stopPlacement, type View } from '../views';
 import type { BeltBanner } from './belt-banner';
 import { connectErrorKind, createLossTracker } from './error-kinds';
+import { nextConnState, type ConnEvent, type ConnState } from './conn-state';
 import { errorText } from './treadmill-text';
 
 export interface ConnectionHost {
@@ -57,6 +58,10 @@ export function setupConnection(host: ConnectionHost) {
   const connected = () => tm.state.connected;
   const maybeRunning = () => tm.state.maybeRunning;
   let connecting = false;
+  // What the stage shows around the connection (conn-state.ts): fresh, connected or lost
+  let connState: ConnState = 'fresh';
+  const conn = (event: ConnEvent) => { connState = nextConnState(connState, event); document.documentElement.dataset.conn = connState; };
+  document.documentElement.dataset.conn = connState;
   // Counts a lost connection (docs/USAGE.md) but not the person's own Disconnect
   const loss = createLossTracker();
 
@@ -128,6 +133,7 @@ export function setupConnection(host: ConnectionHost) {
     // Without a connection there is nothing left to stop from here: the connection alarm below takes over
     $('stopAlarm').hidden = true;
     setUi(false);
+    conn(lost ? 'lost' : 'ended');
     if (wasRunning) {
       $('alarm').hidden = false;
       revealAlarm($('alarm'));
@@ -179,6 +185,7 @@ export function setupConnection(host: ConnectionHost) {
   function setUi(isConnected: boolean) {
     // Layout switch (style.css): connection menu content, fixed control dock on narrow screens, stop bar
     uiConnected = isConnected;
+    if (isConnected) conn('connect');
     banner.setConnected(isConnected);
     host.renderBanner();
     document.documentElement.classList.toggle('connected', isConnected);
@@ -211,6 +218,8 @@ export function setupConnection(host: ConnectionHost) {
     setView(v: View) { view = v; applyStopPlacement(); },
     /** The connection menu and the layout follow the connection (as last set by setUi) */
     uiConnected: () => uiConnected,
+    /** The person acknowledged the connection alarm: the stage goes back to the plain connect panel */
+    alarmAcknowledged: () => conn('acknowledged'),
     /** Whether the browser can do Bluetooth at all and an adapter is there (not asked in the desktop app: the macOS prompt) */
     availability: () => webAdapter.availability(),
     /** The demo treadmill, once it was used: lets the demo buttons simulate a lost connection or a pulled key */

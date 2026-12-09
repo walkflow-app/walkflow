@@ -235,7 +235,7 @@ $button('statusBtn').addEventListener('click', e => {
 }, true);
 $button('disconnect').onclick = () => { connMenu.close(); void connection.disconnectClicked(); };
 $button('openConn').onclick = () => { connMenu.open(); if ($button('connect').disabled) $button('demo').focus(); else $button('connect').focus(); };
-$button('alarmAck').onclick = () => { $('alarm').hidden = true; };
+$button('alarmAck').onclick = () => { $('alarm').hidden = true; connection.alarmAcknowledged(); };
 $button('stopAlarmAck').onclick = () => { $('stopAlarm').hidden = true; };
 $button('hiddenAck').onclick = () => { $('hiddenBanner').hidden = true; };
 $button('simLoss').onclick = () => connection.simulator()?.simulateConnectionLoss();
