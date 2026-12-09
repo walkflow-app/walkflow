@@ -218,6 +218,17 @@ button.big { min-height:52px; font-size:1.05rem; }
 .main-col { display:grid; gap:16px; min-width:0; }
 .side { position:sticky; top:16px; display:grid; gap:16px; }
 .module-box { display:grid; gap:16px; }
+/* The route's shape where there is no map, the map's brightness (dark theme), the dimmed map */
+.route-shape { height:220px; display:grid; place-items:center; }
+.shape-svg { height:100%; width:auto; max-width:100%; }
+.shape-line { stroke:var(--primary); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.shape-start { fill:var(--primary); }
+.shape-end { fill:var(--stop); }
+.shape-dot { fill:var(--link); stroke:var(--card); stroke-width:2.5; }
+.map-brightness { display:flex; align-items:center; gap:10px; color:var(--mute); font-size:.85rem; }
+.map-brightness input { width:9rem; }
+.cap-note:empty { display:none; }
+.route-map.dimmed .maplibregl-canvas { filter:var(--map-filter, brightness(.68) saturate(1.5) contrast(1.08)); }
 
 /* Not connected: one line pointing to the connection menu */
 .linkish { display:inline; min-height:0; padding:0; border:0; background:none; color:var(--link); font:inherit; text-decoration:underline; cursor:pointer; }

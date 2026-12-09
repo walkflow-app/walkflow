@@ -114,6 +114,8 @@
     <span id="hiddenText"></span>
     <button id="hiddenAck" type="button" data-i18n="common.ok">OK</button>
   </div>
+  <!-- The route's card (the next waypoint, or the one the person is at) in the large layout; the old layout has it in the stage -->
+  <div id="routeCard" class="banner mode-card" role="status" hidden></div>
   </div>
 
   <!-- Wide screens: main column + sticky controls on the right. Narrow screens: one column, and while connected
@@ -169,8 +171,15 @@
           <div id="shInfo"></div>
           <div class="hint" id="shDesc"></div>
           <div class="hint" id="routeEstimate"></div>
+          <div class="hint cap-note" id="routeCapNote"></div>
         </div>
         <div id="routeMap" class="route-map stage-map" role="region" hidden></div>
+        <!-- Where the map is not (yet) there: the route's shape with the position, drawn from its points alone (no request) -->
+        <div id="routeShape" class="route-shape" role="img" hidden></div>
+        <label class="map-brightness" id="mapBrightnessBox" hidden>
+          <span data-i18n="routes.mapBrightness">Map brightness</span>
+          <input type="range" id="mapBrightness" min="45" max="90" step="1" value="68" data-i18n-aria="routes.mapBrightness" aria-label="Map brightness">
+        </label>
         <div id="stageInterval" class="interval" role="group" aria-label="Workout progress" data-i18n-aria="interval.label" hidden>
           <div class="iv-now">
             <div><div class="iv-v" id="ivSpeed">–</div><div class="l" data-i18n="interval.targetUnit">km/h target</div></div>
@@ -188,9 +197,6 @@
         <div class="grid" id="routeLive" hidden>
           <div class="hint" id="routeDetail"></div>
           <div id="routeProfile" class="profile"></div>
-          <div class="row">
-            <button id="routeMapToggle" type="button" class="map-toggle" aria-pressed="false" hidden></button>
-          </div>
           <div class="hint map-note" id="routeMapNote" role="status" hidden></div>
         </div>
       </section>
@@ -444,6 +450,13 @@
           <div class="menu-label" id="unitsLabel" data-i18n="unitSystem.label">Units</div>
           <div id="unitsOptions" class="seg" role="radiogroup" aria-labelledby="unitsLabel"></div>
         </div>
+        <label class="hint field" id="mapLoadField" hidden><span data-i18n="settings.mapLoad">Load the map</span>
+          <select id="mapLoad">
+            <option value="start" data-i18n="settings.mapLoadStart">when the app starts</option>
+            <option value="walk" data-i18n="settings.mapLoadWalk">when walking starts</option>
+          </select>
+          <span data-i18n="settings.mapLoadHint">For a chosen route. The map comes from tiles.openfreemap.org; your IP address reaches that server, so you can also wait until you walk.</span>
+        </label>
         <hr>
         <label class="switch">
           <input type="checkbox" role="switch" id="devSwitch">

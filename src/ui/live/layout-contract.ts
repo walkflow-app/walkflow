@@ -8,8 +8,8 @@ export interface Rule { media: string | null; selector: string; decls: Record<st
 export interface Node { tag: string; id: string; classes: string[]; hidden: boolean; parent: Node | null; children: Node[] }
 
 /** The controls and what contains them in the module */
-export const CONTROL_IDS = ['start', 'pause', 'stop', 'slider', 'minus', 'plus'] as const;
-export const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
+const CONTROL_IDS = ['start', 'pause', 'stop', 'slider', 'minus', 'plus'] as const;
+const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
 /** The rules that may hide the module's container: the view gating (the controls exist in the training view only) */
 const ALLOWED_HIDING = [/^html:not\(\[data-stop="controls"\]\) \.side$/];
 /** Properties that make an element the containing block of its fixed descendants, and so trap the module */
@@ -128,7 +128,7 @@ export function findAll(root: Node, test: (n: Node) => boolean): Node[] {
   return out;
 }
 
-export const ancestors = (n: Node): Node[] => { const out: Node[] = []; for (let p = n.parent; p && p.tag !== '#root'; p = p.parent) out.push(p); return out; };
+const ancestors = (n: Node): Node[] => { const out: Node[] = []; for (let p = n.parent; p && p.tag !== '#root'; p = p.parent) out.push(p); return out; };
 
 // ---------- matching ----------
 
@@ -260,7 +260,7 @@ export function checkLayoutContract(input: ContractInput): string[] {
   // 6. The layout file touches nothing of the stop bar, and every rule of it except its two fallbacks sits behind the large media query
   for (const r of rules.filter(x => x.file === input.layoutFile)) {
     if (/stopbar|sbStop|stopBar/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" must not touch the stop bar`);
-    if (!isLarge(r) && !/^\.module-(notice|grip)$/.test(r.selector) && !/^:root$/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" is outside the large layout's media query`);
+    if (!isLarge(r) && !/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && !/^:root$/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" is outside the large layout's media query`);
   }
 
   // 7. Below the large layout the old rules stand: the dock is fixed to the bottom edge under 1024 px

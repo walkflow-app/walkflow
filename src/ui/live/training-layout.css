@@ -5,7 +5,8 @@
    or moved out of reach by a rule here or in style.css. */
 
 /* The module's copy of the safety notice and its grip exist only in the large layout */
-.module-notice, .module-grip { display:none; }
+.module-notice, .module-grip, .mode-card { display:none; }
+.cap-note { display:none; }
 
 @media (min-width: 1024px) and (min-height: 600px) {
   :root {
@@ -46,6 +47,33 @@
   html[data-view="training"] #stageChart[hidden] { display:none; }
   html[data-view="training"] #chart { flex:1 1 0; min-height:0; height:auto; }
   html[data-view="training"] #routeMap { height:auto; }
+
+  /* A route: the map is the stage (left of the module); the info bar lies over its bottom edge; the route's card is in the message column */
+  html[data-view="training"] .stage[data-mode="map"] { padding-top:0; gap:0; }
+  html[data-view="training"] .stage[data-mode="map"] > #routeMap { position:absolute; inset:0 var(--module-w) 0 0; flex:none; height:auto; z-index:0; }
+  html[data-view="training"] .stage[data-mode="map"] > #routeShape {
+    position:absolute; inset:var(--hdr) var(--module-w) 280px var(--figures-w); flex:none; height:auto; z-index:0;
+  }
+  html[data-view="training"] .stage[data-mode="map"] > :is(#stageHead, #routeProgress, #stageInfo, #routeLive) {
+    position:relative; z-index:1; order:3; padding:6px 16px; background:color-mix(in srgb, var(--card) 95%, transparent);
+    backdrop-filter:blur(6px); border-inline:1px solid var(--card-border);
+  }
+  html[data-view="training"] .stage[data-mode="map"] > #stageHead { margin-top:auto; border-top:1px solid var(--card-border); border-radius:14px 14px 0 0; padding-top:10px; }
+  html[data-view="training"] .stage[data-mode="map"] > #routeLive { border-bottom:1px solid var(--card-border); border-radius:0 0 14px 14px; padding-bottom:10px; }
+  html[data-view="training"] .stage[data-mode="map"] > #stageInfo { gap:2px; }
+  html[data-view="training"] :is(#shInfo, #shDesc, #routeEstimate) { display:none; }
+  html[data-view="training"] #stageInfo:not(:has(.cap-note:not(:empty))) { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] #routeProfile .profile-svg { height:56px; }
+  html[data-view="training"] .cap-note { display:block; }
+  html[data-view="training"] #routeWaypoint { display:none; }
+  html[data-view="training"] .mode-card { display:grid; background:var(--card); border:1px solid var(--card-border); box-shadow:0 8px 24px rgba(0, 0, 0, .18); }
+  html[data-view="training"] .mode-card .rw-next { font-weight:650; font-size:1.1rem; }
+  /* The map's brightness (dark theme) sits above the zoom buttons, which are moved down to make room */
+  html[data-view="training"] #mapBrightnessBox {
+    position:fixed; z-index:8; top:calc(var(--hdr) + 4px); right:calc(var(--module-w) + 10px); padding:6px 12px; border-radius:12px;
+    background:color-mix(in srgb, var(--card) 92%, transparent); border:1px solid var(--card-border);
+  }
+  html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:calc(var(--hdr) + 44px); }
 
   /* The figures, written directly on the stage at the left, on a soft veil */
   html[data-view="training"] .live {

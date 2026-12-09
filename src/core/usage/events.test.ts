@@ -68,7 +68,7 @@ describe('usageSwitchOn', () => {
 describe('level 2 names of the views, editors, exports and the store', () => {
   const FEATURES = [
     'view.training', 'view.workouts', 'view.routes', 'view.history', 'workout.interval', 'workout.weekplan', 'workout.import',
-    'route.own', 'route.gpx', 'route.map-on', 'history.csv', 'history.tcx', 'store.open', 'store.add',
+    'route.own', 'route.gpx', 'history.csv', 'history.tcx', 'store.open', 'store.add',
   ] as const;
 
   it('every feature name is a fixed name of level 2', () => {

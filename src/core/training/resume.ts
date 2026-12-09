@@ -5,7 +5,7 @@
 import type { ProgramProgress, ProgramStep } from './program';
 
 /** What is done of a step: seconds of a time step, metres of a distance step */
-export type Done = { sec: number } | { meters: number };
+type Done = { sec: number } | { meters: number };
 /** Where a run stood in the original steps: the step it was in and how much of it was done */
 export interface ResumeFrom { index: number; done: Done }
 /** How the app ended the run: its own Pause says "continue", Stop and every other end say "ask" */

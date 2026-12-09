@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextWaypoint, placeWaypoints, waypointText, WAYPOINT_MAX_OFFSET } from './route-waypoints';
+import { waypointCard, placeWaypoints, waypointText, WAYPOINT_MAX_OFFSET } from './route-waypoints';
 import { analyzeRoute, type Route, type Waypoint } from './routes';
 
 // A straight route along a meridian: 0.001° of latitude is about 111 m
@@ -63,31 +63,39 @@ describe('placeWaypoints', () => {
   });
 });
 
-describe('nextWaypoint', () => {
+describe('waypointCard: what the card of the training view says', () => {
   const r = { ...line(), waypoints: [wp(52.002, 13, { en: 'A' }), wp(52.006, 13, { en: 'B' })] };
   const placed = place(r);
+  const a = placed[0]!.meters;
+  const b = placed[1]!.meters;
 
-  it('is the first one still ahead, with the metres to go', () => {
-    const n = nextWaypoint(placed, 100);
-    expect(n?.waypoint.name.en).toBe('A');
-    expect(n!.ahead).toBeGreaterThan(115);
-    expect(n!.ahead).toBeLessThan(125);
+  it('says what is next and how far, while a waypoint is ahead', () => {
+    const c = waypointCard(placed, 100);
+    expect(c?.kind).toBe('next');
+    expect(c?.item.waypoint.name.en).toBe('A');
+    expect(c!.ahead).toBeCloseTo(a - 100, 0);
   });
 
-  it('moves on once a waypoint is passed', () => {
-    expect(nextWaypoint(placed, 300)?.waypoint.name.en).toBe('B');
+  it('is "here" from 15 m before a waypoint to 150 m after it', () => {
+    expect(waypointCard(placed, a - 16)?.kind).toBe('next');
+    expect(waypointCard(placed, a - 15)?.kind).toBe('here');
+    expect(waypointCard(placed, a)?.kind).toBe('here');
+    expect(waypointCard(placed, a + 149)).toMatchObject({ kind: 'here', item: { waypoint: { name: { en: 'A' } } } });
+    expect(waypointCard(placed, a + 151)).toMatchObject({ kind: 'next', item: { waypoint: { name: { en: 'B' } } } });
   });
 
-  it('counts a waypoint that is just reached (a few metres) as still there', () => {
-    const at = placed[0]!.meters;
-    expect(nextWaypoint(placed, at)?.waypoint.name.en).toBe('A');
-    expect(nextWaypoint(placed, at + 5)?.waypoint.name.en).toBe('A');
-    expect(nextWaypoint(placed, at + 30)?.waypoint.name.en).toBe('B');
+  it('the next waypoint takes over as soon as it is reached, even within 150 m of the one before', () => {
+    const close = place({ ...line(), waypoints: [wp(52.002, 13, { en: 'A' }), wp(52.0032, 13, { en: 'B' })] });
+    const [first, second] = close;
+    expect(second!.meters - first!.meters).toBeLessThan(150);
+    expect(waypointCard(close, second!.meters - 14)).toMatchObject({ kind: 'here', item: { waypoint: { name: { en: 'B' } } } });
+    expect(waypointCard(close, second!.meters - 16)?.kind).toBe('here');
+    expect(waypointCard(close, second!.meters - 16)?.item.waypoint.name.en).toBe('A');
   });
 
-  it('is nothing after the last one, and nothing for a route without any', () => {
-    expect(nextWaypoint(placed, 5000)).toBeNull();
-    expect(nextWaypoint([], 0)).toBeNull();
+  it('is nothing after the last one has been left behind, and nothing for a route without any', () => {
+    expect(waypointCard(placed, b + 200)).toBeNull();
+    expect(waypointCard([], 0)).toBeNull();
   });
 });
 

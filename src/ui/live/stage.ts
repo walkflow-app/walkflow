@@ -31,7 +31,7 @@ type Chosen = ReturnType<typeof loadChosen>;
 export interface StageHost {
   chosen: Chosen;
   workouts: Pick<ReturnType<typeof setupWorkouts>, 'selectedInfo' | 'refresh'>;
-  routes: Pick<ReturnType<typeof setupRoutes>, 'current' | 'mapActive' | 'refresh' | 'refreshGoal' | 'restart' | 'walkRequest' | 'covered'>;
+  routes: Pick<ReturnType<typeof setupRoutes>, 'current' | 'mapActive' | 'refresh' | 'refreshGoal' | 'restart' | 'walkRequest' | 'covered' | 'walkStarted'>;
   interval: Pick<ReturnType<typeof setupInterval>, 'render' | 'renderPreview' | 'reset'>;
   runner: ProgramRunner;
   recorder: RunRecorder;
@@ -124,7 +124,7 @@ export function setupStage(host: StageHost) {
    */
   async function runSteps(
     steps: ProgramStep[], tag: Omit<RunTag, 'completed'>, intro: string,
-    onFresh?: () => void, walked?: () => number,
+    onFresh?: () => void, walked?: () => number, onBegin?: () => void,
   ) {
     const max = host.effectiveMax();
     const cap = (list: readonly ProgramStep[]) => (list.some(s => s.speed > max) ? ` ${t.program.capped(max)}` : '');
@@ -151,6 +151,7 @@ export function setupStage(host: StageHost) {
       if (answer === 'continue') { go = rest; base = from; } else onFresh?.();
     }
     if (!host.connected()) return;
+    onBegin?.();
     const token = recorder.begin(tag);
     const mine = activeRun = { kind: tag.kind, name: tag.name };
     interval.reset();
@@ -185,7 +186,7 @@ export function setupStage(host: StageHost) {
     const shown = Math.min(walk.kmh, host.effectiveMax());
     await runSteps(walk.steps, { kind: 'route', id: walk.route.id, name: routeName(walk.route, lang) },
       t.routes.walkConfirm(routeName(walk.route, lang), fmtDistance(walk.steps[0]?.meters ?? 0), shown), () => routes.restart(),
-      () => routes.covered());
+      () => routes.covered(), () => routes.walkStarted());
   }
 
   return {

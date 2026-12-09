@@ -7,8 +7,6 @@ import { plainName, type Route, type RouteStats, type Waypoint } from './routes'
 
 /** A waypoint further than this from the route does not belong to it and is left out */
 export const WAYPOINT_MAX_OFFSET = 150;
-/** A waypoint that was passed a few metres ago still counts as there (the treadmill's distance counter is not that exact) */
-const PASSED_MARGIN = 10;
 /** Metres per degree of latitude on a sphere of the earth's radius, like the distances in routes.ts */
 const METERS_PER_DEGREE = (Math.PI / 180) * 6_371_000;
 /** A later place on a loop has to be this much closer to count as better than an earlier one */
@@ -44,10 +42,29 @@ export function placeWaypoints(route: Route, stats: RouteStats): PlacedWaypoint[
   return placed.sort((a, b) => a.meters - b.meters);
 }
 
-/** The first waypoint that is still ahead, with the metres to go (a little behind counts as still there); null if there is none */
-export function nextWaypoint(placed: readonly PlacedWaypoint[], covered: number): (PlacedWaypoint & { ahead: number }) | null {
-  const next = placed.find(p => p.meters >= covered - PASSED_MARGIN);
-  return next ? { ...next, ahead: Math.max(0, next.meters - covered) } : null;
+/** A waypoint counts as "here" from this far before it ... */
+const HERE_BEFORE = 15;
+/** ... to this far after it, or until the next one is reached */
+const HERE_AFTER = 150;
+
+export interface WaypointCard {
+  /** "here": the person is at the waypoint (name and text); "next": it is still ahead */
+  kind: 'here' | 'next';
+  item: PlacedWaypoint;
+  /** Metres to go to the waypoint (0 once it is reached) */
+  ahead: number;
+}
+
+/**
+ * What the card of the training view says: the waypoint the person is at (15 m before to 150 m after it, until the next one is
+ * reached, which then takes over), else the next one with the metres to go; null when none is left.
+ */
+export function waypointCard(placed: readonly PlacedWaypoint[], covered: number): WaypointCard | null {
+  const reached = placed.filter(p => p.meters - HERE_BEFORE <= covered);
+  const current = reached.at(-1);
+  if (current && covered <= current.meters + HERE_AFTER) return { kind: 'here', item: current, ahead: Math.max(0, current.meters - covered) };
+  const next = placed[reached.length];
+  return next ? { kind: 'next', item: next, ahead: Math.max(0, next.meters - covered) } : null;
 }
 
 /** A text of a waypoint in the language of the app, else the plain one, else English, else any */

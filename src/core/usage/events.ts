@@ -27,7 +27,7 @@ const RUN_KINDS = ['free', 'workout', 'route'] as const;
 const FEATURE_NAMES = [
   'view.training', 'view.workouts', 'view.routes', 'view.history',
   'workout.interval', 'workout.weekplan', 'workout.import',
-  'route.own', 'route.gpx', 'route.map-on',
+  'route.own', 'route.gpx',
   'history.csv', 'history.tcx',
   'store.open', 'store.add',
 ] as const;

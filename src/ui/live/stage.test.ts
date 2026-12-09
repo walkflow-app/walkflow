@@ -44,7 +44,7 @@ describe('the usage count in the stage (wired into the runner status hook)', () 
       workouts: { selectedInfo: () => ({ id: 'w', name: 'W', steps, description: null }), refresh: () => undefined },
       routes: {
         current: () => null, mapActive: () => false, refresh: () => undefined, refreshGoal: () => undefined,
-        restart: () => undefined, walkRequest: () => null, covered: () => 0,
+        restart: () => undefined, walkRequest: () => null, covered: () => 0, walkStarted: () => undefined,
       } as never,
       interval: { render: () => undefined, renderPreview: () => undefined, reset: () => undefined },
       runner,
@@ -113,6 +113,7 @@ function rig(opts: { kind: 'workout' | 'route'; covered?: () => number; answer?:
     restart: vi.fn(() => { seen.push('restart'); }),
     walkRequest: () => ({ route: { id: 'r1' }, steps: routeSteps, kmh: 3 }),
     covered: opts.covered ?? (() => 0),
+    walkStarted: vi.fn(),
   };
   const confirmStart = vi.fn(() => { asked.push('start'); return Promise.resolve(true); });
   const confirmResume = vi.fn((left: string) => { asked.push(`resume ${left}`); return Promise.resolve(answer); });

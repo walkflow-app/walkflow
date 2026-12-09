@@ -44,6 +44,8 @@ export interface RouteOutline {
   d: string;
   start: [number, number];
   end: [number, number];
+  /** Where a position (latitude, longitude) lies in the drawing, in the same units as `d` */
+  project(lat: number, lon: number): [number, number];
 }
 
 /**
@@ -67,5 +69,7 @@ export function routeOutline(points: readonly RoutePoint[], size = 64, pad = 4):
   const ox = pad + (room - w * scale) / 2, oy = pad + (room - h * scale) / 2;
   const at = (i: number): [number, number] => [Number((ox + (xs[i]! - x0) * scale).toFixed(1)), Number((oy + (ys[i]! - y0) * scale).toFixed(1))];
   const all = pts.map((_, i) => at(i));
-  return { d: all.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(''), start: all[0]!, end: all.at(-1)! };
+  const project = (lat: number, lon: number): [number, number] =>
+    [Number((ox + (lon * k - x0) * scale).toFixed(1)), Number((oy + (-lat - y0) * scale).toFixed(1))];
+  return { d: all.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(''), start: all[0]!, end: all.at(-1)!, project };
 }

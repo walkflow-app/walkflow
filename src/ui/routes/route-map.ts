@@ -2,15 +2,25 @@
 // it. Everything here is display only. A failure only shows a message; it never touches the treadmill's control path.
 
 import { t } from '../../i18n/i18n';
-import { isDefaultMapStyle } from '../../core/routes/map-config';
+import { brightnessFilter, mapDimmed } from '../../core/routes/map-config';
 import type { RouteMap } from './map-view';
 import type { Route } from '../../core/routes/routes';
 import { isDark } from '../theme';
 
 /** The map styles of this build (light and dark); null = no map in this build */
 export const mapStyles = __MAP_STYLES__;
-/** The style for the current theme */
-export const pickStyle = () => { const dark = isDark(); return { url: dark ? mapStyles!.dark : mapStyles!.light, dark }; };
+/** The style for the current theme. `dark`: the dark theme (the route is drawn in light colours, on a dimmed map too); `dimmed`: the dark
+ *  theme shows the same colourful style as the light one, dimmed by the brightness filter of the canvas (training-layout.css). */
+export const pickStyle = () => {
+  const night = isDark();
+  const dimmed = mapDimmed(mapStyles!, night);
+  return { url: night ? mapStyles!.dark : mapStyles!.light, dark: night, dimmed };
+};
+
+/** The brightness of a dimmed map in percent; the filter is on the canvas only, not on the markers */
+export function setMapBrightness(percent: number): void {
+  document.documentElement.style.setProperty('--map-filter', brightnessFilter(percent));
+}
 
 export interface MapSlot {
   /** The route to draw; null = none */
@@ -40,8 +50,9 @@ function mapLocale(): Record<string, string> {
  * @param style the map style for the current theme (the build's, see src/core/routes/map-config.ts), asked for whenever a map is made
  * @param onProblem a message to show, or null when there is nothing to report
  * @param follow the training view's map: it follows the position, takes no keyboard and no panning
+ * @param onWaypoint a waypoint marker was clicked (its index among the waypoints on the route)
  */
-export function createMapSlot(box: HTMLElement, style: () => { url: string; dark: boolean }, onProblem: (message: string | null) => void, follow = false): MapSlot {
+export function createMapSlot(box: HTMLElement, style: () => { url: string; dark: boolean; dimmed: boolean }, onProblem: (message: string | null) => void, follow = false, onWaypoint?: (index: number) => void): MapSlot {
   let enabled = false;
   let route: Route | null = null;
   let pos: { lat: number; lon: number } | null = null;
@@ -71,7 +82,8 @@ export function createMapSlot(box: HTMLElement, style: () => { url: string; dark
       const { createRouteMap } = await import('./map-view');
       if (gen !== generation || !wanted()) return;
       const chosen = style();
-      map = createRouteMap(box, { style: chosen.url, dark: chosen.dark, tint: isDefaultMapStyle(chosen.url, chosen.dark), locale: mapLocale(), startFinish: t.routes.mapStartFinish, follow, onError: () => onProblem(t.routes.mapFailed) });
+      box.classList.toggle('dimmed', chosen.dimmed);
+      map = createRouteMap(box, { style: chosen.url, dark: chosen.dark, locale: mapLocale(), startFinish: t.routes.mapStartFinish, follow, onWaypoint, onError: () => onProblem(t.routes.mapFailed) });
       map.show(route!);
       shown = key(route!);
       map.mark(pos);
