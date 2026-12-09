@@ -6,7 +6,7 @@ Always: safety key inserted, low speed, start while standing on the side rails.
 An agent can prepare a session (skill `hardware-check`, mode C, with `scripts/hardware-session.mjs`): it starts the right
 build in a Chrome of its own, follows the log, and gives you the steps; nothing to copy or paste.
 
-Every check below that reads the log needs **Settings → General → Developer mode** (in a window of 1024 × 600 px or more the log is shown only there since the new training screen); without it the training view shows no log there.
+Every check below that reads the log needs **Settings → General → Developer mode** (in a window of 1024 × 600 px or more the log is a drawer at the bottom, shown only there or with the Demo treadmill, and folds down by its title); without it the training view shows no log there.
 
 Log lines below are quoted in English. Either switch the app to English (language picker at the top right) to compare them word for word, or compare the hex bytes, which are the same in every language.
 

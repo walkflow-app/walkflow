@@ -46,6 +46,8 @@ export interface ConnectionHost {
   renderControls(): void;
   /** The settings are locked while the belt runs */
   renderSettingsLock(): void;
+  /** The demo treadmill is connected (true) or not any more (false): the log and the console show with it */
+  demo(on: boolean): void;
 }
 
 export function setupConnection(host: ConnectionHost) {
@@ -96,6 +98,7 @@ export function setupConnection(host: ConnectionHost) {
       $('alarm').hidden = true;
       $('stopAlarm').hidden = true;
       $('demoBanner').hidden = kind !== 'demo';
+      host.demo(kind === 'demo');
       const name = info.deviceName;
       bindText($('deviceName'), () => name ?? t.connection.defaultDeviceName);
       setStatus(() => {
@@ -131,6 +134,7 @@ export function setupConnection(host: ConnectionHost) {
     setStatus(() => t.connection.notConnected);
     host.renderStats();
     $('demoBanner').hidden = true;
+    host.demo(false);
     // Without a connection there is nothing left to stop from here: the connection alarm below takes over
     $('stopAlarm').hidden = true;
     setUi(false);

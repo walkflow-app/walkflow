@@ -30,6 +30,7 @@ import { setupControlModule } from './ui/live/control-module';
 import { setupControls } from './ui/live/controls';
 import { setupInclineCard } from './ui/live/incline-card';
 import { setupConsole } from './ui/live/console';
+import { setupDevDrawer } from './ui/live/dev-drawer';
 import { newFigures, setupLiveData } from './ui/live/live-data';
 import { setupReadout } from './ui/live/readout';
 import { loadChosen, setupStage } from './ui/live/stage';
@@ -80,7 +81,8 @@ const recorder = history.recorder;
 const interval = setupInterval();
 // The lock closed the dialog: the limit and step fields show what is in force again, not a value typed into them
 const settings = setupSettings(() => speed.relabel());
-settings.onDevMode(on => desktop?.setDevMode(on));
+const devDrawer = setupDevDrawer();
+settings.onDevMode(on => { desktop?.setDevMode(on); devDrawer.setDev(on); });
 // The speed controls and the stored limits; the treadmill caps and ramps every speed
 const speed = setupSpeedControls({
   tm,
@@ -201,6 +203,7 @@ const connection = setupConnection({
   renderBanner: readout.renderBanner,
   renderControls: () => { readout.renderControls(); speed.renderPresets(); },
   renderSettingsLock,
+  demo: on => devDrawer.setDemo(on),
 });
 
 // ---------- Events ----------
@@ -240,6 +243,9 @@ $button('stopAlarmAck').onclick = () => { $('stopAlarm').hidden = true; };
 $button('hiddenAck').onclick = () => { $('hiddenBanner').hidden = true; };
 $button('simLoss').onclick = () => connection.simulator()?.simulateConnectionLoss();
 $button('simKey').onclick = () => connection.simulator()?.pullSafetyKey();
+// The same two buttons in the developer drawer (large layout)
+$button('devSimLoss').onclick = () => $button('simLoss').click();
+$button('devSimKey').onclick = () => $button('simKey').click();
 
 setupControls({ connected: () => tm.state.connected, runner, stage, belt, speed, confirmStart, count });
 

@@ -35,7 +35,7 @@ function rig(connect: () => Promise<unknown>) {
     count: vi.fn(() => { order.push('count'); }),
     stop: vi.fn(),
     now: () => 0,
-    renderStats: vi.fn(), renderBanner: vi.fn(), renderControls: vi.fn(), renderSettingsLock: vi.fn(),
+    renderStats: vi.fn(), renderBanner: vi.fn(), renderControls: vi.fn(), renderSettingsLock: vi.fn(), demo: vi.fn(),
   };
   const conn = setupConnection(host as unknown as ConnectionHost);
   return { host, conn, order, setInfo: (i: object) => { info = i; } };

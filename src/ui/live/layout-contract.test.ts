@@ -121,6 +121,8 @@ describe('the checker finds a layout that breaks the contract', () => {
   it('quiet or developer mode that hide more than their own', () => {
     expect(checkLayoutContract(input({ style: STYLE + 'html[data-quiet="1"] .dock { display: none; }' })).join()).toMatch(/quiet mode/);
     expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-dev="1"]) .layout { display: none; }' })).join()).toMatch(/developer mode/);
+    expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) .layout { display: none; }' })).join()).toMatch(/developer mode/);
+    expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) :is(#consoleCard, #logCard, .dev-toggle, #devDemo) { display: none; }' })).join()).not.toMatch(/developer mode/);
   });
   it('a rule of the layout file outside its media query, one that touches the stop bar, a dock that is no longer fixed', () => {
     expect(checkLayoutContract(input({ css: GOOD + '.live { position: fixed; }' })).join()).toMatch(/outside the large layout/);

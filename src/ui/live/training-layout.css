@@ -109,7 +109,7 @@
   html[data-view="training"][data-conn="fresh"] #controlModule { display:none; }
   /* The map's controls in the lower right corner of the map, all three one kind of box: the brightness (dark theme, a vertical
      slider) above the zoom buttons. The map is the whole window, so they sit at the very edge and the module may cover them. */
-  html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:auto; bottom:36px; right:0; }
+  html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:auto; bottom:calc(36px + var(--dev-gap)); right:0; }
   html[data-view="training"] .stage .maplibregl-ctrl-group,
   html[data-view="training"] #mapBrightnessBox {
     width:32px; box-sizing:border-box; border-radius:8px; background:color-mix(in srgb, var(--card) 92%, transparent);
@@ -126,7 +126,7 @@
   }
   html[data-view="training"] .stage .maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon { mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 5v14M5 12h14' stroke='black' stroke-width='2.4' stroke-linecap='round'/></svg>"); }
   html[data-view="training"] .stage .maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon { mask-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M5 12h14' stroke='black' stroke-width='2.4' stroke-linecap='round'/></svg>"); }
-  html[data-view="training"] #mapBrightnessBox { position:fixed; z-index:8; right:10px; bottom:112px; height:120px; padding:0; display:block; }
+  html[data-view="training"] #mapBrightnessBox { position:fixed; z-index:8; right:10px; bottom:calc(112px + var(--dev-gap)); height:120px; padding:0; display:block; }
   html[data-view="training"] #mapBrightnessBox > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   html[data-view="training"] #mapBrightnessBox > input { position:absolute; left:50%; top:50%; width:100px; margin:0; translate:-50% -50%; rotate:-90deg; }
 
@@ -165,14 +165,41 @@
   html[data-view="training"] .messages > * { pointer-events:auto; }
   html[data-view="training"] .messages > .banner.alarm { order:-1; }
 
-  /* The experiment console and the log: a drawer at the bottom, left of the module; developer mode only */
+  /* The developer drawer (developer mode, or the demo treadmill): the log at the left, the experiment console and the demo's buttons at
+     the right, one card at the bottom left of the module; its title folds it down to a bar (dev-drawer.ts). */
+  :root { --dev-h: 272px; --dev-gap: 0px; }
+  html[data-devtools="1"] { --dev-gap: calc(var(--dev-h) + 4px); }
+  html[data-dev-collapsed="1"] { --dev-h: 44px; }
   html[data-view="training"] .more {
-    position:fixed; z-index:12; left:16px; right:calc(var(--module-w) + 16px); bottom:12px; display:grid; gap:8px;
-    grid-template-columns:minmax(0, 1fr); max-height:60dvh; overflow-y:auto;
+    position:fixed; z-index:12; left:16px; right:calc(var(--module-w) + 16px); bottom:12px; display:block;
+    padding:0 14px; border:1px solid var(--card-border); border-radius:16px; box-shadow:0 8px 24px rgba(0, 0, 0, .18);
+    background:color-mix(in srgb, var(--card) 94%, transparent); backdrop-filter:blur(8px);
   }
-  html[data-view="training"]:not([data-dev="1"]) #logCard { display:none; }
-  /* The drawer's two closed bars take room from the stage */
-  html[data-view="training"][data-dev="1"] .stage { padding-bottom:140px; }
+  html[data-view="training"]:not([data-devtools="1"]) .more { display:none; }
+  html[data-view="training"] .dev-toggle {
+    display:flex; align-items:center; gap:8px; width:100%; min-height:44px; padding:0; border:0; background:transparent; font-weight:600; justify-content:flex-start;
+  }
+  html[data-view="training"] .dev-toggle .chevron { width:16px; height:16px; transition:transform .15s; }
+  html[data-view="training"][data-dev-collapsed="1"] .dev-toggle .chevron { transform:rotate(180deg); }
+  html[data-view="training"][data-dev-collapsed="1"] .dev-body { display:none; }
+  html[data-view="training"] .dev-body { display:grid; grid-template-columns:minmax(0, 1fr) minmax(280px, 38%); gap:16px; height:calc(var(--dev-h) - 44px - 14px); padding-bottom:14px; }
+  html[data-view="training"] .dev-body > *, html[data-view="training"] .dev-side > * { grid-column:auto; }
+  html[data-view="training"] .dev-body > #logCard { display:grid; grid-template-rows:minmax(0, 1fr); min-height:0; }
+  html[data-view="training"] .dev-side { display:grid; align-content:start; gap:12px; min-height:0; overflow-y:auto; }
+  html[data-view="training"] .more :is(#logCard, #consoleCard) { padding:0; border:0; background:transparent; box-shadow:none; }
+  html[data-view="training"] .more #logCard > summary { display:none; }
+  html[data-view="training"] .more #consoleCard > summary { display:block; pointer-events:none; list-style:none; cursor:default; font-weight:600; padding:0 0 8px; }
+  /* The console's long hint is for the narrow layout; here the demo's buttons need the room */
+  html[data-view="training"] .more #consoleCard .hint { display:none; }
+  html[data-view="training"] .more #consoleCard > summary::marker, html[data-view="training"] .more #consoleCard > summary::-webkit-details-marker { display:none; }
+  html[data-view="training"] .more #logCard > .grid { min-height:0; height:100%; }
+  html[data-view="training"] .more #log { height:100%; min-height:0; box-sizing:border-box; }
+  html[data-view="training"][data-demo="1"] .dev-demo { display:grid; gap:8px; }
+  html[data-view="training"] .dev-demo .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  /* The demo's note and buttons are in the drawer here, not in the module */
+  html[data-view="training"] #demoBanner { display:none; }
+  /* The drawer takes room from the stage, and the map's controls sit above it */
+  html[data-view="training"][data-devtools="1"] .stage[data-mode] { padding-bottom:calc(var(--dev-h) + 28px); }
 
   /* The safety notice sits in the module here; its place in the page is empty */
   html[data-view="training"] .main-col > #safetyNotice { display:none; }

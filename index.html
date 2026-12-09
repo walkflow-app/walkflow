@@ -217,24 +217,37 @@
         </div>
       </section>
 
+      <!-- Log, experiment console and the demo's buttons: developer mode or the demo treadmill (src/ui/live/dev-drawer.ts). In a large
+           window one drawer at the bottom, log at the left, console and demo at the right, folded down by its title. -->
       <div class="more">
-        <!-- Developer mode only (Settings → General): raw commands to the treadmill -->
-        <details class="card wide" id="consoleCard">
-          <summary data-i18n="console.title">Experiment console (Control Point 0x2AD9)</summary>
-          <div class="grid">
-            <div class="row">
-              <input type="text" id="raw" class="needs-conn grow2" placeholder="Hex bytes, e.g. 02 2C 01" disabled aria-label="Hex bytes" data-i18n-placeholder="console.placeholder" data-i18n-aria="console.inputLabel">
-              <button id="rawSend" class="needs-conn" disabled data-i18n="console.send">Send</button>
-            </div>
-            <div class="hint" data-i18n-rich="console.hint">Set Speed (02 …) is blocked if it is above the limit, larger than the maximum change, or comes too soon after the last speed command. Start (07) only after confirmation, Set Target Heart Rate (06) not at all. Everything else is sent raw.</div>
-          </div>
-        </details>
+        <button type="button" class="dev-toggle" id="devToggle" aria-expanded="true" aria-controls="devBody"><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span data-i18n="console.logTitle">Log</span></button>
+        <div class="dev-body" id="devBody">
         <details class="card wide" id="logCard">
           <summary data-i18n="console.logTitle">Log</summary>
           <div class="grid">
             <div id="log" aria-live="off"></div>
           </div>
         </details>
+          <div class="dev-side">
+          <details class="card wide" id="consoleCard">
+            <summary data-i18n="console.title">Experiment console (Control Point 0x2AD9)</summary>
+            <div class="grid">
+              <div class="row">
+                <input type="text" id="raw" class="needs-conn grow2" placeholder="Hex bytes, e.g. 02 2C 01" disabled aria-label="Hex bytes" data-i18n-placeholder="console.placeholder" data-i18n-aria="console.inputLabel">
+                <button id="rawSend" class="needs-conn" disabled data-i18n="console.send">Send</button>
+              </div>
+              <div class="hint" data-i18n-rich="console.hint">Set Speed (02 …) is blocked if it is above the limit, larger than the maximum change, or comes too soon after the last speed command. Start (07) only after confirmation, Set Target Heart Rate (06) not at all. Everything else is sent raw.</div>
+            </div>
+          </details>
+            <div class="dev-demo" id="devDemo">
+              <span class="hint" data-i18n-rich="demo.banner">Demo: simulated treadmill, no real hardware, all values are simulated.</span>
+              <div class="row">
+                <button id="devSimLoss" type="button" data-i18n="demo.simLoss">Simulate connection loss</button>
+                <button id="devSimKey" type="button" data-i18n="demo.simKey">Pull safety key</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- History view (src/ui/history/history.ts). While connected, the stop bar keeps Stop in reach. -->

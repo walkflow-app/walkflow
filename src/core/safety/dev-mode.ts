@@ -10,3 +10,6 @@ export const readDevMode = (raw: string | null): boolean => raw === '1';
 
 /** The desktop app opens the developer tools only in developer mode, or when it runs from the dev server (npm run electron:dev) */
 export const devToolsAllowed = (devMode: boolean, fromDevServer: boolean): boolean => devMode || fromDevServer;
+
+/** The log and the experiment console of the training view show in developer mode, and always while the demo treadmill is connected */
+export const devToolsShown = (devMode: boolean, demoConnected: boolean): boolean => devMode || demoConnected;
