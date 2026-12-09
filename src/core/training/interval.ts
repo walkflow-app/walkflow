@@ -2,7 +2,7 @@
 // and the next ones. Pure data here so it can be tested; src/ui/workouts/interval-ui.ts draws it. Display only.
 
 import type { ProgramProgress, ProgramStep } from './program';
-import type { ResumeFrom } from './resume';
+import { doneIn, type ResumeFrom } from './resume';
 
 export interface StepBar {
   /** Share of the whole workout, the widths add up to 1 */
@@ -46,7 +46,6 @@ export interface WorkoutPosition { index: number; share: number }
 
 const clamp01 = (v: number) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
 const lengthOf = (s: ProgramStep) => (s.sec !== undefined ? s.sec : s.meters);
-const doneOf = (d: ResumeFrom['done'], s: ProgramStep) => (s.sec !== undefined ? ('sec' in d ? d.sec : 0) : ('meters' in d ? d.meters : 0));
 
 /**
  * The position of a run in `original`, the steps as they were chosen. A resumed run is given what is left (its first step is the
@@ -64,14 +63,14 @@ export function workoutPosition(original: readonly ProgramStep[], base: ResumeFr
   if (p.index < 0 || !p.left) {
     if (!base) return { index: -1, share: 0 };
     const i = Math.min(base.index, last);
-    return at(i, 0, doneOf(base.done, original[i]!));
+    return at(i, 0, doneIn(original[i]!, base.done));
   }
   const step = p.steps[p.index];
   if (!step) return { index: -1, share: 0 };
   const left = p.left;
   const doneNow = step.sec !== undefined ? step.sec - ('sec' in left ? left.sec : step.sec) : step.meters - ('meters' in left ? left.meters : step.meters);
   const index = base ? base.index + p.index : p.index;
-  const prior = base && p.index === 0 && index <= last ? doneOf(base.done, original[index]!) : 0;
+  const prior = base && p.index === 0 && index <= last ? doneIn(original[index]!, base.done) : 0;
   return at(index, doneNow, prior);
 }
 

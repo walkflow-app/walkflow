@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import indexHtml from '../../../index.html?raw';
 import styleCss from '../../style.css?raw';
 import layoutCss from './training-layout.css?raw';
+// @ts-expect-error plain script without types, also run by node in CI: the one list of belt code
+import { SAFETY } from '../../../scripts/paths.mjs';
 import { checkLayoutContract, expandIs, matches, parseCss, parseHtml, findAll, type ContractInput } from './layout-contract';
 
 // The training layout keeps the controls reachable (spec 0017, contracts/layout-contract.md). The first block tests the checker on
@@ -9,7 +11,7 @@ import { checkLayoutContract, expandIs, matches, parseCss, parseHtml, findAll, t
 // on its own (a ?raw import does not follow @import), so a CSS file that is not listed here is not checked: the last test fails for
 // an import it does not know.
 
-const SAFETY = [/^src\/core\/safety\//, /^src\/ui\/live\//, /^src\/core\/training\//, /^src\/platform\/bt-devices/, /^src\/ui\/background\.ts$/, /^src\/main\.ts$/, /^electron\//];
+const BELT_CODE = SAFETY as RegExp[];
 
 describe('the parts of the checker', () => {
   it('reads rules with their media query and expands :is()', () => {
@@ -30,7 +32,8 @@ describe('the parts of the checker', () => {
 });
 
 const HTML = `<body><div class="app"><div id="messages"></div><div class="layout"><div class="side" id="controlModule"><div class="module-box">
-  <button id="start"></button><button id="pause"></button><button id="stop"></button><input id="slider"><button id="minus"></button><button id="plus"></button>
+  <div class="adjust"><button id="minus"></button><button id="plus"></button></div><input id="slider">
+  <div class="dock-foot"><button id="start"></button><button id="pause"></button><button id="stop"></button></div>
   </div></div></div><div id="beltBanner"></div></div></body>`;
 const STYLE = `
 .dock { display: grid; }
@@ -43,12 +46,15 @@ const GOOD = `
   html[data-view="training"] #controlModule { position: fixed; z-index: 50; top: var(--hdr); right: 0; width: var(--module-w); }
   html[data-view="training"] .messages, html[data-view="training"] #messages { right: var(--module-w); max-height: 50dvh; overflow-y: auto; z-index: 15; }
   html[data-view="training"] .belt-banner, html[data-view="training"] #beltBanner { right: var(--module-w); }
+  html[data-view="training"] .module-box { overflow-y: auto; }
+  html[data-view="training"] .adjust { position: sticky; top: 28px; }
+  html[data-view="training"] .dock-foot { position: sticky; bottom: 0; }
 }`;
 
 function input(over: Partial<Omit<ContractInput, 'css'>> & { css?: string; style?: string } = {}): ContractInput {
   return {
     html: over.html ?? HTML, css: [{ name: 'style.css', text: over.style ?? STYLE }, { name: 'training-layout.css', text: over.css ?? GOOD }], sources: over.sources ?? [],
-    isSafetyPath: p => SAFETY.some(re => re.test(p)), knownCssImports: ['style.css', 'training-layout.css'], layoutFile: 'training-layout.css',
+    isSafetyPath: p => BELT_CODE.some(re => re.test(p)), knownCssImports: ['style.css', 'training-layout.css'], layoutFile: 'training-layout.css',
   };
 }
 
@@ -79,6 +85,14 @@ describe('the checker finds a layout that breaks the contract', () => {
   it('a message column or banner that reaches under the module, or a column that cannot scroll', () => {
     expect(checkLayoutContract(input({ css: GOOD.replace('right: var(--module-w); max-height: 50dvh; overflow-y: auto;', 'right: 0;') })).join()).toMatch(/message column/);
     expect(checkLayoutContract(input({ css: GOOD.replace('#beltBanner { right: var(--module-w); }', '#beltBanner { right: 0; }') })).join()).toMatch(/belt banner/);
+  });
+  it('a module that scrolls as a whole: the box must scroll, − + and Start / Pause / Stop must stick, nothing may clip', () => {
+    expect(checkLayoutContract(input({ css: GOOD.replace('overflow-y: auto; }\n  html[data-view="training"] .adjust', 'overflow-y: visible; }\n  html[data-view="training"] .adjust') })).join()).toMatch(/\.module-box must scroll/);
+    expect(checkLayoutContract(input({ css: GOOD.replace('.dock-foot { position: sticky; bottom: 0; }', '.dock-foot { position: static; }') })).join()).toMatch(/\.dock-foot must be position: sticky/);
+    expect(checkLayoutContract(input({ css: GOOD.replace('.adjust { position: sticky; top: 28px; }', '') })).join()).toMatch(/\.adjust must be position: sticky/);
+    expect(checkLayoutContract(input({ style: STYLE + '.module-box { overflow: hidden; }' })).join()).toMatch(/clip/);
+    expect(checkLayoutContract(input({ style: STYLE + '.side { overflow-y: clip; }' })).join()).toMatch(/clip/);
+    expect(checkLayoutContract(input({ html: HTML.replace('<div class="dock-foot"><button id="start"></button>', '<button id="start"></button><div class="dock-foot">') })).join()).toMatch(/#start must lie inside \.dock-foot/);
   });
   it('quiet or developer mode that hide more than their own', () => {
     expect(checkLayoutContract(input({ style: STYLE + 'html[data-quiet="1"] .dock { display: none; }' })).join()).toMatch(/quiet mode/);
@@ -115,7 +129,7 @@ describe('the real layout', () => {
     const found = checkLayoutContract({
       html: indexHtml,
       css: [{ name: 'style.css', text: styleCss }, { name: 'training-layout.css', text: layoutCss }],
-      sources, isSafetyPath: p => SAFETY.some(re => re.test(p)),
+      sources, isSafetyPath: p => BELT_CODE.some(re => re.test(p)),
       knownCssImports: ['style.css', 'training-layout.css', 'maplibre-gl.css'], layoutFile: 'training-layout.css',
     });
     expect(found).toEqual([]);

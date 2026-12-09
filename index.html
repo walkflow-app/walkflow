@@ -85,7 +85,8 @@
   </header>
 
   <!-- The messages (alarms, warnings, update notice): in the training view of a large window one column at the top middle
-       (src/ui/live/training-layout.css); elsewhere the groups do not exist (display: contents). -->
+       (src/ui/live/training-layout.css); elsewhere it is a plain block above the page. The safety notice and the route and workout
+       cards exist twice (one in the page or stage, one in the module or here): each layout shows one of them. -->
   <div id="messages" class="messages">
   <div id="updateBanner" class="banner info" hidden>
     <span id="updateText"></span>
@@ -160,7 +161,7 @@
         </div>
         <!-- What the Start button starts: a workout or a route chosen in its own view, or nothing (free training) -->
         <div class="stage-head" id="stageHead" hidden>
-          <div class="sh-title"><span class="badge" id="shKind"></span><strong id="shName"></strong></div>
+          <div class="sh-title"><span class="badge" id="shKind"></span><strong id="shName"></strong><span class="hint" id="shPlace"></span></div>
           <button id="shClear" type="button" class="linkish"></button>
         </div>
         <!-- Route progress sits above the map; the description and the length below it (order in style.css) -->
@@ -390,10 +391,14 @@
             <div class="target"><div class="l" data-i18n="control.target">Target</div><div id="target">–</div></div>
             <button id="plus" class="needs-conn step-btn" disabled aria-label="Increase speed by 0.5 km/h"><span class="sign" aria-hidden="true">+</span><span class="step-val" aria-hidden="true">0.5</span></button>
           </div>
-          <div class="row actions">
-            <button id="start" class="primary needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-walkflow"/></svg><span id="startLabel">Start</span></button>
-            <button id="pause" class="needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span data-i18n="control.pause">Pause</span></button>
-            <button id="stop" class="stop needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span data-i18n="control.stop">Stop</span></button>
+          <!-- Start / Pause / Stop and the safety notice stay in view when the module scrolls (large layout); elsewhere this wrapper is invisible -->
+          <div class="dock-foot">
+            <div class="row actions">
+              <button id="start" class="primary needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-walkflow"/></svg><span id="startLabel">Start</span></button>
+              <button id="pause" class="needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span data-i18n="control.pause">Pause</span></button>
+              <button id="stop" class="stop needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span data-i18n="control.stop">Stop</span></button>
+            </div>
+            <div class="notice safety-notice module-notice"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg><span data-i18n-rich="notice">If the connection drops, this app cannot stop the belt. Then you can only stop it on the treadmill: stop button or safety key. Keep both within reach.</span></div>
           </div>
         </div>
         <input type="range" id="slider" class="needs-conn" min="1" max="6" step="0.1" value="3" disabled aria-label="Target speed" data-i18n-aria="control.sliderLabel">
@@ -405,7 +410,6 @@
         </div>
         <div class="hint"><span data-i18n-rich="control.keys">Keyboard: Space or Esc = stop, ↑ / ↓ = speed ±0.5 (training view only, not in the slider or a text field).</span> <span id="globalStopHint"></span></div>
         <div class="hint" data-i18n="control.rampHint">The app approaches larger jumps in steps (see settings). Stop always takes effect immediately.</div>
-        <div class="notice safety-notice module-notice"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg><span data-i18n-rich="notice">If the connection drops, this app cannot stop the belt. Then you can only stop it on the treadmill: stop button or safety key. Keep both within reach.</span></div>
       </section>
       <section class="card grid incline" id="inclCard" hidden>
         <h2 data-i18n="incline.title">Incline</h2>

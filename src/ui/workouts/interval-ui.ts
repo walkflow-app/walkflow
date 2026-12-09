@@ -69,7 +69,7 @@ export function setupInterval() {
     const now = Date.now();
     const last = points.at(-1);
     if (last && Math.abs(last.x - x) < TRACE_STEP && now - lastAt < TRACE_EVERY_MS) { last.y = y; drawWalked(); return; }
-    // Going back (a resumed run starts at the step it was cut in) starts a new line rather than a line through the past
+    // (A resumed run starts again at the step it was cut in; its line joins the one from before)
     points.push({ x, y });
     if (points.length > TRACE_MAX) points = points.filter((_, i) => i % 2 === 0);
     lastAt = now;

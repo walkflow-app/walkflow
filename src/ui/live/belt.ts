@@ -25,7 +25,12 @@ export function createBelt(tm: TreadmillCommands, abort: (reason: Text) => void,
   return {
     start: () => tm.start(),
     stop: (reason?: Text) => { note('ask'); if (reason) abort(reason); return tm.stop(); },
-    pause: (reason?: Text) => { note('continue'); if (reason) abort(reason); return tm.pause(); },
+    // A Pause the treadmill did not take leaves the run going: it ends some other way later, and then Start asks
+    pause: (reason?: Text) => {
+      note('continue');
+      if (reason) abort(reason);
+      return tm.pause().then(ok => { if (!ok) note('ask'); return ok; }, (e: unknown) => { note('ask'); throw e; });
+    },
   };
 }
 

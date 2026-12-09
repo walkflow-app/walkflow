@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { waypointCard, placeWaypoints, waypointText, WAYPOINT_MAX_OFFSET } from './route-waypoints';
+import { waypointCard, waypointView, placeWaypoints, waypointText, WAYPOINT_MAX_OFFSET } from './route-waypoints';
 import { analyzeRoute, type Route, type Waypoint } from './routes';
 
 // A straight route along a meridian: 0.001° of latitude is about 111 m
@@ -96,6 +96,37 @@ describe('waypointCard: what the card of the training view says', () => {
   it('is nothing after the last one has been left behind, and nothing for a route without any', () => {
     expect(waypointCard(placed, b + 200)).toBeNull();
     expect(waypointCard([], 0)).toBeNull();
+  });
+});
+
+describe('waypointView: the card with a waypoint the person clicked', () => {
+  const r = { ...line(), waypoints: [wp(52.002, 13, { en: 'A' }), wp(52.006, 13, { en: 'B' })] };
+  const placed = place(r);
+  const [a, b] = placed as [typeof placed[0], typeof placed[0]];
+
+  it('without a click it is the card: next with the metres to go, here with the text', () => {
+    expect(waypointView(placed, 100, null, false)).toMatchObject({ kind: 'next', item: a, showText: false });
+    expect(waypointView(placed, a.meters + 5, null, false)).toMatchObject({ kind: 'here', item: a, showText: true });
+  });
+
+  it('a clicked waypoint stays with its text, whether it is ahead or passed', () => {
+    expect(waypointView(placed, 100, b, false)).toMatchObject({ kind: 'next', item: b, showText: true, pinned: b });
+    expect(waypointView(placed, b.meters + 200, a, false)).toMatchObject({ kind: 'passed', item: a, showText: true, pinned: a });
+  });
+
+  it('a clicked waypoint that is being passed reads "here"', () => {
+    expect(waypointView(placed, a.meters + 3, a, false)).toMatchObject({ kind: 'here', item: a, pinned: a });
+  });
+
+  it('is let go once a later waypoint is reached, which takes over', () => {
+    const v = waypointView(placed, b.meters - 5, a, false);
+    expect(v).toMatchObject({ kind: 'here', item: b, pinned: null });
+  });
+
+  it('after the end there is nothing but a clicked waypoint, and nothing without waypoints', () => {
+    expect(waypointView(placed, b.meters + 500, null, true)).toBeNull();
+    expect(waypointView(placed, b.meters + 500, a, true)).toMatchObject({ item: a });
+    expect(waypointView([], 0, null, false)).toBeNull();
   });
 });
 

@@ -1,6 +1,7 @@
 // Continuing a workout or a route after it was ended: what is left of the original steps, where an ended run stood in them,
-// and what Start does next. Pure and display-side: it only decides which steps the program runner is given again. Nothing
-// here reaches the belt; the runner still starts it through the same host, with the same ramp, limit and stop rules.
+// and what Start does next. Pure, and belt code by its job (it decides which speeds and lengths the program runner is given
+// again, so it is reviewed and tested like the rest). It never calls the treadmill: the runner still starts the belt through the
+// same host, with the same ramp, limit and stop rules, and a speed above the limit is still capped there.
 
 import type { ProgramProgress, ProgramStep } from './program';
 
@@ -23,15 +24,18 @@ export interface ResumeMemory {
 /** What Start was asked to start */
 export interface ResumeTarget { kind: 'route' | 'workout'; id: string; steps: readonly ProgramStep[] }
 
+/** How much of `step` is done: seconds of a time step, metres of a distance step; 0 when `done` is of the other kind or not a number */
+export function doneIn(step: ProgramStep, done: Done): number {
+  const v = step.sec !== undefined ? ('sec' in done ? done.sec : 0) : ('meters' in done ? done.meters : 0);
+  return Number.isFinite(v) ? Math.max(0, v) : 0;
+}
+
 /** The steps that are left: the rest of the step the run was in, then the steps after it. A step that is used up is dropped. */
 export function resumeSteps(steps: readonly ProgramStep[], from: ResumeFrom): ProgramStep[] {
   if (from.index < 0) return structuredClone<ProgramStep[]>([...steps]);
   if (from.index >= steps.length) return [];
   const first = steps[from.index]!;
-  const doneInFirst = first.sec !== undefined
-    ? ('sec' in from.done ? from.done.sec : 0)
-    : ('meters' in from.done ? from.done.meters : 0);
-  const done = Number.isFinite(doneInFirst) ? Math.max(0, doneInFirst) : 0;
+  const done = doneIn(first, from.done);
   const rest: ProgramStep[] = [];
   if (first.sec !== undefined) {
     if (first.sec - done > 0) rest.push({ ...first, sec: first.sec - done });

@@ -258,6 +258,37 @@ describe('what the app tells the resume memory before it acts (Pause continues, 
     expect(r.abort).toHaveBeenCalledTimes(1);
   });
 
+  it('a Pause the treadmill did not take (refused or thrown) is not remembered as "continue": the run that goes on ends as "ask"', async () => {
+    const r = await rig();
+    r.tm.pause = () => Promise.resolve(false);
+    await r.belt.pause();
+    expect(r.press.mock.calls).toEqual([['continue'], ['ask']]);
+    r.press.mockClear();
+    r.tm.pause = () => Promise.reject(new Error('write failed'));
+    await expect(r.belt.pause()).rejects.toThrow('write failed');
+    expect(r.press.mock.calls).toEqual([['continue'], ['ask']]);
+  });
+
+  it('a Pause that was taken stays "continue"', async () => {
+    const r = await rig();
+    const done = r.belt.pause();
+    await settle();
+    expect(await done).toBe(true);
+    expect(r.press.mock.calls).toEqual([['continue']]);
+  });
+
+  it('Start after Pause is the same start as ever: Request Control, the start speed, 07, then the ramp (the bytes do not depend on the earlier pause)', async () => {
+    const r = await rig();
+    void r.belt.pause();
+    await settle();
+    expect(sent(r.writes, PAUSE)).toBe(1);
+    r.writes.length = 0;
+    void r.belt.start();
+    await vi.advanceTimersByTimeAsync(6000);
+    const log = r.writes.map(w => w.map(b => b.toString(16).padStart(2, '0')).join(' '));
+    expect(log.slice(0, 3)).toEqual(['00', '02 64 00', '07']);
+  });
+
   it('without a press callback the belt works as before', async () => {
     const tm = createTreadmill({ speedLimit: 8, maxStep: 1 });
     const belt = createBelt(tm, vi.fn());

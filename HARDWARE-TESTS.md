@@ -6,7 +6,7 @@ Always: safety key inserted, low speed, start while standing on the side rails.
 An agent can prepare a session (skill `hardware-check`, mode C, with `scripts/hardware-session.mjs`): it starts the right
 build in a Chrome of its own, follows the log, and gives you the steps; nothing to copy or paste.
 
-Every check below that reads the log needs **Settings → General → Developer mode** (the log is shown only there since the new training screen); without it the training view shows no log.
+Every check below that reads the log needs **Settings → General → Developer mode** (in a window of 1024 × 600 px or more the log is shown only there since the new training screen); without it the training view shows no log there.
 
 Log lines below are quoted in English. Either switch the app to English (language picker at the top right) to compare them word for word, or compare the hex bytes, which are the same in every language.
 
@@ -98,16 +98,16 @@ With a route chosen, **Start** (its tooltip reads “Strecke gehen” / “Walk 
 - [ ] After a complete walk of more than a minute the run shows “completed”, and its minutes count toward today’s goal in **Workouts → week plan**. Check that the minutes match the treadmill’s time (they are moving seconds without pauses).
 - [ ] Walk a route while today has a target in the week plan: the training view says how many minutes are left and whether this route reaches the goal. It refreshes after a run was saved.
 
-### Map (optional)
+### Map
 
 The map only draws. It reads the position the route card already has and sends nothing to the treadmill.
 
 - [ ] Choose a route (setting “Load the map” at app start, or when walking starts, which loads it after Start), then walk a route (with or without the map the log must look the same: same commands, same spacing, no extra writes). The dot should move along the line together with “km of km”, and the map follows it.
 - [ ] With the map showing, press Space/Esc and **Stop** during a walk: the belt stops as fast as without the map.
 - [x] **Stop from a dialog (touch).** Belt running, open a dialog (Routes → delete a route, the disconnect question, Settings): it has a red **Stop** at the top. Tap it: `→ 08 01` at once and the dialog closes as if cancelled (the route is not deleted). A question that must be answered stays open after the stop. With the belt standing there is no button (see *Belt bugs (#111)*). Esc inside a dialog: `→ 08 01` and the dialog closes too. *sPad 500, web app in Chrome on macOS, 2026-11-22, with the mouse: the red Stop in the disconnect question (`→ 08 01`, still connected), Esc in the delete question of a workout (`→ 08 01`, the workout stays), no Stop in that question with the belt standing; settings opened while standing, belt started with the treadmill's remote (`ℹ Status 04`, no command from the app): the Stop appeared, `→ 08 01`, the settings closed.*
-- [x] **Keys anywhere.** Belt running, the focus in the store search: Esc stops (`→ 08 01`), Space types a space. The focus on a select you just used, a checkbox or a slider: Space stops instead of opening, toggling or moving it. In the Routes view (also on its map) ↑ ↓ change nothing; after a click on the map of the training view they change the speed (see *Training screen*); in the training view holding ↑ for a second is one step (`→ 02 …` once), not a walk to the limit. *sPad 500, Chrome, 2026-11-22: in the workout name field Space typed a space, Esc stopped (`→ 08 01`); Space on the week plan select just used and on the speed slider stopped; holding ↑ at 2.0 gave one `→ 02 fa 00`, ↓ one `→ 02 c8 00`; in Routes ↑ ↓ sent nothing.*
+- [x] **Keys anywhere.** Belt running, the focus in the store search: Esc stops (`→ 08 01`), Space types a space. The focus on a select you just used, a checkbox or a slider: Space stops instead of opening, toggling or moving it. In the Routes view (also on its map) ↑ ↓ change nothing; in the training view holding ↑ for a second is one step (`→ 02 …` once), not a walk to the limit. *sPad 500, Chrome, 2026-11-22: in the workout name field Space typed a space, Esc stopped (`→ 08 01`); Space on the week plan select just used and on the speed slider stopped; holding ↑ at 2.0 gave one `→ 02 fa 00`, ↓ one `→ 02 c8 00`; in Routes ↑ ↓ sent nothing.*
 - [ ] **Not covered on 2026-11-22:** the Stop in the desktop device chooser and the pairing PIN, a touch screen, the store search (no store in a local build), ↑ ↓ on the map (no route).
-- [ ] Take the computer offline while the map is on: the route card keeps counting, the map shows a hint, the belt is not affected.
+- [ ] Take the computer offline while the map is showing: the route card keeps counting, the map shows a hint, the belt is not affected.
 
 ## Training screen (new layout, not yet checked on a treadmill)
 
@@ -115,7 +115,7 @@ The page was regrouped: the controls sit in one module at the right edge, messag
 
 - [ ] **Controls where they were.** Free training, a workout, a route: Start, Pause, Stop, − + and the slider are visible without scrolling at 1024 × 600 and at the largest size; with the belt running, drag the module by its grip up and down: Stop stays reachable and never moves by itself. Press Stop at the top and at the bottom position: `→ 08 01` at once.
 - [ ] **Messages and the module.** Pull the safety key while walking (or disconnect): the alarm “If the connection drops …” comes first in the column at the top, readable, not under the module, whatever its height. Stop still works from the module and with Space and Esc (`→ 08 01`).
-- [ ] **Pause, then Start (a route).** Walk 100 m, press Pause (`→ 08 02`), press Start (the usual “Band starten?” question, no other): the log shows `→ 07` (Start) and the ramp up to the route speed (0.5 km/h per command, at least 1.5 s apart). The route progress continues from the distance walked (not from 0) and the card shows the rest as “to go”. Does the treadmill’s distance counter keep counting, or is it reset by Pause? Note what the progress does in either case.
+- [ ] **Pause, then Start (a route).** Walk 100 m, press Pause (`→ 08 02`), press Start (the usual “Band starten?” question, no other): the log shows the usual start: `→ 00`, `→ 02 64 00`, `→ 07`, each answered with OK, then the ramp from 1.0 km/h up to the route speed (0.5 km/h per command, at least 1.5 s apart). The route progress continues from the distance walked (not from 0) and the card shows the rest as “to go”. Does the treadmill’s distance counter keep counting, or is it reset by Pause? Note what the progress does in either case.
 - [ ] **Pause, then Start (a workout with steps).** Pause in the middle of a time step, Start again: the run goes on with what is left of that step, then the next steps; “step *i* of *n*” keeps the original numbers; the walked line over the blocks goes on.
 - [ ] **Stop, then Start.** Stop (`→ 08 01`), Start: one dialog “Continue (… left) / Start again” instead of the usual question. “Continue” goes on as above; “Start again” begins at the start of the route or workout. Cancel starts nothing (no `→ 07`), and the dialog comes again at the next Start.
 - [ ] **Pause, then Stop, then Start:** the dialog (not a silent continue). **Pause, Pause:** nothing changes.

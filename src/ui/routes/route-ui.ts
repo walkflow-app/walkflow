@@ -16,16 +16,13 @@ import { editedRoute } from '../../core/routes/route-edit';
 import { safeFileName } from '../../core/routes/route-files';
 import { createProfile, svgEl } from './route-profile';
 import { backfillCountries } from './library-upkeep';
-import { placeWaypoints, waypointCard, waypointText, type PlacedWaypoint } from '../../core/routes/route-waypoints';
 import { buildDetail, describe, fillDetail, type Detail } from './route-detail';
 import { buildEditor, type Editor, type EditorHost } from './route-editor';
 import { setupRouteImport } from './route-import';
-import { createMapSlot, mapStyles, pickStyle, setMapBrightness, type MapSlot } from './route-map';
-import { createOutline } from './route-outline';
-import {
-  MAP_BRIGHTNESS_STORAGE_KEY, MAP_LOAD_STORAGE_KEY, mapDimmed, mapWanted, readMapBrightness, readMapLoad, type MapLoad,
-} from '../../core/routes/map-config';
-import { isDark, onThemeChange } from '../theme';
+import { mapStyles } from './route-map';
+import { setupTrainingStage } from './route-training';
+import { setupMapLoad } from '../settings/map-load';
+import { onThemeChange } from '../theme';
 import { fmtDistance, type ProgramStep } from '../../core/training/program';
 import { getRouteStore, type RouteStore } from '../../data/route-store';
 import {
@@ -74,63 +71,9 @@ export function setupRoutes(host: RoutesHost) {
   /** The chosen route, but only while the training view is about a route */
   const trainingRoute = () => (host.wanted() ? analysed : null);
 
-  // ---------- Map ----------
-  // The map belongs to the route. In the training view it is the stage once a route is chosen for training, and it is asked for
-  // from the map server when the setting "Load the map" says so: at app start (also for a route remembered from the last visit)
-  // or when walking starts (mapWanted, src/core/routes/map-config.ts). Until then, and if it fails, the route's shape shows. In
-  // the routes view a route in the library can be opened to show its map. Nothing is requested for either before that.
-  let loadMode: MapLoad = readMapLoad(store.get(MAP_LOAD_STORAGE_KEY));
-  /** The walk has begun (Start was pressed for this route) */
-  let walking = false;
-  /** The waypoint the person clicked: its text shows until it is clicked again or the next waypoint is reached */
-  let pinned: PlacedWaypoint | null = null;
-  const shape = createOutline($('routeShape'));
-  let requested = false;
-  const training = { slot: null as MapSlot | null, note: $('routeMapNote'), problem: null as string | null };
-  const brightnessBox = $('mapBrightnessBox');
-  const brightness = $<HTMLInputElement>('mapBrightness');
-  brightness.value = String(readMapBrightness(store.get(MAP_BRIGHTNESS_STORAGE_KEY)));
-  setMapBrightness(Number(brightness.value));
-  brightness.oninput = () => {
-    const v = readMapBrightness(brightness.value);
-    setMapBrightness(v);
-    store.set(MAP_BRIGHTNESS_STORAGE_KEY, String(v));
-  };
-  if (mapStyles) {
-    training.slot = createMapSlot($('routeMap'), pickStyle, message => { if (message !== training.problem) { training.problem = message; renderMaps(); } }, true, pinWaypoint);
-  }
-  const mapField = $('mapLoadField');
-  const mapLoadSelect = $<HTMLSelectElement>('mapLoad');
-  mapField.hidden = !mapStyles;
-  mapLoadSelect.value = loadMode;
-  mapLoadSelect.onchange = () => {
-    loadMode = readMapLoad(mapLoadSelect.value);
-    store.set(MAP_LOAD_STORAGE_KEY, loadMode);
-    renderMaps();
-    host.changed();
-  };
-
-  /** What the training view's map shows now; display only */
-  function renderMaps() {
-    const chosen = trainingRoute();
-    const wanted = mapWanted({ stylesInBuild: mapStyles !== null, routeChosen: chosen !== null, loadMode, walking });
-    // Only on a change: the slot reports its problem back (onProblem), which draws this again
-    if (wanted !== requested) { requested = wanted; training.slot?.setEnabled(wanted); }
-    const problem = wanted ? training.problem : null;
-    // The shape stands in for the map until it is asked for and when it failed
-    $('routeShape').hidden = !chosen || (wanted && !problem);
-    training.note.textContent = problem ?? (chosen && !wanted && mapStyles ? t.routes.mapLater : '');
-    training.note.hidden = !training.note.textContent;
-    brightnessBox.hidden = !chosen || !wanted || !!problem || !mapStyles || !mapDimmed(mapStyles, isDark());
-  }
-
-  function pinWaypoint(index: number) {
-    const shown = trainingRoute();
-    if (!shown) return;
-    const item = placedFor?.placed[index];
-    pinned = !item || pinned === item ? null : item;
-    renderProgress();
-  }
+  // ---------- Training view: the map, the route's shape and the card (route-training.ts) ----------
+  const mapLoad = setupMapLoad(mapStyles !== null, () => { stageView.renderMaps(); host.changed(); });
+  const stageView = setupTrainingStage({ shown: () => trainingRoute(), loadMode: () => mapLoad.get(), redraw: () => renderProgress() });
 
   function select(id: string) {
     selectedId = id;
@@ -139,8 +82,7 @@ export function setupRoutes(host: RoutesHost) {
     analysed = route ? { route, stats: analyzeRoute(route) } : null;
     // A new route starts at its beginning, wherever the counter is now
     tracker.reset();
-    walking = false;
-    pinned = null;
+    stageView.reset();
     renderAll();
   }
 
@@ -177,38 +119,13 @@ export function setupRoutes(host: RoutesHost) {
     renderEstimate();
   }
 
-  /** The waypoints of the route in the training view, placed along it once (not at every update from the treadmill) */
-  let placedFor: { route: Route; placed: PlacedWaypoint[] } | null = null;
-
-  /** The card: the waypoint the person is at, else the next one; a waypoint that was clicked shows with its text. Display only. */
-  function renderNextWaypoint(route: Route, stats: RouteStats, covered: number, done: boolean) {
-    if (placedFor?.route !== route) { placedFor = { route, placed: placeWaypoints(route, stats) }; pinned = null; }
-    const card = done ? null : waypointCard(placedFor.placed, covered);
-    // Once the next waypoint is reached the card moves on and the clicked one is let go
-    if (pinned && card?.kind === 'here' && card.item !== pinned && card.item.meters > pinned.meters) pinned = null;
-    const item = pinned ?? card?.item ?? null;
-    const old = $('routeWaypoint');
-    const cardBox = $('routeCard');
-    old.hidden = cardBox.hidden = !item;
-    if (!item) return;
-    const name = waypointText(item.waypoint.name, lang) ?? '';
-    const ahead = Math.max(0, item.meters - covered);
-    const here = !pinned ? card?.kind === 'here' : Math.abs(item.meters - covered) <= 15;
-    const text = here || pinned ? waypointText(item.waypoint.text, lang) : undefined;
-    const head = here ? t.routes.waypointHere(name) : item.meters < covered ? t.routes.waypointPassed(name) : t.routes.waypointNext(name, fmtDistance(ahead));
-    for (const box of [old, cardBox]) {
-      box.replaceChildren(
-        el('div', { className: 'rw-next', textContent: head }),
-        ...(text ? [el('div', { className: 'hint', textContent: text })] : []),
-      );
-    }
-  }
-
   function renderProgress() {
     const live = $('routeLive');
     const shown = trainingRoute();
     live.hidden = $('routeProgress').hidden = !shown;
-    if (!shown) { training.slot?.mark(null); shape.mark(null); $('routeCard').hidden = true; return; }
+    // With an elevation profile that is the progress line in the large layout (training-layout.css); without it the bar stays
+    live.dataset.elev = $('routeProgress').dataset.elev = shown?.stats.hasElevation ? '1' : '0';
+    if (!shown) { stageView.mark(null); stageView.hideCard(); return; }
     const { route, stats } = shown;
     const pos = pointAt(route, stats, tracker.covered);
     const bar = $<HTMLProgressElement>('routeBar');
@@ -221,10 +138,9 @@ export function setupRoutes(host: RoutesHost) {
     $('routeDetail').textContent = pos.ele === undefined
       ? t.routes.noElevation
       : [t.routes.elevation(pos.ele), ...(grade === undefined ? [] : [t.routes.grade(grade)])].join(' · ');
-    renderNextWaypoint(route, stats, pos.meters, pos.done);
+    stageView.renderCard(route, stats, pos.meters, pos.done);
     trainingProfile.mark(stats.hasElevation ? pos.fraction : null);
-    training.slot?.mark({ lat: pos.lat, lon: pos.lon });
-    shape.mark({ lat: pos.lat, lon: pos.lon });
+    stageView.mark({ lat: pos.lat, lon: pos.lon });
   }
 
   /** From the live data of the treadmill (distance in metres) */
@@ -378,9 +294,8 @@ export function setupRoutes(host: RoutesHost) {
     if (statusText) $('rtStatus').textContent = statusText();
     trainingProfile.draw(analysed);
     renderProgress();
-    training.slot?.setRoute(trainingRoute()?.route ?? null);
-    shape.set(trainingRoute()?.route ?? null);
-    renderMaps();
+    stageView.setRoute(trainingRoute()?.route ?? null);
+    stageView.renderMaps();
     host.changed();
   }
 
@@ -393,7 +308,7 @@ export function setupRoutes(host: RoutesHost) {
     if (file) void importFile(file);
   };
   onLanguageChange(renderAll);
-  const rebuildMaps = () => { training.slot?.rebuild(); detail?.slot?.rebuild(); renderMaps(); };
+  const rebuildMaps = () => { stageView.rebuild(); detail?.slot?.rebuild(); };
   onLanguageChange(rebuildMaps);
   onThemeChange(rebuildMaps);
 
@@ -424,7 +339,7 @@ export function setupRoutes(host: RoutesHost) {
     /** The training view is about a route: the map (or, before it is there, the route's shape) is its main element */
     mapActive: () => trainingRoute() !== null,
     /** Start was pressed for the route: with "Load the map: when walking starts" the map is asked for now */
-    walkStarted() { if (!walking) { walking = true; renderMaps(); } },
+    walkStarted: () => stageView.walkStarted(),
     /** Choose a route from outside (the plan's suggestion); the one that is already selected keeps its progress */
     use(id: string) { if (id !== selectedId) select(id); },
     /** A walk starts: the route begins at its start, wherever the counter is now */

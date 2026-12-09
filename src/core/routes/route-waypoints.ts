@@ -67,6 +67,30 @@ export function waypointCard(placed: readonly PlacedWaypoint[], covered: number)
   return next ? { kind: 'next', item: next, ahead: Math.max(0, next.meters - covered) } : null;
 }
 
+export interface WaypointView {
+  /** "here": at the waypoint; "next": still ahead; "passed": a clicked one that lies behind */
+  kind: 'here' | 'next' | 'passed';
+  item: PlacedWaypoint;
+  ahead: number;
+  /** The text is shown (at a waypoint, and for one that was clicked) */
+  showText: boolean;
+  /** The clicked waypoint that still counts, null once it was let go */
+  pinned: PlacedWaypoint | null;
+}
+
+/**
+ * What the card shows: the card of waypointCard, or the waypoint the person clicked (until it is clicked again, or a later waypoint
+ * is reached and takes over). `done`: the route is finished, so only a clicked waypoint is left to show.
+ */
+export function waypointView(placed: readonly PlacedWaypoint[], covered: number, pinned: PlacedWaypoint | null, done: boolean): WaypointView | null {
+  const card = done ? null : waypointCard(placed, covered);
+  const kept = pinned && card?.kind === 'here' && card.item !== pinned && card.item.meters > pinned.meters ? null : pinned;
+  const item = kept ?? card?.item;
+  if (!item) return null;
+  const here = kept ? Math.abs(item.meters - covered) <= HERE_BEFORE : card?.kind === 'here';
+  return { kind: here ? 'here' : item.meters < covered ? 'passed' : 'next', item, ahead: Math.max(0, item.meters - covered), showText: here || kept !== null, pinned: kept };
+}
+
 /** A text of a waypoint in the language of the app, else the plain one, else English, else any */
 export function waypointText(texts: Readonly<Record<string, string>> | undefined, lang: Lang): string | undefined {
   return texts && (texts[lang] ?? plainName(texts));

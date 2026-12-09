@@ -10,7 +10,7 @@ import { isDark } from '../theme';
 /** The map styles of this build (light and dark); null = no map in this build */
 export const mapStyles = __MAP_STYLES__;
 /** The style for the current theme. `dark`: the dark theme (the route is drawn in light colours, on a dimmed map too); `dimmed`: the dark
- *  theme shows the same colourful style as the light one, dimmed by the brightness filter of the canvas (training-layout.css). */
+ *  theme shows the same colourful style as the light one, dimmed by the brightness filter of the canvas (`.route-map.dimmed` in style.css; it applies to the Routes view's map too). */
 export const pickStyle = () => {
   const night = isDark();
   const dimmed = mapDimmed(mapStyles!, night);

@@ -3,7 +3,7 @@
 // run the same way, through the program runner. Drawing is display only.
 
 import type { RunRecorder, RunTag } from '../../core/history/runs';
-import { routeDescription, routeName } from '../../core/routes/route-text';
+import { routeDescription, routeName, routePlace } from '../../core/routes/route-text';
 import { fmtDistance, fmtLength, fmtTime, programLength, type ProgramRunner, type ProgramStep } from '../../core/training/program';
 import { timeLeftTotal } from '../../core/training/interval';
 import { progressToFrom, resumeChoice, resumeSteps, type ResumeFrom, type ResumeState } from '../../core/training/resume';
@@ -105,6 +105,7 @@ export function setupStage(host: StageHost) {
     workouts.refreshToday();
     $('shKind').textContent = kind === 'workout' ? t.history.tagWorkout : t.history.tagRoute;
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
+    $('shPlace').textContent = route ? routePlace(route.route, lang) ?? '' : '';
     const totalLeft = runningSteps && workout ? timeLeftTotal(workout.steps, p) : null;
     $('shInfo').textContent = workout
       ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) + (totalLeft !== null ? ` · ${t.interval.totalLeft(fmtTime(totalLeft))}` : '')

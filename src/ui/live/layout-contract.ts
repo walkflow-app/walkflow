@@ -222,6 +222,28 @@ export function checkLayoutContract(input: ContractInput): string[] {
   // The module's own box: only the middle part scrolls, never the module's container; no inline style on the module
   if (/\bstyle=/.test(/<[^>]*id="controlModule"[^>]*>/.exec(input.html)?.[0] ?? '')) bad.push('#controlModule must not carry a style attribute in index.html');
 
+  // 2b. Only the middle of the module scrolls: the box scrolls, − + stick to its top, Start / Pause / Stop with the notice to its bottom,
+  // and nothing inside the module clips what it holds
+  const inLarge = (n: Node) => { const m: Record<string, string> = {}; for (const r of rulesFor(rules, n).filter(isLarge)) Object.assign(m, r.decls); return m; };
+  const box = findAll(root, n => n.classes.includes('module-box') && ancestors(n).includes(mod))[0];
+  if (!box) bad.push('the module needs its .module-box');
+  else if (!/^(auto|scroll)$/.test(inLarge(box)['overflow-y'] ?? '')) bad.push('.module-box must scroll (overflow-y: auto) in the large layout: it is the only part of the module that does');
+  const sticky = (cls: string, edge: 'top' | 'bottom') => {
+    const n = findAll(root, x => x.classes.includes(cls) && ancestors(x).includes(mod))[0];
+    const m = n ? inLarge(n) : {};
+    if (!n || m.position !== 'sticky' || m[edge] === undefined) bad.push(`.${cls} must be position: sticky with ${edge} set in the large layout, so it never scrolls out of the module`);
+  };
+  sticky('adjust', 'top');
+  sticky('dock-foot', 'bottom');
+  const foot = findAll(root, n => n.classes.includes('dock-foot'))[0];
+  for (const id of ['start', 'pause', 'stop']) {
+    const c = controls.find(n => n.id === id);
+    if (foot && c && !ancestors(c).includes(foot)) bad.push(`#${id} must lie inside .dock-foot (the part of the module that stays in view)`);
+  }
+  for (const n of uniq) for (const r of rulesFor(rules, n)) {
+    for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the module or what holds a control (it would clip)`);
+  }
+
   // 3. The module is fixed at the right edge, above every other layer, below the header, and never moved sideways
   const modRules = rulesFor(rules, mod).filter(isLarge);
   const merged: Record<string, string> = {};

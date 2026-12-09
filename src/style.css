@@ -289,6 +289,7 @@ html:not(.connected) .hero .v { color:var(--mute); font-weight:300; }
 .control h2 { margin:0; }
 .dock { display:grid; gap:12px; }
 .dock .actions { order:-1; }
+.dock-foot { display:contents; }
 .actions button { min-height:52px; padding:10px; font-size:1.05rem; }
 .actions .stop { flex:1.4; }
 /* − target +: one row height; the buttons fill it, the target block is centred in it ("Target" does not stick out) */
@@ -426,10 +427,11 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .profile.big .profile-svg { height:140px; }
 .profile-area { fill:var(--accent); fill-opacity:.18; stroke:none; }
 .profile-line { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.profile-wp { stroke:var(--link); stroke-width:1.5; stroke-dasharray:3 3; vector-effect:non-scaling-stroke; }
 .profile-marker { stroke:var(--fg); stroke-width:2; vector-effect:non-scaling-stroke; }
 .route-map { position:relative; width:100%; height:260px; border-radius:12px; overflow:hidden; border:1px solid var(--card-border); background:var(--input-bg); }
 .route-map.big { height:340px; }
-.route-map[hidden], .map-toggle[hidden], .map-note[hidden] { display:none; }
+.route-map[hidden], .map-note[hidden] { display:none; }
 .map-wp { width:14px; height:14px; border-radius:3px; transform:rotate(45deg); background:#2563eb; border:2px solid #fff; box-shadow:0 1px 4px rgba(0, 0, 0, .4); }
 .route-waypoint { display:grid; gap:2px; }
 .route-waypoint[hidden] { display:none; }

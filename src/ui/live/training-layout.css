@@ -40,6 +40,8 @@
   html[data-view="training"] .stage:is([data-mode="chart"], [data-mode="interval"]) { padding-left:var(--figures-w); }
   html[data-view="training"] .stage > :is(#stageChart, #stageInterval, #routeMap) { flex:1 1 0; min-height:0; }
   html[data-view="training"] .stage > #stageHead { order:1; }
+  html[data-view="training"] #messages > #updateBanner { order:1; }
+  html[data-view="training"] #messages > :is(#routeCard, #workoutCard) { order:2; }
   /* Free training: today's suggestion is the info bar under the chart */
   html[data-view="training"] .stage > #todayPlan { order:3; }
   html[data-view="training"] .stage > :is(#routeMap, #stageInterval, #stageChart) { order:2; }
@@ -76,6 +78,9 @@
   html[data-view="training"] .iv-strip { height:100%; }
   html[data-view="training"] .iv-trace { display:block; position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
   html[data-view="training"] .stage[data-mode="map"] #routeProfile .profile-svg { height:56px; }
+  /* One progress line (FR-013, FR-020): the profile with the waypoints and the position when the route has elevation, else the bar */
+  html[data-view="training"] #routeProgress[data-elev="1"] #routeBar, html[data-view="training"] #routeLive[data-elev="0"] #routeDetail { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] #routeLive[data-elev="1"] #routeProfile .profile-svg { background:color-mix(in srgb, var(--accent) 6%, transparent); }
   html[data-view="training"] .cap-note { display:block; }
   html[data-view="training"] #routeWaypoint { display:none; }
   html[data-view="training"] .mode-card { display:grid; background:var(--card); border:1px solid var(--card-border); box-shadow:0 8px 24px rgba(0, 0, 0, .18); }
@@ -118,7 +123,7 @@
     position:fixed; z-index:12; left:16px; right:calc(var(--module-w) + 16px); bottom:12px; display:grid; gap:8px;
     grid-template-columns:minmax(0, 1fr); max-height:60dvh; overflow-y:auto;
   }
-  html:not([data-dev="1"]) #logCard { display:none; }
+  html[data-view="training"]:not([data-dev="1"]) #logCard { display:none; }
   /* The drawer's two closed bars take room from the stage */
   html[data-view="training"][data-dev="1"] .stage { padding-bottom:140px; }
 
@@ -147,14 +152,14 @@
   html[data-view="training"] .module-box > #inclCard[hidden] { display:none; }
   html[data-view="training"] .control > h2, html[data-view="training"] #inclCard > h2 { display:none; }
   html[data-view="training"] .module-box > .module-grip { order:-10; }
-  html[data-view="training"] .adjust { order:1; }
+  /* − target + stays at the top and Start / Pause / Stop with the safety notice at the bottom while the middle scrolls (FR-003) */
+  html[data-view="training"] .adjust { order:1; position:sticky; top:28px; z-index:2; background:var(--card); padding-bottom:4px; }
   html[data-view="training"] #slider { order:2; }
   html[data-view="training"] .presets { order:3; }
   html[data-view="training"] #inclCard > * { order:4; }
   html[data-view="training"] #demoBanner { order:5; }
-  html[data-view="training"] .dock .actions { order:6; position:sticky; bottom:0; padding:8px 0; background:var(--card); }
-  html[data-view="training"] #rampInfo { order:7; }
-  html[data-view="training"] .module-notice { order:8; }
+  html[data-view="training"] .dock-foot { display:grid; gap:8px; order:6; position:sticky; bottom:0; z-index:2; padding:8px 0 0; background:var(--card); }
+  html[data-view="training"] #rampInfo { order:5; }
   html[data-view="training"] .control > .hint { order:9; }
   html[data-view="training"] .module-box .hint { margin:0; }
   html[data-view="training"] .control > .hint[data-i18n="control.rampHint"] { display:none; }
