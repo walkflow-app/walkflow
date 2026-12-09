@@ -54,6 +54,8 @@ npm run dev                                     # Demo (no treadmill) in the con
 
 - One branch and one pull request per change, from `main`. Avoid stacked pull requests: squash merging and deleting the base
   branch closes the one on top.
+- **Push with the branch name**, never `HEAD`: `git push -u origin <branch>` (`-q` and `--force-with-lease` are fine). The
+  hook asks for `HEAD`, because it cannot see which branch that is.
 - The pull request title becomes the squash commit and must be a Conventional Commit; release-please makes the version and
   the changelog from it (table in README → *Versions and releases*). `safety` for limit, ramp, stop or warnings. Changes only
   to `site/` or the Pages workflow are `docs(site)` or `chore(site)`, never `feat(site)` (that would open a release).
