@@ -101,7 +101,7 @@
   }
   html[data-view="training"] .mode-card { display:grid; border:1px solid var(--card-border); box-shadow:0 8px 24px rgba(0, 0, 0, .18); }
   html[data-view="training"] .mode-card .rw-next { font-weight:650; font-size:1.1rem; }
-  /* Never connected (or the person ended it): nothing but the connect panel and the module is on the stage. The route's bar and the
+  /* Never connected (or the person ended it): nothing but the connect panel is on the stage. The route's bar and the
      info cards appear with the connection and stay when it breaks (data-conn="lost", conn-state.ts); alarms are never hidden. */
   html[data-view="training"][data-conn="fresh"] .stage > :is(#stageHead, #routeProgress, #stageInfo, #routeLive, #todayPlan),
   html[data-view="training"][data-conn="fresh"] #messages > :is(#routeCard, #workoutCard) { display:none; }

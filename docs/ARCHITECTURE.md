@@ -35,7 +35,8 @@ src/
                         controls and the stored limits, incline card, stage, the module (control-module, the stored position in
                         core/safety/control-position), the message column (messages), and the layout of the page in one CSS
                         file (training-layout.css, large windows only) that layout-contract.test.ts checks: controls exist once,
-                        inside the module, and no rule that names them hides, clips or covers them. The layout never touches the belt.
+                        inside the module, and no rule that names them hides, clips or covers them (the one exception: the whole module is hidden while data-conn is
+                        "fresh", before any connection; conn-state says fresh, connected or lost, display only). The layout never touches the belt.
                         The stage (chosen workout or route, and starting it; what Start does after Pause or Stop is
                         decided in core/training/resume, pure); run-count (which kind of run started, for the usage
                         counts; read-only, never in the way to the belt), experiment console. They only ask the Treadmill,

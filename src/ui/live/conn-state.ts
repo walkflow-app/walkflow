@@ -1,5 +1,5 @@
 // What the training view shows around the connection, as one word on <html data-conn> that training-layout.css reads:
-//   fresh      never connected, or the person ended the connection: nothing but the connect panel (and the module) on the stage
+//   fresh      never connected, or the person ended the connection: nothing but the connect panel on the stage (the module is hidden)
 //   connected  everything
 //   lost       the connection broke: the route's bar and the cards stay as they were, the connect panel is added under the alarm
 // Display only: it follows what connection.ts already knows and never sends anything. Pure, no DOM.
