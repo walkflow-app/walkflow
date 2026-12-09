@@ -183,6 +183,9 @@ export const en = {
     routes: 'Routes',
     community: 'Community',
   },
+  module: {
+    grip: 'Move the controls up or down (double click: back to the usual place)',
+  },
   stage: {
     freeHint: 'Free training: you set the speed yourself. Choose a workout or a route under Workouts or Routes; then Start begins it.',
     clear: 'Train freely instead',

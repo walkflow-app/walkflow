@@ -1,0 +1,54 @@
+// The control module of the training view in a large window: dragged up and down by its grip, never sideways. It writes only
+// one number, its share of the free height (src/core/safety/control-position.ts); the CSS keeps the module inside the window.
+// It never touches the buttons, only the position. Belt code by path: it sits where Stop is.
+
+import {
+  CONTROL_POS_DEFAULT, CONTROL_POS_STORAGE_KEY, formatPos, posAfterDrag, readControlPos,
+} from '../../core/safety/control-position';
+import { store } from '../store';
+import { $ } from '../ui';
+
+export function setupControlModule() {
+  const module = $('controlModule');
+  const box = module.querySelector<HTMLElement>('.module-box');
+  const grip = $('moduleGrip');
+  let pos = readControlPos(store.get(CONTROL_POS_STORAGE_KEY));
+  const show = () => { module.style.setProperty('--pos', String(pos)); };
+  show();
+
+  const freeHeight = () => {
+    if (!box) return 0;
+    const pad = parseFloat(getComputedStyle(module).paddingBottom) || 0;
+    return module.clientHeight - pad - box.offsetHeight;
+  };
+
+  let drag: { y: number; pos: number; free: number } | null = null;
+  grip.addEventListener('pointerdown', e => {
+    drag = { y: e.clientY, pos, free: freeHeight() };
+    grip.setPointerCapture(e.pointerId);
+    e.preventDefault();
+  });
+  grip.addEventListener('pointermove', e => {
+    if (!drag) return;
+    pos = posAfterDrag(drag.pos, e.clientY - drag.y, drag.free);
+    show();
+  });
+  const end = () => {
+    if (!drag) return;
+    drag = null;
+    store.set(CONTROL_POS_STORAGE_KEY, formatPos(pos));
+  };
+  grip.addEventListener('pointerup', end);
+  grip.addEventListener('pointercancel', end);
+  grip.addEventListener('dblclick', () => {
+    pos = CONTROL_POS_DEFAULT;
+    store.remove(CONTROL_POS_STORAGE_KEY);
+    show();
+  });
+
+  return {
+    /** What the header menus keep clear of: the dock in the narrow layout, the module in the large one (where the dock lends its
+     *  children to the box and has no size of its own) */
+    avoid: (): (Element | null)[] => [document.querySelector('.dock'), getComputedStyle(module).position === 'fixed' ? box : null],
+  };
+}

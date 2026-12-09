@@ -182,6 +182,9 @@ export const de: Messages = {
     routes: 'Strecken',
     community: 'Community',
   },
+  module: {
+    grip: 'Bedienung nach oben oder unten schieben (Doppelklick: zurück an den üblichen Platz)',
+  },
   stage: {
     freeHint: 'Freies Training: du stellst das Tempo selbst ein. Ein Workout oder eine Strecke wählst du unter Workouts oder Strecken; dann startet Start sie.',
     clear: 'Stattdessen frei trainieren',

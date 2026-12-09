@@ -1,4 +1,5 @@
 import './style.css';
+import './ui/live/training-layout.css';
 import { bluetoothSupportHint } from './ui/browser';
 import { desktop, setupDesktop } from './ui/desktop';
 import type { TcxSport } from './core/history/export';
@@ -24,6 +25,7 @@ import { disclaimerAccepted, ensureDisclaimer } from './ui/disclaimer';
 import { setupConnection } from './ui/live/connection';
 import { createBelt, globalStop } from './ui/live/belt';
 import { makeConfirmResume, makeConfirmStart } from './ui/live/confirm-start';
+import { setupControlModule } from './ui/live/control-module';
 import { setupControls } from './ui/live/controls';
 import { setupInclineCard } from './ui/live/incline-card';
 import { setupConsole } from './ui/live/console';
@@ -200,8 +202,8 @@ const connection = setupConnection({
 
 // ---------- Events ----------
 // The header menus never cover the controls (Start/Pause/Stop, ±)
-const controls = () => [document.querySelector('.dock')];
-const connMenu = setupMenu($button('statusBtn'), $('connMenu'), controls);
+const controlModule = setupControlModule();
+const connMenu = setupMenu($button('statusBtn'), $('connMenu'), controlModule.avoid);
 setupPrefs($('langOptions'), $('themeOptions'), $('paletteOptions'), $('unitsOptions'));
 $button('openData').onclick = () => settings.open('data');
 setInterval(renderSettingsLock, 500);

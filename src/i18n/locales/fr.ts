@@ -185,6 +185,9 @@ export const fr: Messages = {
     routes: 'Parcours',
     community: 'Communauté',
   },
+  module: {
+    grip: 'Déplacer les commandes vers le haut ou le bas (double clic : retour à la place habituelle)',
+  },
   stage: {
     freeHint: 'Entraînement libre : vous réglez la vitesse vous-même. Choisissez une séance type ou un parcours sous Séances types ou Parcours ; Start le lance ensuite.',
     clear: 'S’entraîner librement',

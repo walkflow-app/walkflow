@@ -1,0 +1,130 @@
+/* The training view in a window of at least 1024 × 600 px (spec 0017): the stage fills the window and the page does not scroll,
+   the figures are written on it at the left, the control module sits at the right edge, the messages in one column at the top
+   middle, the belt banner in the middle of the stage area. Below that size none of this applies and today's layout stays.
+   Belt code by path (src/ui/live/): layout-contract.ts and its test read this file, so the controls cannot be hidden, trapped
+   or moved out of reach by a rule here or in style.css. */
+
+/* The module's copy of the safety notice and its grip exist only in the large layout */
+.module-notice, .module-grip { display:none; }
+
+@media (min-width: 1024px) and (min-height: 600px) {
+  :root {
+    --hdr: 68px;
+    --module-w: clamp(300px, 24vw, 380px);
+    --figures-w: 280px;
+    /* The veil under the figures and the messages: the page's own background, so every palette keeps its contrast */
+    --veil: color-mix(in srgb, var(--bg) 84%, transparent);
+  }
+
+  html[data-view="training"], html[data-view="training"] body { height:100dvh; overflow:hidden; }
+  html[data-view="training"] body { padding:0; }
+  html[data-view="training"] .app { max-width:none; margin:0; display:block; }
+
+  /* The header floats over the stage */
+  html[data-view="training"] .top {
+    position:fixed; top:0; left:0; right:0; z-index:20; height:var(--hdr); padding:0 16px; flex-wrap:nowrap;
+    background:linear-gradient(to bottom, var(--veil), transparent);
+  }
+
+  /* The layers: the stage fills the window, everything else lies over it */
+  html[data-view="training"] .layout { display:block; }
+  html[data-view="training"] .main-col { display:contents; }
+
+  html[data-view="training"] .stage {
+    position:fixed; inset:0; z-index:0; display:flex; flex-direction:column; gap:12px;
+    padding:var(--hdr) calc(var(--module-w) + 16px) 16px 16px; margin:0; border:0; border-radius:0; box-shadow:none; background:var(--bg);
+  }
+  html[data-view="training"] .stage > * { flex:none; }
+  /* The chart and the workout's blocks start right of the figures; the map (route) is the whole stage */
+  html[data-view="training"] .stage:is([data-mode="chart"], [data-mode="interval"]) { padding-left:var(--figures-w); }
+  html[data-view="training"] .stage > :is(#stageChart, #stageInterval, #routeMap) { flex:1 1 0; min-height:0; }
+  html[data-view="training"] .stage > #todayPlan, html[data-view="training"] .stage > #stageHead { order:1; }
+  html[data-view="training"] .stage > :is(#routeMap, #stageInterval, #stageChart) { order:2; }
+  html[data-view="training"] .stage > :is(#routeProgress, #stageInfo, #routeLive) { order:3; }
+  html[data-view="training"] .stage[data-kind="route"] > :is(#stageInfo, #routeLive) { order:3; }
+  html[data-view="training"] #stageChart { display:flex; flex-direction:column; }
+  html[data-view="training"] #stageChart[hidden] { display:none; }
+  html[data-view="training"] #chart { flex:1 1 0; min-height:0; height:auto; }
+  html[data-view="training"] #routeMap { height:auto; }
+
+  /* The figures, written directly on the stage at the left, on a soft veil */
+  html[data-view="training"] .live {
+    position:fixed; z-index:5; left:0; top:var(--hdr); display:block; width:var(--figures-w); padding:12px 28px 40px 24px;
+    background:linear-gradient(to right, var(--veil) 55%, transparent); border:0; border-radius:0; box-shadow:none;
+    pointer-events:none;
+  }
+  html[data-view="training"] .live :is(.hero, .hero-speed, .hero-stats) { display:grid; gap:12px; }
+  html[data-view="training"] .hero { grid-template-columns:minmax(0, 1fr); }
+  html[data-view="training"] .hero-stats { grid-template-columns:minmax(0, 1fr); gap:10px; }
+  html[data-view="training"] .live :is(.v, .l, .hint) { text-shadow:0 0 2px var(--bg), 0 0 8px var(--bg), 0 0 14px var(--bg); }
+  html[data-view="training"] .live .hero-speed { gap:0; }
+
+  /* The belt banner: in the middle of the stage area (left of the module), not over the figures */
+  html[data-view="training"] .belt-banner {
+    position:fixed; inset:auto; z-index:6; left:var(--figures-w); right:var(--module-w); top:50%; translate:0 -50%;
+    margin-inline:auto; width:fit-content; max-width:calc(100vw - var(--module-w) - var(--figures-w) - 32px); border-radius:24px; padding:20px 36px;
+  }
+
+  /* The messages: one column at the top middle of the stage area; alarms first, never hidden, scrolls when there are many */
+  html[data-view="training"] .messages {
+    position:fixed; z-index:15; top:calc(var(--hdr) - 4px); left:0; right:var(--module-w); margin-inline:auto;
+    width:min(640px, calc(100vw - var(--module-w) - 32px)); max-height:calc(100dvh - var(--hdr) - 24px); overflow-y:auto;
+    display:flex; flex-direction:column; gap:8px; padding:4px;
+  }
+  html[data-view="training"] .messages > .banner.alarm { order:-1; }
+
+  /* The experiment console and the log: a drawer at the bottom, left of the module; developer mode only */
+  html[data-view="training"] .more {
+    position:fixed; z-index:12; left:16px; right:calc(var(--module-w) + 16px); bottom:12px; display:grid; gap:8px;
+    grid-template-columns:minmax(0, 1fr); max-height:60dvh; overflow-y:auto;
+  }
+  html:not([data-dev="1"]) #logCard { display:none; }
+
+  /* The safety notice sits in the module here; its place in the page is empty */
+  html[data-view="training"] .main-col > #safetyNotice { display:none; }
+  html[data-view="training"] .module-notice { display:flex; }
+  html[data-quiet="1"] .module-notice { display:none; }
+  html[data-view="training"] #footer { display:none; }
+
+  /* The control module: fixed at the right edge below the header, moved up and down only. The container takes no clicks (the
+     map under it stays usable); the box does. The two flex spacers hold the stored share of the free height (--pos, 0 to 1). */
+  html[data-view="training"] #controlModule {
+    position:fixed; z-index:50; top:var(--hdr); right:0; bottom:0; width:var(--module-w); max-width:100vw;
+    display:flex; flex-direction:column; padding:0 12px 12px 0; pointer-events:none;
+  }
+  html[data-view="training"] #controlModule::before { content:""; flex:var(--pos, 0) 1 0; min-height:0; }
+  html[data-view="training"] #controlModule::after { content:""; flex:calc(1 - var(--pos, 0)) 1 0; min-height:0; }
+  html[data-view="training"] .module-box {
+    flex:0 1 auto; min-height:0; overflow-y:auto; display:grid; gap:12px; align-content:start; padding:0 14px 14px;
+    background:var(--card); border:1px solid var(--card-border); border-radius:16px; box-shadow:0 12px 36px rgba(0, 0, 0, .22);
+    pointer-events:auto; position:relative;
+  }
+  /* One card instead of three: the control section, the incline card and the dock lend their children to the box, in the order of
+     the spec: − target +, slider, presets, incline, the demo's note, Start / Pause / Stop, ramp, notice, keys. */
+  html[data-view="training"] :is(.module-box > .control, .module-box > #inclCard, .dock) { display:contents; }
+  html[data-view="training"] .module-box > #inclCard[hidden] { display:none; }
+  html[data-view="training"] .control > h2, html[data-view="training"] #inclCard > h2 { display:none; }
+  html[data-view="training"] .module-box > .module-grip { order:-10; }
+  html[data-view="training"] .adjust { order:1; }
+  html[data-view="training"] #slider { order:2; }
+  html[data-view="training"] .presets { order:3; }
+  html[data-view="training"] #inclCard > * { order:4; }
+  html[data-view="training"] #demoBanner { order:5; }
+  html[data-view="training"] .dock .actions { order:6; position:sticky; bottom:0; padding:8px 0; background:var(--card); }
+  html[data-view="training"] #rampInfo { order:7; }
+  html[data-view="training"] .module-notice { order:8; }
+  html[data-view="training"] .control > .hint { order:9; }
+  html[data-view="training"] .module-box .hint { margin:0; }
+  html[data-view="training"] .control > .hint[data-i18n="control.rampHint"] { display:none; }
+  html[data-view="training"] .module-box .presets { flex-wrap:nowrap; gap:8px; }
+  html[data-view="training"] .module-box .presets button { flex:1 1 0; min-width:0; padding:6px 4px; }
+  html[data-view="training"] .module-box .dock .actions { flex-wrap:nowrap; gap:8px; }
+  html[data-view="training"] .module-box .actions button { min-height:48px; padding:8px 4px; font-size:1rem; flex:1 1 0; min-width:0; }
+  html[data-view="training"] .module-box .actions .stop { flex:1.2 1 0; }
+  html[data-view="training"] .module-grip {
+    position:sticky; top:0; z-index:1; display:flex; align-items:center; justify-content:center; width:calc(100% + 28px); margin:0 -14px;
+    min-height:28px; padding:0; border:0; border-radius:16px 16px 0 0; background:var(--card); cursor:grab; touch-action:none;
+  }
+  html[data-view="training"] .module-grip > span { width:44px; height:5px; border-radius:3px; background:var(--line); }
+  html[data-view="training"] .module-grip:active { cursor:grabbing; }
+}
