@@ -16,6 +16,8 @@ a Sportstech sPad 500.
 
 ## Next
 
+- **A new training screen.** The route, workout or free training fills the window, with the figures and the controls laid over it
+  (windows from 1024 × 600 px). Belt code: test first, one treadmill check before the release. `spec`
 
 ## Later, maybe
 
