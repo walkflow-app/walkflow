@@ -38,8 +38,9 @@ async function rig() {
   await started;
   writes.length = 0;
   const abort = vi.fn();
-  const belt = createBelt(tm, abort);
-  return { tm, adapter, writes, belt, abort };
+  const press = vi.fn();
+  const belt = createBelt(tm, abort, press);
+  return { tm, adapter, writes, belt, abort, press };
 }
 
 const sent = (writes: number[][], bytes: number[]) => writes.filter(w => w.length === bytes.length && w.every((b, i) => b === bytes[i])).length;
@@ -208,5 +209,58 @@ describe('the global shortcut and a stop with a reason', () => {
     void r.belt.stop(() => 'because');
     await settle();
     expect(order).toEqual(['abort', 'stop']);
+  });
+});
+
+describe('what the app tells the resume memory before it acts (Pause continues, Stop asks)', () => {
+  it('the Pause button marks "continue", the Stop button and the keys mark "ask"', async () => {
+    const r = await rig();
+    controlHandlers({ belt: r.belt }).pause();
+    await settle();
+    expect(r.press.mock.calls).toEqual([['continue']]);
+    controlHandlers({ belt: r.belt }).stop();
+    controlHandlers({ belt: r.belt }).sbStop();
+    await settle();
+    expect(r.press.mock.calls).toEqual([['continue'], ['ask'], ['ask']]);
+  });
+
+  it('the global stop, a stop with a reason (before a disconnect) and the hidden tab: stop asks, the hidden tab continues', async () => {
+    const r = await rig();
+    globalStop({ connected: () => true, belt: r.belt, log: vi.fn(), reason: () => 'shortcut' });
+    await settle();
+    expect(r.press.mock.calls).toEqual([['ask']]);
+    void r.belt.stop(() => 'disconnect');
+    await settle();
+    expect(r.press.mock.calls).toEqual([['ask'], ['ask']]);
+    void r.belt.pause(() => 'hidden');
+    await settle();
+    expect(r.press.mock.calls.at(-1)).toEqual(['continue']);
+  });
+
+  it('the mark comes before the program is aborted and before the command: whoever reads it after the end finds it', async () => {
+    const r = await rig();
+    const order: string[] = [];
+    r.press.mockImplementation((k: string) => { order.push(`press ${k}`); });
+    r.abort.mockImplementation(() => { order.push('abort'); });
+    const pause = r.tm.pause.bind(r.tm);
+    r.tm.pause = () => { order.push('pause'); return pause(); };
+    void r.belt.pause(() => 'because');
+    await settle();
+    expect(order).toEqual(['press continue', 'abort', 'pause']);
+  });
+
+  it('Stop is never held back by the resume memory: a press callback that throws changes nothing', async () => {
+    const r = await rig();
+    r.press.mockImplementation(() => { throw new Error('broken'); });
+    void r.belt.stop(() => 'because');
+    await settle();
+    expect(sent(r.writes, STOP)).toBe(1);
+    expect(r.abort).toHaveBeenCalledTimes(1);
+  });
+
+  it('without a press callback the belt works as before', async () => {
+    const tm = createTreadmill({ speedLimit: 8, maxStep: 1 });
+    const belt = createBelt(tm, vi.fn());
+    expect(() => void belt.stop()).not.toThrow();
   });
 });
