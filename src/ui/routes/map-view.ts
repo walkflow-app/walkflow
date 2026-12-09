@@ -82,10 +82,10 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
   let loopMarker: Marker | null = null;
 
   /**
-   * One frame of the following map: the camera follows the glide in steps of a few whole pixels, in both directions at once, and only when there is one (a
-   * redraw of a large map costs a lot, and a camera that moves by fractions of a pixel makes thin edges and the frames of labels
-   * shimmer). The dot sits at the camera's centre and moves with it. It stops when the glide has arrived and the camera is where
-   * it should be.
+   * One frame of the following map: the camera follows the glide in steps of a few whole pixels, in both directions at once,
+   * and only when there is one (a redraw of a large map costs a lot, and a camera that moves by fractions of a pixel makes
+   * thin edges and the frames of labels shimmer). The dot sits at the camera's centre and moves with it. It stops when the
+   * glide has arrived and the camera is where it should be.
    */
   function follow(now: number) {
     frame = 0;
