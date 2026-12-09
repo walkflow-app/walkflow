@@ -105,6 +105,8 @@
      info cards appear with the connection and stay when it breaks (data-conn="lost", conn-state.ts); alarms are never hidden. */
   html[data-view="training"][data-conn="fresh"] .stage > :is(#stageHead, #routeProgress, #stageInfo, #routeLive, #todayPlan),
   html[data-view="training"][data-conn="fresh"] #messages > :is(#routeCard, #workoutCard) { display:none; }
+  /* The module too: without a connection there is no belt to run or stop (layout-contract.ts allows this one rule); a lost connection keeps it */
+  html[data-view="training"][data-conn="fresh"] #controlModule { display:none; }
   /* The map's controls in the lower right corner of the map, all three one kind of box: the brightness (dark theme, a vertical
      slider) above the zoom buttons. The map is the whole window, so they sit at the very edge and the module may cover them. */
   html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:auto; bottom:36px; right:0; }
@@ -147,7 +149,7 @@
   }
   /* Not connected: the connection menu's content stands here in place of "Not connected. Connect now" */
   html[data-view="training"] .belt-banner.bb-offline :is(.bb-text, .bb-connect) { display:none; }
-  html[data-view="training"] .belt-banner.bb-offline .bb-panel { display:grid; gap:12px; width:min(380px, 100%); text-align:start; }
+  html[data-view="training"] .belt-banner.bb-offline .bb-panel { display:grid; gap:12px; width:380px; max-width:100%; text-align:start; }
   /* After a lost connection the alarm and the cards stand above it: the panel moves down to make room */
   html[data-view="training"][data-conn="lost"] .belt-banner.bb-offline { top:calc(50% + 90px); }
   html[data-view="training"] .bb-panel .menu-title { font-size:1.25rem; }

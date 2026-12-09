@@ -12,6 +12,9 @@ const CONTROL_IDS = ['start', 'pause', 'stop', 'slider', 'minus', 'plus'] as con
 const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
 /** The rules that may hide the module's container: the view gating (the controls exist in the training view only) */
 const ALLOWED_HIDING = [/^html:not\(\[data-stop="controls"\]\) \.side$/];
+/** Before any connection (conn-state.ts: fresh) there is no belt to run or to stop, and the connect panel is all the stage shows: the
+ *  whole module container may be hidden then, and only it, and only in that state. Not for a lost connection, where its safety notice stays. */
+const HIDDEN_BEFORE_CONNECTION = /^html\[data-view="training"\]\[data-conn="fresh"\] #controlModule$/;
 /** Properties that make an element the containing block of its fixed descendants, and so trap the module */
 const TRAPPING: Record<string, (v: string) => boolean> = {
   transform: v => v !== 'none', translate: v => v !== 'none', rotate: v => v !== 'none', scale: v => v !== 'none',
@@ -208,7 +211,7 @@ export function checkLayoutContract(input: ContractInput): string[] {
     for (const r of rulesFor(rules, n)) {
       const d = r.decls;
       const named = `${r.file}: "${r.selector}"`;
-      if (d.display === 'none' && !ALLOWED_HIDING.some(re => re.test(r.selector))) bad.push(`${named} sets display: none on the module or a control`);
+      if (d.display === 'none' && !ALLOWED_HIDING.some(re => re.test(r.selector)) && !(n === mod && HIDDEN_BEFORE_CONNECTION.test(r.selector))) bad.push(`${named} sets display: none on the module or a control`);
       if (d.visibility === 'hidden' || d.visibility === 'collapse') bad.push(`${named} sets visibility: ${d.visibility} on the module or a control`);
       if (d.opacity !== undefined && Number(d.opacity) === 0) bad.push(`${named} sets opacity: 0 on the module or a control`);
       if (d['pointer-events'] === 'none' && n !== mod) bad.push(`${named} sets pointer-events: none on a control or its box`);
