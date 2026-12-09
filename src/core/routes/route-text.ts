@@ -15,6 +15,11 @@ function pickText(texts: Readonly<Record<string, string>>, lang: Lang): { text: 
   return key ? { text: texts[key]!, lang: key } : null;
 }
 
+/** Where the route is, in the language of the app (a route from a package has it in several languages); null if there is none */
+export function routePlace(r: Route, lang: Lang): string | null {
+  return r.meta?.place ? pickText(r.meta.place, lang)?.text ?? null : null;
+}
+
 /**
  * The text to show for a route. A text the person wrote is shown as it is (it has no language we know); the text of an
  * installed package follows the language of the app, and says which one it is, for the lang attribute of the element.

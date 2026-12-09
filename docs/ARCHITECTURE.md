@@ -32,8 +32,13 @@ src/
     live/               the training view's live parts: what the treadmill reports as the app shows it (live-data), the
                         texts for its codes (treadmill-text), which of its codes are counted as error kinds (error-kinds), the figures and banner (readout, belt-banner), connecting and
                         disconnecting, the buttons and keys, start/pause/stop for the rest of the page (belt), the speed
-                        controls and the stored limits, incline card, stage
-                        (chosen workout or route, and starting it), run-count (which kind of run started, for the usage
+                        controls and the stored limits, incline card, stage, the module (control-module, the stored position in
+                        core/safety/control-position), the message column (messages), and the layout of the page in one CSS
+                        file (training-layout.css, large windows only) that layout-contract.test.ts checks: controls exist once,
+                        inside the module, and no rule that names them hides, clips or covers them (the one exception: the whole module is hidden while data-conn is
+                        "fresh", before any connection; conn-state says fresh, connected or lost, display only). The layout never touches the belt.
+                        The stage (chosen workout or route, and starting it; what Start does after Pause or Stop is
+                        decided in core/training/resume, pure); run-count (which kind of run started, for the usage
                         counts; read-only, never in the way to the belt), experiment console. They only ask the Treadmill,
                         draw and report usage counts.
     routes/ workouts/ history/ community/ settings/   one folder per feature view (history also has the export buttons)
@@ -125,9 +130,9 @@ checkout of the library, then `npm link ../ftms-treadmill` here (`npm install` p
 
 ## Known debt (small, on purpose not done in one go)
 
-- `src/main.ts` (about 280 lines) only creates the parts and wires them together. Everything that drives the belt is behind
+- `src/main.ts` (about 300 lines) only creates the parts and wires them together. Everything that drives the belt is behind
   the Treadmill facade of `ftms-treadmill`; `ui/live/` only asks it and draws.
-- `ui/routes/route-ui.ts` (about 390 lines) still holds the library list, the card in the training view and the map switch;
+- `ui/routes/route-ui.ts` (about 360 lines) still holds the library list and the route card's numbers (the map, the route's shape and the waypoint card of the training view are `route-training.ts`; when the map is requested is `core/routes/map-config`, the setting is `ui/settings/map-load.ts`);
   `ui/workouts/workout-ui.ts` (about 310 lines) the library and the editor. The week plan, the step row, the elevation
   profile, the import, the library upkeep, the route details and the route editor are their own modules. What is left in
   both files is mostly the list and its state, which is what they are for.

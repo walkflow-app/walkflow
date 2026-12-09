@@ -2,6 +2,7 @@
 // that is lost, the header status, and which buttons need a connection. It owns the two adapters. The treadmill itself
 // (connecting, asking for control, forgetting the belt) is the ftms-treadmill library; what it reports is shown by live-data.ts.
 
+import { revealAlarm } from './messages';
 import type { BleAdapter, ConnectResult, Treadmill } from 'ftms-treadmill';
 import { SimulatorAdapter } from 'ftms-treadmill/sim';
 import { WebBluetoothAdapter } from 'ftms-treadmill/web-bluetooth';
@@ -20,6 +21,7 @@ import { countError } from '../usage';
 import { stopPlacement, type View } from '../views';
 import type { BeltBanner } from './belt-banner';
 import { connectErrorKind, createLossTracker } from './error-kinds';
+import { nextConnState, type ConnEvent, type ConnState } from './conn-state';
 import { errorText } from './treadmill-text';
 
 export interface ConnectionHost {
@@ -44,6 +46,8 @@ export interface ConnectionHost {
   renderControls(): void;
   /** The settings are locked while the belt runs */
   renderSettingsLock(): void;
+  /** The demo treadmill is connected (true) or not any more (false): the log and the console show with it */
+  demo(on: boolean): void;
 }
 
 export function setupConnection(host: ConnectionHost) {
@@ -56,6 +60,10 @@ export function setupConnection(host: ConnectionHost) {
   const connected = () => tm.state.connected;
   const maybeRunning = () => tm.state.maybeRunning;
   let connecting = false;
+  // What the stage shows around the connection (conn-state.ts): fresh, connected or lost
+  let connState: ConnState = 'fresh';
+  const conn = (event: ConnEvent) => { connState = nextConnState(connState, event); document.documentElement.dataset.conn = connState; };
+  document.documentElement.dataset.conn = connState;
   // Counts a lost connection (docs/USAGE.md) but not the person's own Disconnect
   const loss = createLossTracker();
 
@@ -64,6 +72,7 @@ export function setupConnection(host: ConnectionHost) {
   async function connect(kind: 'ble' | 'demo') {
     if (connected() || connecting || !(await ensureDisclaimer())) return;
     connecting = true;
+    host.demo(false);
     $button('connect').disabled = true;
     $button('demo').disabled = true;
     try {
@@ -90,6 +99,7 @@ export function setupConnection(host: ConnectionHost) {
       $('alarm').hidden = true;
       $('stopAlarm').hidden = true;
       $('demoBanner').hidden = kind !== 'demo';
+      host.demo(kind === 'demo');
       const name = info.deviceName;
       bindText($('deviceName'), () => name ?? t.connection.defaultDeviceName);
       setStatus(() => {
@@ -107,6 +117,7 @@ export function setupConnection(host: ConnectionHost) {
         // Connected, but drawing something failed on the way (#49 C): the Stop buttons must not stay disabled, and the
         // desktop app must know (global stop shortcut, display sleep)
         desktop?.connectionChanged(true);
+        loss.connected();
         setUi(true);
       }
     } finally {
@@ -124,12 +135,16 @@ export function setupConnection(host: ConnectionHost) {
     setStatus(() => t.connection.notConnected);
     host.renderStats();
     $('demoBanner').hidden = true;
+    host.demo(false);
     // Without a connection there is nothing left to stop from here: the connection alarm below takes over
     $('stopAlarm').hidden = true;
     setUi(false);
+    // A break that may leave the belt running is a loss, even when the person had pressed "Disconnect anyway": the stage must not claim
+    // that there is nothing left (the module with its notice stays, nothing is hidden)
+    conn(lost || wasRunning ? 'lost' : 'ended');
     if (wasRunning) {
       $('alarm').hidden = false;
-      $('alarm').scrollIntoView({ block: 'start' });
+      revealAlarm($('alarm'));
       log(t.disconnect.lostWhileRunning);
     }
     host.recorder.finish();
@@ -178,6 +193,7 @@ export function setupConnection(host: ConnectionHost) {
   function setUi(isConnected: boolean) {
     // Layout switch (style.css): connection menu content, fixed control dock on narrow screens, stop bar
     uiConnected = isConnected;
+    if (isConnected) conn('connect');
     banner.setConnected(isConnected);
     host.renderBanner();
     document.documentElement.classList.toggle('connected', isConnected);
@@ -185,6 +201,9 @@ export function setupConnection(host: ConnectionHost) {
     host.renderSettingsLock();
     $button('connect').disabled = isConnected || !$('unsupported').hidden;
     $button('demo').disabled = isConnected;
+    // The same two actions in the middle of the stage (large layout)
+    $button('bbConnect').disabled = $button('connect').disabled;
+    $button('bbDemo').disabled = $button('demo').disabled;
     $button('disconnect').disabled = !isConnected;
     document.querySelectorAll<HTMLButtonElement | HTMLInputElement>('.needs-conn').forEach(el => { el.disabled = !isConnected; });
     host.renderControls();
@@ -207,6 +226,8 @@ export function setupConnection(host: ConnectionHost) {
     setView(v: View) { view = v; applyStopPlacement(); },
     /** The connection menu and the layout follow the connection (as last set by setUi) */
     uiConnected: () => uiConnected,
+    /** The person acknowledged the connection alarm: the stage goes back to the plain connect panel */
+    alarmAcknowledged: () => conn('acknowledged'),
     /** Whether the browser can do Bluetooth at all and an adapter is there (not asked in the desktop app: the macOS prompt) */
     availability: () => webAdapter.availability(),
     /** The demo treadmill, once it was used: lets the demo buttons simulate a lost connection or a pulled key */

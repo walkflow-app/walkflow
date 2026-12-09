@@ -16,11 +16,12 @@ import { editedRoute } from '../../core/routes/route-edit';
 import { safeFileName } from '../../core/routes/route-files';
 import { createProfile, svgEl } from './route-profile';
 import { backfillCountries } from './library-upkeep';
-import { nextWaypoint, placeWaypoints, waypointText, type PlacedWaypoint } from '../../core/routes/route-waypoints';
 import { buildDetail, describe, fillDetail, type Detail } from './route-detail';
 import { buildEditor, type Editor, type EditorHost } from './route-editor';
 import { setupRouteImport } from './route-import';
-import { createMapSlot, mapStyles, pickStyle, type MapSlot } from './route-map';
+import { mapStyles } from './route-map';
+import { setupTrainingStage } from './route-training';
+import { setupMapLoad } from '../settings/map-load';
 import { onThemeChange } from '../theme';
 import { fmtDistance, type ProgramStep } from '../../core/training/program';
 import { getRouteStore, type RouteStore } from '../../data/route-store';
@@ -39,7 +40,6 @@ import { getWorkoutStore } from '../../data/workout-store';
 import { todayGoal, type DayGoal } from '../../core/training/workouts';
 
 const SELECTED_STORAGE_KEY = 'walkflow.route';
-const MAP_STORAGE_KEY = 'walkflow.map';
 /** How often the standing against today's goal is read again while data keeps coming in */
 const GOAL_REFRESH_MS = 60_000;
 
@@ -52,6 +52,10 @@ export interface RoutesHost {
   chosen(): void;
   /** True while the training view is about a route (and not about a workout or free training) */
   wanted(): boolean;
+  /** "Train freely instead" was pressed on the chosen route: the training view is about nothing chosen again */
+  released(): void;
+  /** A program runs: the chosen route cannot be released now */
+  busy(): boolean;
 }
 
 export function setupRoutes(host: RoutesHost) {
@@ -71,34 +75,9 @@ export function setupRoutes(host: RoutesHost) {
   /** The chosen route, but only while the training view is about a route */
   const trainingRoute = () => (host.wanted() ? analysed : null);
 
-  // ---------- Map ----------
-  // The map belongs to the route. In the training view it is the main element once it is switched on (the choice is
-  // kept); in the routes view a route in the library can be opened to show it. Nothing is loaded before one of the two.
-  let mapOn = mapStyles !== null && store.get(MAP_STORAGE_KEY) === '1';
-  const training = { slot: null as MapSlot | null, toggle: $button('routeMapToggle'), note: $('routeMapNote'), problem: null as string | null };
-  if (mapStyles) {
-    training.slot = createMapSlot($('routeMap'), pickStyle, message => { training.problem = message; renderMaps(); });
-    training.slot.setEnabled(mapOn);
-    training.toggle.onclick = () => setMapOn(!mapOn);
-  }
-
-  function renderMaps() {
-    training.toggle.hidden = !trainingRoute() || !mapStyles;
-    training.toggle.textContent = mapOn ? t.routes.mapHide : t.routes.mapShow;
-    training.toggle.setAttribute('aria-pressed', String(mapOn));
-    const problem = mapOn ? training.problem : null;
-    training.note.hidden = !problem;
-    training.note.textContent = problem ?? '';
-  }
-
-  function setMapOn(on: boolean) {
-    mapOn = on;
-    store.set(MAP_STORAGE_KEY, on ? '1' : '0');
-    if (on) count(featureName('route.map-on'));
-    training.slot?.setEnabled(on);
-    renderMaps();
-    host.changed();
-  }
+  // ---------- Training view: the map, the route's shape and the card (route-training.ts) ----------
+  const mapLoad = setupMapLoad(mapStyles !== null, () => { stageView.renderMaps(); host.changed(); });
+  const stageView = setupTrainingStage({ shown: () => trainingRoute(), loadMode: () => mapLoad.get(), redraw: () => renderProgress() });
 
   function select(id: string) {
     selectedId = id;
@@ -107,6 +86,7 @@ export function setupRoutes(host: RoutesHost) {
     analysed = route ? { route, stats: analyzeRoute(route) } : null;
     // A new route starts at its beginning, wherever the counter is now
     tracker.reset();
+    stageView.reset();
     renderAll();
   }
 
@@ -120,9 +100,11 @@ export function setupRoutes(host: RoutesHost) {
   /** What the route means for today's goal, and a note when the limit caps the speed */
   function renderEstimate() {
     const shown = trainingRoute();
-    if (!shown) { $('routeEstimate').textContent = ''; return; }
+    if (!shown) { $('routeEstimate').textContent = ''; $('routeCapNote').textContent = ''; return; }
     const { route, stats } = shown;
     const max = host.maxSpeed();
+    // The info bar of the large layout says only that the limit caps the speed; the goal is for the routes view and the old layout
+    $('routeCapNote').textContent = routeSpeed(route) > max ? t.program.capped(max) : '';
     const sec = walkSeconds(stats.total, Math.min(routeSpeed(route), max));
     const left = goal?.leftMin ?? 0;
     $('routeEstimate').textContent = [
@@ -141,35 +123,21 @@ export function setupRoutes(host: RoutesHost) {
     renderEstimate();
   }
 
-  /** The waypoints of the route in the training view, placed along it once (not at every update from the treadmill) */
-  let placedFor: { route: Route; placed: PlacedWaypoint[] } | null = null;
-  /** Within this distance the text of the next waypoint is shown as well as its name */
-  const WAYPOINT_TEXT_AHEAD = 150;
-
-  /** The next waypoint and how far it is, from the route and the metres walked; display only */
-  function renderNextWaypoint(route: Route, stats: RouteStats, covered: number, done: boolean) {
-    const box = $('routeWaypoint');
-    if (placedFor?.route !== route) placedFor = { route, placed: placeWaypoints(route, stats) };
-    const next = done ? null : nextWaypoint(placedFor.placed, covered);
-    box.hidden = !next;
-    if (!next) return;
-    const text = next.ahead <= WAYPOINT_TEXT_AHEAD ? waypointText(next.waypoint.text, lang) : undefined;
-    box.replaceChildren(
-      el('div', { className: 'rw-next', textContent: t.routes.waypointNext(waypointText(next.waypoint.name, lang) ?? '', fmtDistance(next.ahead)) }),
-      ...(text ? [el('div', { className: 'hint', textContent: text })] : []),
-    );
-  }
-
   function renderProgress() {
     const live = $('routeLive');
     const shown = trainingRoute();
     live.hidden = $('routeProgress').hidden = !shown;
-    if (!shown) { training.slot?.mark(null); return; }
+    // With an elevation profile that is the progress line in the large layout (training-layout.css); without it the bar stays
+    // The large layout's one line: what is left of the walk, at the right of the title (the old layout has routeText)
+    live.dataset.elev = $('routeProgress').dataset.elev = shown?.stats.hasElevation ? '1' : '0';
+    if (!shown) { stageView.mark(null); stageView.hideCard(); return; }
     const { route, stats } = shown;
     const pos = pointAt(route, stats, tracker.covered);
     const bar = $<HTMLProgressElement>('routeBar');
     bar.value = Math.round(pos.fraction * 1000);
     bar.setAttribute('aria-label', t.routes.progressLabel);
+    $('shLeftMain').textContent = pos.done ? t.routes.finished : t.routes.remaining(fmtDistance(stats.total - pos.meters));
+    $('shLeftSub').textContent = pos.done ? '' : t.routes.timeLeft(minutesLeft(stats.total - pos.meters, Math.min(routeSpeed(route), host.maxSpeed())));
     $('routeText').textContent = pos.done
       ? t.routes.finished
       : [t.routes.progress(pos.meters, stats.total), t.routes.remaining(fmtDistance(stats.total - pos.meters)), t.routes.timeLeft(minutesLeft(stats.total - pos.meters, Math.min(routeSpeed(route), host.maxSpeed())))].join(' · ');
@@ -177,9 +145,9 @@ export function setupRoutes(host: RoutesHost) {
     $('routeDetail').textContent = pos.ele === undefined
       ? t.routes.noElevation
       : [t.routes.elevation(pos.ele), ...(grade === undefined ? [] : [t.routes.grade(grade)])].join(' · ');
-    renderNextWaypoint(route, stats, pos.meters, pos.done);
+    stageView.renderCard(route, stats, pos.meters, pos.done);
     trainingProfile.mark(stats.hasElevation ? pos.fraction : null);
-    training.slot?.mark({ lat: pos.lat, lon: pos.lon });
+    stageView.mark({ lat: pos.lat, lon: pos.lon });
   }
 
   /** From the live data of the treadmill (distance in metres) */
@@ -250,14 +218,18 @@ export function setupRoutes(host: RoutesHost) {
       const flag = r.country ? flagUrl(r.country) : null;
       const kmh = routeSpeed(r);
       const minutes = Math.max(1, Math.round(walkSeconds(stats.total, kmh) / 60));
-      const use = iconButton('walkflow', t.routes.use, () => { select(r.id); host.chosen(); location.hash = ''; });
-      use.classList.add('primary');
+      // The route that the training view is about has "Train freely instead" in place of "Use" (the stage has no such link)
+      const inTraining = r.id === selectedId && host.wanted();
+      const use = inTraining
+        ? iconButton('close', t.stage.clear, () => host.released())
+        : iconButton('walkflow', t.routes.use, () => { select(r.id); host.chosen(); location.hash = ''; });
+      if (inTraining) use.disabled = host.busy(); else use.classList.add('primary');
       const item = el('li', { className: 'wk-item rt-item' },
         outlineEl(r),
         el('div', { className: 'wk-info' },
           el('div', { className: 'wk-name' },
             ...(flag ? [el('img', { className: 'flag', src: flag, alt: countryName(r.country!, lang), title: countryName(r.country!, lang) })] : []), routeName(r, lang),
-            ...(r.id === selectedId && host.wanted() ? [' ', el('span', { className: 'badge rec', textContent: t.routes.useHint })] : []),
+            ...(inTraining ? [' ', el('span', { className: 'badge rec', textContent: t.routes.useHint })] : []),
             ...(COMMUNITY_ENABLED && r.shared ? [' ', el('span', { className: 'badge', textContent: t.community.sharedBadge })] : [])),
           el('div', { className: 'rt-meta' },
             el('span', { className: 'rt-length', textContent: fmtDistance(stats.total) }),
@@ -333,13 +305,12 @@ export function setupRoutes(host: RoutesHost) {
     if (statusText) $('rtStatus').textContent = statusText();
     trainingProfile.draw(analysed);
     renderProgress();
-    training.slot?.setRoute(trainingRoute()?.route ?? null);
-    renderMaps();
+    stageView.setRoute(trainingRoute()?.route ?? null);
+    stageView.renderMaps();
     host.changed();
   }
 
   // ---------- Events ----------
-  $button('routeRestart').onclick = () => { tracker.reset(); renderProgress(); };
   const fileInput = $<HTMLInputElement>('rtFile');
   $button('rtImport').onclick = () => fileInput.click();
   fileInput.onchange = () => {
@@ -348,7 +319,7 @@ export function setupRoutes(host: RoutesHost) {
     if (file) void importFile(file);
   };
   onLanguageChange(renderAll);
-  const rebuildMaps = () => { training.slot?.rebuild(); detail?.slot?.rebuild(); };
+  const rebuildMaps = () => { stageView.rebuild(); detail?.slot?.rebuild(); };
   onLanguageChange(rebuildMaps);
   onThemeChange(rebuildMaps);
 
@@ -376,12 +347,16 @@ export function setupRoutes(host: RoutesHost) {
     },
     /** The training view's choice changed (workout, route or none): show or hide what belongs to the route */
     refresh: renderAll,
-    /** The training view is about a route and the map is on: the map is its main element */
-    mapActive: () => mapOn && trainingRoute() !== null,
+    /** The training view is about a route: the map (or, before it is there, the route's shape) is its main element */
+    mapActive: () => trainingRoute() !== null,
+    /** Start was pressed for the route: with "Load the map: when walking starts" the map is asked for now */
+    walkStarted: () => stageView.walkStarted(),
     /** Choose a route from outside (the plan's suggestion); the one that is already selected keeps its progress */
     use(id: string) { if (id !== selectedId) select(id); },
     /** A walk starts: the route begins at its start, wherever the counter is now */
     restart() { tracker.reset(); renderProgress(); },
+    /** How far along the route the walk is, in m; a walk that is continued does not reset it */
+    covered: () => tracker.covered,
     /** A run was saved: today's goal may have moved */
     refreshGoal,
     setVisible(on: boolean) {

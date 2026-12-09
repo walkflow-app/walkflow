@@ -5,7 +5,6 @@ import { Map as MapLibreMap, Marker, NavigationControl, setWorkerUrl } from 'map
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { isLoop, routeBounds, routeLine } from '../../core/routes/map-geo';
-import { applyTint, mapTint } from '../../core/routes/map-tint';
 import { placeWaypoints, waypointText } from '../../core/routes/route-waypoints';
 import { analyzeRoute, type Route } from '../../core/routes/routes';
 import { lang } from '../../i18n/i18n';
@@ -23,12 +22,14 @@ export interface RouteMapOptions {
   style: string;
   /** The style is a dark one: the route is drawn in a light colour then */
   dark: boolean;
-  /** Give the style's main layers more colour (only for the built-in styles, see src/core/routes/map-tint.ts) */
-  tint: boolean;
   /** Texts of the map's own controls and gesture hints */
   locale: Record<string, string>;
   /** Name of the marker where a loop starts and finishes */
   startFinish: string;
+  /** The training view's map follows the position: no keyboard (the arrows change the speed) and no panning */
+  follow: boolean;
+  /** A waypoint marker was clicked: its index among the waypoints that lie on the route (placeWaypoints) */
+  onWaypoint?(index: number): void;
   /** The style, a tile or the WebGL context failed to load */
   onError(): void;
 }
@@ -37,6 +38,8 @@ const SOURCE = 'route';
 /** Route line and the edge around it, for a light and for a dark map */
 const COLORS = { light: { line: '#15803d', casing: '#ffffff' }, dark: { line: '#4ade80', casing: '#0b1f12' } } as const;
 const FIT_PADDING = 28;
+/** The zoom the following map starts at (street level) */
+const FOLLOW_ZOOM = 15.5;
 
 export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMap {
   // The worker is a file of its own next to the app (the policy allows workers from the app's origin only)
@@ -47,6 +50,8 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
     style: opts.style,
     locale: opts.locale,
     cooperativeGestures: true,
+    keyboard: !opts.follow,
+    dragPan: !opts.follow,
     dragRotate: false,
     touchPitch: false,
     pitchWithRotate: false,
@@ -62,6 +67,8 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
   /** The route on show, and whether the person has moved or zoomed the map since it was fitted */
   let shown: Route | null = null;
   let touched = false;
+  /** The following map has been centred on the position once */
+  let followed = false;
   let marker: Marker | null = null;
   /** The waypoints of the route on show, a small marker each with its name as the tooltip */
   let waypointMarkers: Marker[] = [];
@@ -89,10 +96,11 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
   function drawWaypoints(route: Route) {
     for (const m of waypointMarkers) m.remove();
     // Only those that are on the route (placeWaypoints), as everywhere else
-    waypointMarkers = placeWaypoints(route, analyzeRoute(route)).map(({ waypoint: w }) => {
+    waypointMarkers = placeWaypoints(route, analyzeRoute(route)).map(({ waypoint: w }, i) => {
       const el = document.createElement('div');
       el.className = 'map-wp';
       el.title = waypointText(w.name, lang) ?? '';
+      if (opts.onWaypoint) { el.addEventListener('click', () => opts.onWaypoint?.(i)); el.style.cursor = 'pointer'; }
       return new Marker({ element: el }).setLngLat([w.lon, w.lat]).addTo(map);
     });
   }
@@ -117,11 +125,10 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
   // The map's size changes (window, phone turned): fit the route again, unless the person has set the view themselves
   map.on('dragstart', () => { touched = true; });
   map.on('zoomstart', e => { if ((e as { originalEvent?: unknown }).originalEvent) touched = true; });
-  map.on('resize', () => { if (loaded && shown && !touched) fit(shown); });
+  map.on('resize', () => { if (loaded && shown && !touched && !(opts.follow && followed)) fit(shown); });
 
   map.on('load', () => {
     loaded = true;
-    if (opts.tint) applyTint({ getLayer: id => map.getLayer(id), setPaintProperty: (id, p, v) => map.setPaintProperty(id, p as never, v as never), addLayer: (l, before) => map.addLayer(l as never, before) }, mapTint(opts.dark));
     if (pending) { draw(pending); pending = null; }
   });
 
@@ -137,6 +144,11 @@ export function createRouteMap(box: HTMLElement, opts: RouteMapOptions): RouteMa
         marker = new Marker({ element: dot }).setLngLat([pos.lon, pos.lat]).addTo(map);
       } else {
         marker.setLngLat([pos.lon, pos.lat]);
+      }
+      if (opts.follow && loaded) {
+        // The map follows the position; the first time it also comes close enough to see the street, then the person's zoom stays
+        if (!followed) { map.jumpTo({ center: [pos.lon, pos.lat], zoom: Math.max(map.getZoom(), FOLLOW_ZOOM) }); followed = true; }
+        else map.easeTo({ center: [pos.lon, pos.lat], duration: 800 });
       }
     },
     destroy() {

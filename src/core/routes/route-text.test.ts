@@ -1,10 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { descriptionAfterEdit, routeDescription, routeName } from './route-text';
+import { descriptionAfterEdit, routeDescription, routeName, routePlace } from './route-text';
 import { SAMPLE_NAMES, SAMPLE_TEXTS, sampleRoute } from './sample-route';
 import type { Route } from './routes';
 
 const base = sampleRoute('x', 0);
 const plain: Route = { ...base, names: undefined, texts: undefined };
+
+describe('routePlace', () => {
+  it('is where the route is, in the language of the app, else English, else any', () => {
+    expect(routePlace(base, 'de')).toBe('Berlin, Deutschland');
+    expect(routePlace(base, 'fr')).toBe('Berlin, Allemagne');
+    expect(routePlace({ ...plain, meta: { place: { en: 'Berlin' } } }, 'uk')).toBe('Berlin');
+    expect(routePlace({ ...plain, meta: { place: { fr: 'Lyon' } } }, 'de')).toBe('Lyon');
+  });
+  it('is nothing for a route without a place', () => {
+    expect(routePlace({ ...plain, meta: undefined }, 'en')).toBeNull();
+    expect(routePlace({ ...plain, meta: { place: {} } }, 'en')).toBeNull();
+  });
+});
 
 describe('routeName', () => {
   it('shows the name of a package in the language of the app, then English, then its plain name', () => {

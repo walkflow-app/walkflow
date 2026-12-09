@@ -27,6 +27,17 @@ export interface WeekPlanHost {
   savePlan(plan: WeekPlan): Promise<void>;
   useRoute(id: string): void;
   useWorkout(id: string): void;
+  /** What the training view is doing now: free training, and whether the belt may run or a program runs */
+  training(): { freeTraining: boolean; beltMayRun: boolean; programRunning: boolean };
+}
+
+/**
+ * Today's suggestion in the training view: shown only in free training (with a workout or a route chosen it would offer another
+ * walk next to the one that is chosen), and its button waits while the belt may run or a program runs (pressing it during a walk
+ * chose another one and restarted the route's progress). Display only; the choice itself is made by the person.
+ */
+export function todayPlanState(o: { suggested: boolean; freeTraining: boolean; beltMayRun: boolean; programRunning: boolean }): { shown: boolean; enabled: boolean } {
+  return { shown: o.suggested && o.freeTraining, enabled: !o.beltMayRun && !o.programRunning };
 }
 
 export function setupWeekPlan(host: WeekPlanHost) {
@@ -66,10 +77,12 @@ export function setupWeekPlan(host: WeekPlanHost) {
   function renderToday() {
     const sug = todaySuggestion(host.plan(), Date.now());
     const name = sug && suggestionName(sug);
-    $('todayPlan').hidden = !sug || !name;
+    const state = todayPlanState({ suggested: !!sug && !!name, ...host.training() });
+    $('todayPlan').hidden = !state.shown;
     if (!sug || !name) return;
     $('todayPlanText').textContent = t.workouts.todaySuggest(sug.kind === 'route' ? t.history.tagRoute : t.history.tagWorkout, name);
     const use = $button('todayPlanUse');
+    use.disabled = !state.enabled;
     use.title = t.workouts.use;
     use.setAttribute('aria-label', t.workouts.use);
     use.onclick = () => { if (sug.kind === 'route') host.useRoute(sug.id); else host.useWorkout(sug.id); };

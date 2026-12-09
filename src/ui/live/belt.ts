@@ -3,6 +3,7 @@
 // Moved out of main.ts unchanged so that ui/live/belt.test.ts can call it (#49).
 
 import type { Text } from '../../i18n/i18n';
+import type { PressKind } from '../../core/training/resume';
 import type { Treadmill } from 'ftms-treadmill';
 
 export type TreadmillCommands = Pick<Treadmill, 'start' | 'stop' | 'pause'>;
@@ -13,12 +14,23 @@ export interface Belt {
   pause: (reason?: Text) => Promise<boolean>;
 }
 
-/** `abort` ends the running program with the reason; it runs before the command, so the program cannot start the belt again */
-export function createBelt(tm: TreadmillCommands, abort: (reason: Text) => void): Belt {
+/**
+ * `abort` ends the running program with the reason; it runs before the command, so the program cannot start the belt again.
+ * `press` tells the resume memory how the app ends the run (Pause continues, Stop asks); it runs first of all, so whoever
+ * reads it when the run has ended finds it. It only records; it never changes what is sent to the belt.
+ */
+export function createBelt(tm: TreadmillCommands, abort: (reason: Text) => void, press?: (kind: PressKind) => void): Belt {
+  // Nothing may keep a Stop or Pause from going out: a failing record is dropped
+  const note = (kind: PressKind) => { try { press?.(kind); } catch { /* the memory is not worth a stop that does not go */ } };
   return {
     start: () => tm.start(),
-    stop: (reason?: Text) => { if (reason) abort(reason); return tm.stop(); },
-    pause: (reason?: Text) => { if (reason) abort(reason); return tm.pause(); },
+    stop: (reason?: Text) => { note('ask'); if (reason) abort(reason); return tm.stop(); },
+    // A Pause the treadmill did not take leaves the run going: it ends some other way later, and then Start asks
+    pause: (reason?: Text) => {
+      note('continue');
+      if (reason) abort(reason);
+      return tm.pause().then(ok => { if (!ok) note('ask'); return ok; }, (e: unknown) => { note('ask'); throw e; });
+    },
   };
 }
 

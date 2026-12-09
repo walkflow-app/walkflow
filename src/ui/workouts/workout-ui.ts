@@ -40,8 +40,14 @@ export interface WorkoutsHost {
   useWorkout(): void;
   /** True while the training view is about a workout (and not about a route or free training) */
   wanted(): boolean;
+  /** "Train freely instead" was pressed on the chosen workout: the training view is about nothing chosen again */
+  released(): void;
+  /** A program runs: the chosen workout cannot be released now */
+  busy(): boolean;
   /** What is shown for the chosen workout may have changed (library loaded, workout edited) */
   changed(): void;
+  /** What the training view is doing now: free training, and whether the belt may run or a program runs */
+  training(): { freeTraining: boolean; beltMayRun: boolean; programRunning: boolean };
 }
 
 interface Draft {
@@ -109,6 +115,12 @@ export function setupWorkouts(host: WorkoutsHost) {
   }
 
   function useButton(id: string) {
+    // The workout that the training view is about has "Train freely instead" in place of "Use" (the stage has no such link)
+    if (id === selected && host.wanted()) {
+      const free = iconButton('close', t.stage.clear, () => host.released());
+      free.disabled = host.busy();
+      return free;
+    }
     const b = iconButton('walkflow', t.workouts.use, () => { select(id); host.useWorkout(); location.hash = ''; });
     b.classList.add('primary');
     return b;
@@ -232,6 +244,7 @@ export function setupWorkouts(host: WorkoutsHost) {
     savePlan: async next => { plan = next; await (await ready).setPlan(next); },
     useRoute: id => host.useRoute(id),
     useWorkout: id => { select(id); host.useWorkout(); },
+    training: () => host.training(),
   });
 
   const importer = setupWorkoutImport({
@@ -294,6 +307,8 @@ export function setupWorkouts(host: WorkoutsHost) {
     selectedInfo,
     /** The training view's choice changed: the "selected" marks in the library follow */
     refresh: renderLists,
+    /** The training view changed what it is doing: today's suggestion shows or waits */
+    refreshToday: () => weekPlan.renderToday(),
     /** The limit changed: the note in the editor depends on it */
     refreshLimit: renderTotals,
     setVisible(on: boolean) {

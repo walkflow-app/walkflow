@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { devToolsAllowed, readDevMode } from './dev-mode';
+import { devToolsAllowed, devToolsShown, readDevMode } from './dev-mode';
 
 describe('readDevMode', () => {
   it('is on only for the exact stored value "1"', () => {
@@ -20,5 +20,16 @@ describe('devToolsAllowed', () => {
 
   it('keeps them closed otherwise', () => {
     expect(devToolsAllowed(false, false)).toBe(false);
+  });
+});
+
+describe('devToolsShown', () => {
+  it('shows the log and the experiment console in developer mode, and always with the demo treadmill (nothing real to harm)', () => {
+    expect(devToolsShown(true, false)).toBe(true);
+    expect(devToolsShown(false, true)).toBe(true);
+    expect(devToolsShown(true, true)).toBe(true);
+  });
+  it('hides them otherwise', () => {
+    expect(devToolsShown(false, false)).toBe(false);
   });
 });

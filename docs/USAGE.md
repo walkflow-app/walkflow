@@ -61,7 +61,6 @@ Level 2:
 - `workout.import`
 - `route.own`
 - `route.gpx`
-- `route.map-on`
 - `history.csv`
 - `history.tcx`
 - `store.open`
@@ -77,7 +76,7 @@ When they are sent: a view name when the view is opened (the Community view coun
 start, because Training is the view the app opens on). `workout.interval` when a new
 workout is saved in the editor, `workout.weekplan` when the week plan is saved, `workout.import` when a workout package is
 imported. `route.own` when the walking speed or description of a route is saved, `route.gpx` when a GPX file is imported,
-`route.map-on` when the map is switched on. `history.csv` and `history.tcx` when the recording is exported. `store.open` when
+`history.csv` and `history.tcx` when the recording is exported. `store.open` when
 the route store is opened. `store.add` when a route of the store is added (updating one you have is not counted), and with it
 `store.route.<name>`: `<name>` is the route's file name in the store's list without `.walkflow` (`lake-x.walkflow` →
 `store.route.lake-x`). It is built only from that list, never from a route you made or imported.

@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { buildCsp } from '../../platform/csp';
-import { DEFAULT_MAP_STYLE_DARK, DEFAULT_MAP_STYLE_LIGHT, isDefaultMapStyle, mapOrigin, mapOrigins, resolveMapStyles } from './map-config';
+import {
+  brightnessFilter, DEFAULT_MAP_STYLE_LIGHT, MAP_BRIGHTNESS_DEFAULT, mapDimmed, mapOrigin, mapOrigins, mapWanted,
+  readMapBrightness, readMapLoad, resolveMapStyles,
+} from './map-config';
 
 describe('resolveMapStyles', () => {
-  it('uses OpenFreeMap, a light and a dark style, when nothing is set', () => {
-    const both = { light: DEFAULT_MAP_STYLE_LIGHT, dark: DEFAULT_MAP_STYLE_DARK };
+  it('uses OpenFreeMap\'s colourful style "liberty" for both themes when nothing is set (the dark theme dims it, see mapDimmed)', () => {
+    const both = { light: DEFAULT_MAP_STYLE_LIGHT, dark: DEFAULT_MAP_STYLE_LIGHT };
     expect(resolveMapStyles(undefined, undefined)).toEqual(both);
     expect(resolveMapStyles('', '  ')).toEqual(both);
     for (const url of Object.values(both)) expect(new URL(url).protocol).toBe('https:');
-    expect(DEFAULT_MAP_STYLE_LIGHT).not.toBe(DEFAULT_MAP_STYLE_DARK);
+    expect(DEFAULT_MAP_STYLE_LIGHT).toBe('https://tiles.openfreemap.org/styles/liberty');
   });
 
   it('takes another https style for both themes when only one is given', () => {
@@ -43,7 +46,7 @@ describe('mapOrigin and mapOrigins', () => {
   });
 
   it('lists each server once', () => {
-    expect(mapOrigins({ light: DEFAULT_MAP_STYLE_LIGHT, dark: DEFAULT_MAP_STYLE_DARK })).toEqual(['https://tiles.openfreemap.org']);
+    expect(mapOrigins({ light: DEFAULT_MAP_STYLE_LIGHT, dark: DEFAULT_MAP_STYLE_LIGHT })).toEqual(['https://tiles.openfreemap.org']);
     expect(mapOrigins({ light: 'https://a.example/x', dark: 'https://b.example/y' })).toEqual(['https://a.example', 'https://b.example']);
   });
 });
@@ -80,11 +83,54 @@ describe('buildCsp', () => {
   });
 });
 
-describe('isDefaultMapStyle', () => {
-  it('is true only for the built-in style of that theme', () => {
-    expect(isDefaultMapStyle(DEFAULT_MAP_STYLE_LIGHT, false)).toBe(true);
-    expect(isDefaultMapStyle(DEFAULT_MAP_STYLE_DARK, true)).toBe(true);
-    expect(isDefaultMapStyle(DEFAULT_MAP_STYLE_DARK, false)).toBe(false);
-    expect(isDefaultMapStyle('https://tiles.example.org/styles/positron', false)).toBe(false);
+describe('mapDimmed', () => {
+  it('only the dark theme on a style that is the same as the light one is dimmed; a style of its own for the dark theme is shown as it is', () => {
+    const same = { light: 'https://a.example/s', dark: 'https://a.example/s' };
+    const own = { light: 'https://a.example/s', dark: 'https://a.example/night' };
+    expect(mapDimmed(same, true)).toBe(true);
+    expect(mapDimmed(same, false)).toBe(false);
+    expect(mapDimmed(own, true)).toBe(false);
+    expect(mapDimmed(own, false)).toBe(false);
+  });
+});
+
+describe('the brightness of the dimmed map', () => {
+  it('reads a whole percent between 45 and 90, and clamps what is outside', () => {
+    expect(readMapBrightness('60')).toBe(60);
+    expect(readMapBrightness('45')).toBe(45);
+    expect(readMapBrightness('90')).toBe(90);
+    expect(readMapBrightness('10')).toBe(45);
+    expect(readMapBrightness('150')).toBe(90);
+    expect(readMapBrightness('62.4')).toBe(62);
+  });
+  it('a missing or damaged value gives 68 %', () => {
+    expect(MAP_BRIGHTNESS_DEFAULT).toBe(68);
+    for (const raw of [null, '', 'abc', 'NaN', 'Infinity', '60%', '{}']) expect(readMapBrightness(raw)).toBe(68);
+  });
+  it('turns into the filter of the map\'s canvas: brightness, more saturation, a little more contrast', () => {
+    expect(brightnessFilter(68)).toBe('brightness(0.68) saturate(1.5) contrast(1.08)');
+    expect(brightnessFilter(500)).toBe('brightness(0.9) saturate(1.5) contrast(1.08)');
+  });
+});
+
+describe('when the map is loaded', () => {
+  const base = { stylesInBuild: true, routeChosen: true, loadMode: 'start', walking: false } as const;
+  it('with a route chosen it is loaded at app start by default, also before Start', () => {
+    expect(readMapLoad(null)).toBe('start');
+    expect(mapWanted(base)).toBe(true);
+  });
+  it('"when walking starts" waits for Start', () => {
+    expect(readMapLoad('walk')).toBe('walk');
+    expect(mapWanted({ ...base, loadMode: 'walk' })).toBe(false);
+    expect(mapWanted({ ...base, loadMode: 'walk', walking: true })).toBe(true);
+  });
+  it('nothing is requested without a route, in either mode, and nothing in a build without a map', () => {
+    for (const loadMode of ['start', 'walk'] as const) for (const walking of [false, true]) {
+      expect(mapWanted({ ...base, routeChosen: false, loadMode, walking })).toBe(false);
+    }
+    expect(mapWanted({ ...base, stylesInBuild: false })).toBe(false);
+  });
+  it('a damaged stored mode gives the default', () => {
+    for (const raw of ['', 'always', '1', 'WALK', '{}']) expect(readMapLoad(raw)).toBe('start');
   });
 });

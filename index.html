@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-conn="fresh">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -84,6 +84,10 @@
     </span>
   </header>
 
+  <!-- The messages (alarms, warnings, update notice): in the training view of a large window one column at the top middle
+       (src/ui/live/training-layout.css); elsewhere it is a plain block above the page. The safety notice and the route and workout
+       cards exist twice (one in the page or stage, one in the module or here): each layout shows one of them. -->
+  <div id="messages" class="messages">
   <div id="updateBanner" class="banner info" hidden>
     <span id="updateText"></span>
     <button id="updateAction" type="button"></button>
@@ -111,13 +115,18 @@
     <span id="hiddenText"></span>
     <button id="hiddenAck" type="button" data-i18n="common.ok">OK</button>
   </div>
+  <!-- The route's card (the next waypoint, or the one the person is at) in the large layout; the old layout has it in the stage -->
+  <div id="routeCard" class="banner mode-card" role="status" hidden></div>
+  <!-- The workout's card (step i of n, what is left, the next step) in the large layout; the old layout has these in the stage -->
+  <div id="workoutCard" class="banner mode-card" role="status" hidden></div>
+  </div>
 
   <!-- Wide screens: main column + sticky controls on the right. Narrow screens: one column, and while connected
        the dock (start/pause/stop, ±) is fixed to the bottom edge so Stop never scrolls out of view.
        The controls only show in the training view; elsewhere the stop bar above takes over. -->
   <div class="layout">
     <div class="main-col">
-      <div class="notice" id="safetyNotice"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg><span data-i18n-rich="notice">If the connection drops, this app cannot stop the belt. Then you can only stop it on the treadmill: stop button or safety key. Keep both within reach.</span></div>
+      <div class="notice safety-notice" id="safetyNotice"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg><span data-i18n-rich="notice">If the connection drops, this app cannot stop the belt. Then you can only stop it on the treadmill: stop button or safety key. Keep both within reach.</span></div>
 
       <section class="card live">
         <!-- Over the figures: green while the belt gets ready to start (fading out), red while it stops (getting stronger),
@@ -125,6 +134,13 @@
         <div class="belt-banner bb-offline" id="beltBanner" role="status">
           <div class="bb-text" id="bbText"></div>
           <button type="button" class="linkish bb-connect" id="openConn" data-i18n="connection.connectNow">Connect now</button>
+          <!-- Large layout, in the middle of the stage: the connection menu's content instead of the line above (same texts, same actions) -->
+          <div class="bb-panel" id="bbPanel">
+            <strong class="menu-title" data-i18n="connection.title">Connect your treadmill</strong>
+            <button id="bbConnect" type="button" class="primary big"><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"/></svg><span data-i18n="connection.connect">Connect</span></button>
+            <button id="bbDemo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-demo"/></svg><span data-i18n="connection.demo">Demo (no treadmill)</span></button>
+            <p class="hint" data-i18n="connection.vendorAppHint">Close the manufacturer’s app first, the treadmill usually allows only one connection at a time.</p>
+          </div>
         </div>
         <div class="hero">
           <div class="hero-speed">
@@ -152,7 +168,9 @@
         </div>
         <!-- What the Start button starts: a workout or a route chosen in its own view, or nothing (free training) -->
         <div class="stage-head" id="stageHead" hidden>
-          <div class="sh-title"><span class="badge" id="shKind"></span><strong id="shName"></strong></div>
+          <div class="sh-title"><span class="badge" id="shKind"></span><strong id="shName"></strong><span class="hint" id="shPlace"></span></div>
+          <!-- Large layout: what is left of the route, at the right of the title -->
+          <div class="sh-left" id="shLeft"><strong id="shLeftMain"></strong><span class="hint" id="shLeftSub"></span></div>
           <button id="shClear" type="button" class="linkish"></button>
         </div>
         <!-- Route progress sits above the map; the description and the length below it (order in style.css) -->
@@ -165,15 +183,26 @@
           <div id="shInfo"></div>
           <div class="hint" id="shDesc"></div>
           <div class="hint" id="routeEstimate"></div>
+          <div class="hint cap-note" id="routeCapNote"></div>
         </div>
         <div id="routeMap" class="route-map stage-map" role="region" hidden></div>
+        <!-- Where the map is not (yet) there: the route's shape with the position, drawn from its points alone (no request) -->
+        <div id="routeShape" class="route-shape" role="img" hidden></div>
+        <label class="map-brightness" id="mapBrightnessBox" hidden>
+          <span data-i18n="routes.mapBrightness">Map brightness</span>
+          <input type="range" id="mapBrightness" min="45" max="90" step="1" value="68" data-i18n-aria="routes.mapBrightness" aria-label="Map brightness">
+        </label>
         <div id="stageInterval" class="interval" role="group" aria-label="Workout progress" data-i18n-aria="interval.label" hidden>
           <div class="iv-now">
             <div><div class="iv-v" id="ivSpeed">–</div><div class="l" data-i18n="interval.targetUnit">km/h target</div></div>
             <div class="iv-right"><div class="iv-v" id="ivLeft">–</div><div class="l" id="ivLeftLabel"></div></div>
           </div>
           <progress id="ivBar" max="1000" value="0"></progress>
-          <svg id="ivStrip" class="iv-strip" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="iv-blocks">
+            <svg id="ivStrip" class="iv-strip" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <!-- The speed that was walked, over the blocks (large layout) -->
+            <svg id="ivTrace" class="iv-trace" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          </div>
           <div class="iv-next"><span class="l" data-i18n="interval.next">Next</span><ol id="ivNext"></ol></div>
         </div>
         <div id="stageChart">
@@ -184,32 +213,41 @@
         <div class="grid" id="routeLive" hidden>
           <div class="hint" id="routeDetail"></div>
           <div id="routeProfile" class="profile"></div>
-          <div class="row">
-            <button id="routeRestart" type="button" data-i18n="routes.restart">Restart route</button>
-            <button id="routeMapToggle" type="button" class="map-toggle" aria-pressed="false" hidden></button>
-          </div>
           <div class="hint map-note" id="routeMapNote" role="status" hidden></div>
         </div>
       </section>
 
+      <!-- Log, experiment console and the demo's buttons: developer mode or the demo treadmill (src/ui/live/dev-drawer.ts). In a large
+           window one drawer at the bottom, log at the left, console and demo at the right, folded down by its title. -->
       <div class="more">
-        <!-- Developer mode only (Settings → General): raw commands to the treadmill -->
-        <details class="card wide" id="consoleCard">
-          <summary data-i18n="console.title">Experiment console (Control Point 0x2AD9)</summary>
-          <div class="grid">
-            <div class="row">
-              <input type="text" id="raw" class="needs-conn grow2" placeholder="Hex bytes, e.g. 02 2C 01" disabled aria-label="Hex bytes" data-i18n-placeholder="console.placeholder" data-i18n-aria="console.inputLabel">
-              <button id="rawSend" class="needs-conn" disabled data-i18n="console.send">Send</button>
-            </div>
-            <div class="hint" data-i18n-rich="console.hint">Set Speed (02 …) is blocked if it is above the limit, larger than the maximum change, or comes too soon after the last speed command. Start (07) only after confirmation, Set Target Heart Rate (06) not at all. Everything else is sent raw.</div>
-          </div>
-        </details>
+        <button type="button" class="dev-toggle" id="devToggle" aria-expanded="true" aria-controls="devBody"><svg class="icon chevron" aria-hidden="true"><use href="#i-chevron"/></svg><span data-i18n="console.logTitle">Log</span></button>
+        <div class="dev-body" id="devBody">
         <details class="card wide" id="logCard">
           <summary data-i18n="console.logTitle">Log</summary>
           <div class="grid">
             <div id="log" aria-live="off"></div>
           </div>
         </details>
+          <div class="dev-side">
+          <details class="card wide" id="consoleCard">
+            <summary data-i18n="console.title">Experiment console (Control Point 0x2AD9)</summary>
+            <div class="grid">
+              <div class="row">
+                <input type="text" id="raw" class="needs-conn grow2" placeholder="Hex bytes, e.g. 02 2C 01" disabled aria-label="Hex bytes" data-i18n-placeholder="console.placeholder" data-i18n-aria="console.inputLabel">
+                <button id="rawSend" class="needs-conn" disabled data-i18n="console.send">Send</button>
+              </div>
+              <div class="hint" data-i18n-rich="console.hint">Set Speed (02 …) is blocked if it is above the limit, larger than the maximum change, or comes too soon after the last speed command. Start (07) only after confirmation, Set Target Heart Rate (06) not at all. Everything else is sent raw.</div>
+            </div>
+          </details>
+            <div class="dev-demo" id="devDemo">
+              <span class="hint" data-i18n-rich="demo.banner">Demo: simulated treadmill, no real hardware, all values are simulated.</span>
+              <div class="row">
+                <button id="devSimLoss" type="button" data-i18n="demo.simLoss">Simulate connection loss</button>
+                <button id="devSimKey" type="button" data-i18n="demo.simKey">Pull safety key</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
 
       <!-- History view (src/ui/history/history.ts). While connected, the stop bar keeps Stop in reach. -->
@@ -355,7 +393,11 @@
       </section>
     </div>
 
-    <div class="side">
+    <!-- The control module: below 1024 px or 600 px it is the side column and the dock; above, a fixed module at the right
+         edge that can be moved up and down (src/ui/live/control-module.ts). Only src/ui/live/ files touch the control ids. -->
+    <div class="side" id="controlModule">
+     <div class="module-box">
+      <button type="button" class="module-grip" id="moduleGrip" aria-label="Move the controls up or down" data-i18n-aria="module.grip"><span aria-hidden="true"></span></button>
       <section class="card control">
         <h2 data-i18n="control.title">Controls</h2>
         <div id="demoBanner" class="banner demo" hidden>
@@ -371,10 +413,14 @@
             <div class="target"><div class="l" data-i18n="control.target">Target</div><div id="target">–</div></div>
             <button id="plus" class="needs-conn step-btn" disabled aria-label="Increase speed by 0.5 km/h"><span class="sign" aria-hidden="true">+</span><span class="step-val" aria-hidden="true">0.5</span></button>
           </div>
-          <div class="row actions">
-            <button id="start" class="primary needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-walkflow"/></svg><span id="startLabel">Start</span></button>
-            <button id="pause" class="needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span data-i18n="control.pause">Pause</span></button>
-            <button id="stop" class="stop needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span data-i18n="control.stop">Stop</span></button>
+          <!-- Start / Pause / Stop and the safety notice stay in view when the module scrolls (large layout); elsewhere this wrapper is invisible -->
+          <div class="dock-foot">
+            <div class="row actions">
+              <button id="start" class="primary needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-walkflow"/></svg><span id="startLabel">Start</span></button>
+              <button id="pause" class="needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span data-i18n="control.pause">Pause</span></button>
+              <button id="stop" class="stop needs-conn" disabled><svg class="icon" aria-hidden="true"><use href="#i-stop"/></svg><span data-i18n="control.stop">Stop</span></button>
+            </div>
+            <div class="notice safety-notice module-notice"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg><span data-i18n-rich="notice">If the connection drops, this app cannot stop the belt. Then you can only stop it on the treadmill: stop button or safety key. Keep both within reach.</span></div>
           </div>
         </div>
         <input type="range" id="slider" class="needs-conn" min="1" max="6" step="0.1" value="3" disabled aria-label="Target speed" data-i18n-aria="control.sliderLabel">
@@ -394,6 +440,7 @@
         <div id="inclLevels" class="seg seg-auto" role="radiogroup" data-i18n-aria="incline.levelsAria" aria-label="Incline levels" hidden></div>
         <div class="hint" id="inclInfo"></div>
       </section>
+     </div>
     </div>
   </div>
 
@@ -435,6 +482,13 @@
           <div class="menu-label" id="unitsLabel" data-i18n="unitSystem.label">Units</div>
           <div id="unitsOptions" class="seg" role="radiogroup" aria-labelledby="unitsLabel"></div>
         </div>
+        <label class="hint field" id="mapLoadField" hidden><span data-i18n="settings.mapLoad">Load the map</span>
+          <select id="mapLoad">
+            <option value="start" data-i18n="settings.mapLoadStart">when the app starts</option>
+            <option value="walk" data-i18n="settings.mapLoadWalk">when walking starts</option>
+          </select>
+          <span data-i18n="settings.mapLoadHint">For a chosen route. The map comes from tiles.openfreemap.org; your IP address reaches that server, so you can also wait until you walk.</span>
+        </label>
         <hr>
         <label class="switch">
           <input type="checkbox" role="switch" id="devSwitch">
@@ -450,6 +504,7 @@
         <label class="hint field"><span data-i18n="settings.maxStep">Maximum change per command (km/h)</span>
           <input type="text" inputmode="decimal" autocomplete="off" id="maxStep" value="0.5">
         </label>
+        <p class="hint" data-i18n="control.rampHint">The app approaches larger jumps in steps (see settings). Stop always takes effect immediately.</p>
         <label class="hint field"><span data-i18n="settings.hiddenMode">When the tab goes to the background while the belt is running</span>
           <select id="hiddenMode">
             <option value="warn" data-i18n="settings.hiddenWarn">only warn</option>
@@ -529,6 +584,7 @@
 
       <section class="sd-panel" id="sd-info" role="tabpanel" aria-labelledby="tab-info" hidden>
         <p class="hint" id="infoVersion"></p>
+        <p class="hint" id="infoLinks"></p>
         <h3 data-i18n="info.safetyTitle">Safety and liability</h3>
         <ul id="infoDisclaimer"></ul>
         <p id="infoDisclaimerUsage"></p>

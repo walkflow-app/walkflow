@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { keyAction, type KeyInput } from './stop-keys';
 
 const key = (over: Partial<KeyInput>): KeyInput => ({
-  key: '', code: '', tag: 'BODY', type: '', repeat: false, view: 'training', inDialog: false, onMap: false, ...over,
+  key: '', code: '', tag: 'BODY', type: '', repeat: false, view: 'training', inDialog: false, ...over,
 });
 const esc = { key: 'Escape', code: 'Escape' };
 const space = { key: ' ', code: 'Space' };
@@ -13,7 +13,7 @@ describe('keyAction (#46)', () => {
   it('Esc always stops: in text fields, selects, checkboxes, dialogs, every view', () => {
     for (const where of [
       {}, { tag: 'INPUT', type: 'text' }, { tag: 'INPUT', type: 'search' }, { tag: 'TEXTAREA' }, { tag: 'SELECT' },
-      { tag: 'INPUT', type: 'checkbox' }, { inDialog: true }, { view: 'routes' }, { onMap: true }, { repeat: true },
+      { tag: 'INPUT', type: 'checkbox' }, { inDialog: true }, { view: 'routes' }, { repeat: true },
     ] as Partial<KeyInput>[]) {
       expect(keyAction(key({ ...esc, ...where }))).toBe('stop');
     }
@@ -33,13 +33,12 @@ describe('keyAction (#46)', () => {
     expect(keyAction(key({ ...space, editable: true }))).toBeNull();
   });
 
-  it('arrows change the speed only in the training view, outside fields, dialogs and the map', () => {
+  it('arrows change the speed only in the training view, outside fields and dialogs', () => {
     expect(keyAction(key(up))).toBe('faster');
     expect(keyAction(key(down))).toBe('slower');
     expect(keyAction(key({ ...up, view: 'routes' }))).toBeNull();
     expect(keyAction(key({ ...up, view: 'history' }))).toBeNull();
     expect(keyAction(key({ ...up, inDialog: true }))).toBeNull();
-    expect(keyAction(key({ ...up, onMap: true }))).toBeNull();
     expect(keyAction(key({ ...up, tag: 'INPUT', type: 'range' }))).toBeNull();
     expect(keyAction(key({ ...up, tag: 'SELECT' }))).toBeNull();
   });

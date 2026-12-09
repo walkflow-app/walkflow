@@ -23,6 +23,24 @@ describe('routeLine', () => {
   });
 });
 
+describe('routeOutline: where a position on the route lies in the drawing', () => {
+  const pts = [{ lat: 48, lon: 11 }, { lat: 48.004, lon: 11.006 }, { lat: 48.002, lon: 11.012 }];
+  it('puts the first and the last point of the route where the path starts and ends', () => {
+    const o = routeOutline(pts, 100, 5);
+    expect(o.project(48, 11)).toEqual(o.start);
+    expect(o.project(48.002, 11.012)[0]).toBeCloseTo(o.end[0], 1);
+    expect(o.project(48.002, 11.012)[1]).toBeCloseTo(o.end[1], 1);
+  });
+  it('keeps north up: a point further north has the smaller y', () => {
+    const o = routeOutline(pts, 100, 5);
+    expect(o.project(48.004, 11.006)[1]).toBeLessThan(o.project(48, 11.006)[1]);
+  });
+  it('a route that never leaves one place gives the middle', () => {
+    const o = routeOutline([{ lat: 1, lon: 1 }, { lat: 1, lon: 1 }], 100, 10);
+    expect(o.project(1, 1)).toEqual([50, 50]);
+  });
+});
+
 describe('routeOutline', () => {
   const nums = (d: string) => (d.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
   const loop = Array.from({ length: 41 }, (_, i) => ({ lat: 48 + 0.004 * Math.sin((i / 40) * 2 * Math.PI), lon: 11.5 + 0.004 * Math.cos((i / 40) * 2 * Math.PI) }));

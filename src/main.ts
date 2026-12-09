@@ -1,4 +1,5 @@
 import './style.css';
+import './ui/live/training-layout.css';
 import { bluetoothSupportHint } from './ui/browser';
 import { desktop, setupDesktop } from './ui/desktop';
 import type { TcxSport } from './core/history/export';
@@ -12,6 +13,7 @@ import { bindText, clearText, initLanguage } from './ui/i18n-dom';
 import { setupMenu, setupPrefs } from './ui/settings/menus';
 import { setupInterval } from './ui/workouts/interval-ui';
 import { ProgramRunner } from './core/training/program';
+import { createResumeState } from './core/training/resume';
 import { dialogStopShown } from './core/safety/dialog-stop';
 import { settingsLocked } from './core/safety/settings-lock';
 import { setupPwa } from './ui/pwa';
@@ -22,10 +24,13 @@ import { setupCommunity } from './ui/community/community';
 import { disclaimerAccepted, ensureDisclaimer } from './ui/disclaimer';
 import { setupConnection } from './ui/live/connection';
 import { createBelt, globalStop } from './ui/live/belt';
-import { makeConfirmStart } from './ui/live/confirm-start';
+import { makeConfirmResume, makeConfirmStart } from './ui/live/confirm-start';
+import { revealAlarm, stopFailedHandler } from './ui/live/messages';
+import { setupControlModule } from './ui/live/control-module';
 import { setupControls } from './ui/live/controls';
 import { setupInclineCard } from './ui/live/incline-card';
 import { setupConsole } from './ui/live/console';
+import { setupDevDrawer } from './ui/live/dev-drawer';
 import { newFigures, setupLiveData } from './ui/live/live-data';
 import { setupReadout } from './ui/live/readout';
 import { loadChosen, setupStage } from './ui/live/stage';
@@ -76,7 +81,8 @@ const recorder = history.recorder;
 const interval = setupInterval();
 // The lock closed the dialog: the limit and step fields show what is in force again, not a value typed into them
 const settings = setupSettings(() => speed.relabel());
-settings.onDevMode(on => desktop?.setDevMode(on));
+const devDrawer = setupDevDrawer();
+settings.onDevMode(on => { desktop?.setDevMode(on); devDrawer.setDev(on); });
 // The speed controls and the stored limits; the treadmill caps and ramps every speed
 const speed = setupSpeedControls({
   tm,
@@ -94,13 +100,18 @@ const workouts = setupWorkouts({
   useRoute: id => { routes.use(id); stage.setActive('route'); },
   useWorkout: () => stage.setActive('workout'),
   wanted: () => chosen.get() === 'workout',
+  released: () => { if (!runner.active) stage.setActive(null); },
+  busy: () => runner.active,
   changed: () => { if (booted) { stage.render(); community.libraryChanged(); } },
+  training: () => stage.trainingState(),
 });
 const routes = setupRoutes({
   maxSpeed: effectiveMax,
   changed: () => { if (booted) { stage.render(); community.libraryChanged(); routeStore.refresh(); } },
   chosen: () => stage.setActive('route'),
   wanted: () => chosen.get() === 'route',
+  released: () => { if (!runner.active) stage.setActive(null); },
+  busy: () => runner.active,
 });
 
 // The route store: routes from the route-store repository, read from GitHub when the person opens the list (none without a repository)
@@ -113,14 +124,13 @@ const community = COMMUNITY_ENABLED
   : { libraryChanged() { /* no Community in this build */ } };
 if (!COMMUNITY_ENABLED) document.querySelectorAll('[data-view="community"], .community-part').forEach(e => e.remove());
 
+// What a run that ended leaves to continue: the belt tells it how the app ended the run (Pause continues, Stop asks)
+const resume = createResumeState();
 // Start, pause and stop. A reason is what a running program shows as its end; without one it shows what the treadmill says.
-const belt = createBelt(tm, reason => runner.abort(reason));
+const belt = createBelt(tm, reason => runner.abort(reason), kind => resume.press(kind));
 
 /** A Stop or Pause that did not get through although the treadmill is connected: the person has to stop the belt on the treadmill */
-const stopFailed = (failed: boolean) => {
-  $('stopAlarm').hidden = !failed;
-  if (failed) { log(t.alarm.stopTitle); $('stopAlarm').scrollIntoView({ block: 'start' }); }
-};
+const stopFailed = stopFailedHandler({ alarm: $('stopAlarm'), log: () => log(t.alarm.stopTitle), reveal: () => revealAlarm($('stopAlarm')) });
 const runner = new ProgramRunner({
   start: belt.start,
   stop: () => belt.stop(),
@@ -134,11 +144,13 @@ const runner = new ProgramRunner({
 
 // The question before a start (quiet mode skips it)
 const confirmStart = makeConfirmStart(() => settings.quiet);
+// After Stop, instead of that question when something can be continued
+const confirmResume = makeConfirmResume(() => settings.quiet);
 
 // What the training view shows and starts: the chosen workout or route
 const stage = setupStage({
   chosen, workouts, routes, interval, runner, recorder, tm,
-  connected: () => tm.state.connected, effectiveMax, confirmStart, redrawChart: () => readout.redrawChart(), count,
+  connected: () => tm.state.connected, actualSpeed: () => (tm.state.connected ? figures.cur.speed ?? null : null), effectiveMax, confirmStart, confirmResume, resume, redrawChart: () => readout.redrawChart(), count,
 });
 
 const incline = setupInclineCard({
@@ -191,12 +203,13 @@ const connection = setupConnection({
   renderBanner: readout.renderBanner,
   renderControls: () => { readout.renderControls(); speed.renderPresets(); },
   renderSettingsLock,
+  demo: on => devDrawer.setDemo(on),
 });
 
 // ---------- Events ----------
 // The header menus never cover the controls (Start/Pause/Stop, ±)
-const controls = () => [document.querySelector('.dock')];
-const connMenu = setupMenu($button('statusBtn'), $('connMenu'), controls);
+const controlModule = setupControlModule();
+const connMenu = setupMenu($button('statusBtn'), $('connMenu'), controlModule.avoid);
 setupPrefs($('langOptions'), $('themeOptions'), $('paletteOptions'), $('unitsOptions'));
 $button('openData').onclick = () => settings.open('data');
 setInterval(renderSettingsLock, 500);
@@ -211,13 +224,28 @@ onThemeChange(readout.redrawChart);
 
 $button('connect').onclick = () => { connMenu.close(); void connection.connect('ble'); };
 $button('demo').onclick = () => { connMenu.close(); void connection.connect('demo'); };
+$button('bbConnect').onclick = () => $button('connect').click();
+$button('bbDemo').onclick = () => $button('demo').click();
+// Without a connection the status in the header leads to the connect panel in the middle of the stage (large training layout)
+$button('statusBtn').addEventListener('click', e => {
+  const panel = $('bbPanel');
+  if (tm.state.connected || panel.getClientRects().length === 0) return;
+  // A card over the panel (an alarm, the update notice) would leave a mouse user with nothing to click: then the menu opens as before
+  const r = panel.getBoundingClientRect();
+  if (!panel.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2))) return;
+  e.stopImmediatePropagation();
+  ($button('bbConnect').disabled ? $button('bbDemo') : $button('bbConnect')).focus();
+}, true);
 $button('disconnect').onclick = () => { connMenu.close(); void connection.disconnectClicked(); };
 $button('openConn').onclick = () => { connMenu.open(); if ($button('connect').disabled) $button('demo').focus(); else $button('connect').focus(); };
-$button('alarmAck').onclick = () => { $('alarm').hidden = true; };
+$button('alarmAck').onclick = () => { $('alarm').hidden = true; connection.alarmAcknowledged(); };
 $button('stopAlarmAck').onclick = () => { $('stopAlarm').hidden = true; };
 $button('hiddenAck').onclick = () => { $('hiddenBanner').hidden = true; };
 $button('simLoss').onclick = () => connection.simulator()?.simulateConnectionLoss();
 $button('simKey').onclick = () => connection.simulator()?.pullSafetyKey();
+// The same two buttons in the developer drawer (large layout)
+$button('devSimLoss').onclick = () => $button('simLoss').click();
+$button('devSimKey').onclick = () => $button('simKey').click();
 
 setupControls({ connected: () => tm.state.connected, runner, stage, belt, speed, confirmStart, count });
 

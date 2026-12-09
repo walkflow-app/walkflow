@@ -217,6 +217,18 @@ button.big { min-height:52px; font-size:1.05rem; }
 .layout { display:grid; gap:16px; grid-template-columns:minmax(0, 1fr) minmax(340px, 400px); align-items:start; }
 .main-col { display:grid; gap:16px; min-width:0; }
 .side { position:sticky; top:16px; display:grid; gap:16px; }
+.module-box { display:grid; gap:16px; }
+/* The route's shape where there is no map, the map's brightness (dark theme), the dimmed map */
+.route-shape { height:220px; display:grid; place-items:center; }
+.shape-svg { height:100%; width:auto; max-width:100%; }
+.shape-line { stroke:var(--primary); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.shape-start { fill:var(--primary); }
+.shape-end { fill:var(--stop); }
+.shape-dot { fill:var(--link); stroke:var(--card); stroke-width:2.5; }
+.map-brightness { display:flex; align-items:center; gap:10px; color:var(--mute); font-size:.85rem; }
+.map-brightness input { width:9rem; }
+.cap-note:empty { display:none; }
+.route-map.dimmed .maplibregl-canvas { filter:var(--map-filter, brightness(.68) saturate(1.5) contrast(1.08)); }
 
 /* Not connected: one line pointing to the connection menu */
 .linkish { display:inline; min-height:0; padding:0; border:0; background:none; color:var(--link); font:inherit; text-decoration:underline; cursor:pointer; }
@@ -261,6 +273,7 @@ html:not([data-stop="controls"]) .layout { grid-template-columns:minmax(0, 1fr);
 .bb-offline .bb-text { font-size:1.25rem; font-weight:600; }
 .bb-connect { display:none; font-size:1.25rem; font-weight:600; }
 .bb-offline .bb-connect { display:inline; }
+.bb-panel, .sh-left { display:none; }
 .hero { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:20px 40px; align-items:center; }
 .hero-speed .v { font-size:clamp(3.5rem, 5.5vw, 6rem); font-weight:650; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 .hero-speed .l { color:var(--mute); margin-top:4px; }
@@ -277,6 +290,7 @@ html:not(.connected) .hero .v { color:var(--mute); font-weight:300; }
 .control h2 { margin:0; }
 .dock { display:grid; gap:12px; }
 .dock .actions { order:-1; }
+.dock-foot { display:contents; }
 .actions button { min-height:52px; padding:10px; font-size:1.05rem; }
 .actions .stop { flex:1.4; }
 /* − target +: one row height; the buttons fill it, the target block is centred in it ("Target" does not stick out) */
@@ -414,10 +428,11 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .profile.big .profile-svg { height:140px; }
 .profile-area { fill:var(--accent); fill-opacity:.18; stroke:none; }
 .profile-line { fill:none; stroke:var(--accent); stroke-width:2; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+.profile-wp { stroke:var(--link); stroke-width:1.5; stroke-dasharray:3 3; vector-effect:non-scaling-stroke; }
 .profile-marker { stroke:var(--fg); stroke-width:2; vector-effect:non-scaling-stroke; }
 .route-map { position:relative; width:100%; height:260px; border-radius:12px; overflow:hidden; border:1px solid var(--card-border); background:var(--input-bg); }
 .route-map.big { height:340px; }
-.route-map[hidden], .map-toggle[hidden], .map-note[hidden] { display:none; }
+.route-map[hidden], .map-note[hidden] { display:none; }
 .map-wp { width:14px; height:14px; border-radius:3px; transform:rotate(45deg); background:#2563eb; border:2px solid #fff; box-shadow:0 1px 4px rgba(0, 0, 0, .4); }
 .route-waypoint { display:grid; gap:2px; }
 .route-waypoint[hidden] { display:none; }
@@ -461,7 +476,7 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 /* One column below 1024 px. While connected, the dock is fixed to the bottom edge so Stop is always reachable,
    above the header menus. */
 @media (max-width: 1023px) {
-  .layout, .main-col, .side { display:contents; }
+  .layout, .main-col, .side, .module-box { display:contents; }
   #safetyNotice { order:2; }
   .live { order:3; }
   .stage { order:4; }
@@ -544,6 +559,13 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 .iv-now .l, .iv-next .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
 #ivBar { width:100%; height:10px; accent-color:var(--accent); }
 .iv-strip { width:100%; height:72px; display:block; }
+.iv-blocks { position:relative; }
+/* The speed that was walked over the blocks: only in the large layout (training-layout.css) */
+.iv-trace { display:none; }
+.iv-walked { stroke:var(--link); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; fill:none; }
+.iv-card-left { font-size:1.9rem; font-weight:650; line-height:1.1; font-variant-numeric:tabular-nums; }
+.iv-card-left.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
+@media (prefers-reduced-motion: reduce) { .iv-card-left.iv-ending { animation:none; } }
 .iv-strip .iv-todo { fill:var(--line); }
 .iv-strip .iv-done { fill:var(--accent); fill-opacity:.35; }
 .iv-strip .iv-now-bar { fill:var(--accent); }
@@ -592,8 +614,11 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 
 /* Quiet mode (settings): no safety notice. Everything that limits or stops the belt stays. */
 html[data-quiet="1"] #safetyNotice { display:none; }
-/* The experiment console only in developer mode (src/ui/settings/settings-ui.ts) */
-html:not([data-dev="1"]) #consoleCard { display:none; }
+/* The console, the drawer's title and the demo's buttons only in developer mode or with the demo treadmill (src/ui/live/dev-drawer.ts) */
+html:not([data-devtools="1"]) :is(#consoleCard, .dev-toggle, #devDemo) { display:none; }
+/* The drawer's folding title and the demo's buttons only exist in the large layout (training-layout.css) */
+.dev-toggle, .dev-demo { display:none; }
+.dev-body, .dev-side { display:contents; }
 
 /* The demo note sits in the controls panel (training view): one column, the buttons below the text */
 .control .banner.demo { grid-template-columns:minmax(0, 1fr); padding:12px 14px; font-size:.9rem; }

@@ -566,6 +566,85 @@ describe('ProgramRunner: progress (display only)', () => {
 
 // #47: after a run at 6 km/h, a program whose first step is 2 km/h must never cause a Set Speed above 2 km/h.
 // The real library (createTreadmill) with the simulated treadmill, which records every speed the belt is told.
+describe('ProgramRunner: the progress of the last run (resume after Pause)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('is null before any run', () => {
+    const { runner } = setup();
+    expect(runner.lastProgress()).toBeNull();
+  });
+
+  it('keeps where a time step stood when the run is aborted', async () => {
+    const { runner, advance } = setup();
+    const steps = [{ sec: 10, speed: 2 }, { sec: 20, speed: 3 }];
+    const done = runner.run(steps);
+    await advance(4500 + 10_000 + 5000);
+    runner.abort();
+    await expect(done).resolves.toBe('aborted');
+    expect(runner.progress()).toBeNull();
+    expect(runner.lastProgress()).toMatchObject({ phase: 'running', index: 1, left: { sec: 15 }, fraction: 0.25 });
+    expect(runner.lastProgress()!.steps).toEqual(steps);
+  });
+
+  it('keeps the meters left of a distance step', async () => {
+    const { runner, advance, setDist } = setup();
+    setDist(5000);
+    void runner.run([{ meters: 100, speed: 3 }]);
+    await advance(4500);
+    setDist(5040);
+    runner.tick();
+    runner.abort();
+    expect(runner.lastProgress()).toMatchObject({ index: 0, left: { meters: 60 }, fraction: 0.4 });
+  });
+
+  it('is null when the run finished: there is nothing to continue', async () => {
+    const { runner, advance } = setup();
+    const done = runner.run([{ sec: 1, speed: 2 }]);
+    await advance(4500 + 1000);
+    await expect(done).resolves.toBe('finished');
+    expect(runner.lastProgress()).toBeNull();
+  });
+
+  it('is null when no step was entered: aborted while starting, during the countdown, or after a failed start', async () => {
+    const a = setup();
+    void a.runner.run([{ sec: 10, speed: 2 }]);
+    a.runner.abort();
+    expect(a.runner.lastProgress()).toBeNull();
+
+    const b = setup();
+    void b.runner.run([{ sec: 10, speed: 2 }]);
+    await b.advance(1000);
+    expect(b.runner.progress()).toMatchObject({ phase: 'countdown' });
+    b.runner.abort();
+    expect(b.runner.lastProgress()).toBeNull();
+
+    const c = setup({ startOk: false });
+    const done = c.runner.run([{ sec: 10, speed: 2 }]);
+    await c.advance(0);
+    await expect(done).resolves.toBe('aborted');
+    expect(c.runner.lastProgress()).toBeNull();
+  });
+
+  it('a new run forgets the progress of the one before', async () => {
+    const { runner, advance } = setup();
+    void runner.run([{ sec: 10, speed: 2 }]);
+    await advance(4500 + 2000);
+    runner.abort();
+    expect(runner.lastProgress()).not.toBeNull();
+    void runner.run([{ sec: 10, speed: 2 }]);
+    expect(runner.lastProgress()).toBeNull();
+  });
+
+  it('a run that a new run replaced leaves nothing to continue', async () => {
+    const { runner, advance } = setup();
+    void runner.run([{ sec: 10, speed: 2 }]);
+    await advance(4500 + 2000);
+    void runner.run([{ sec: 5, speed: 3 }]);
+    expect(runner.lastProgress()).toBeNull();
+  });
+});
+
 describe('ProgramRunner with the real library (#47)', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });

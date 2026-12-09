@@ -35,7 +35,10 @@ export function renderInfo() {
   links.push(link(DONATION_URL, t.info.donation));
   const support = $<HTMLAnchorElement>('supportLink');
   support.href = DONATION_URL;
-  $('footerLinks').replaceChildren(...links.flatMap((a, i) => (i ? [' · ', a] : [a])));
+  const row = () => links.flatMap((a, i) => (i ? [' · ', a.cloneNode(true)] : [a.cloneNode(true)]));
+  $('footerLinks').replaceChildren(...row());
+  // The training view of a large window has no footer: the same links are here
+  $('infoLinks').replaceChildren(...row());
 }
 
 /** The section "Usage data": without a counter in the build it says so and shows no switches (docs/USAGE.md) */
