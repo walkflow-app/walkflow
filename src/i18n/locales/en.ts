@@ -571,7 +571,7 @@ export const en = {
     mapLoad: 'Load the map',
     mapLoadStart: 'when the app starts',
     mapLoadWalk: 'when walking starts',
-    mapLoadHint: 'For a chosen route. The map comes from tiles.openfreemap.org; your IP address reaches that server, so you can also wait until you walk.',
+    mapLoadHint: 'The map comes from tiles.openfreemap.org.',
     hiddenWarn: 'only warn',
     hiddenPause: 'pause the belt',
     rangeUnknown: 'Device range: unknown',

@@ -573,7 +573,7 @@ export const fr: Messages = {
     mapLoad: 'Charger la carte',
     mapLoadStart: 'au démarrage de l’app',
     mapLoadWalk: 'quand la marche commence',
-    mapLoadHint: 'Pour un parcours choisi. La carte vient de tiles.openfreemap.org ; votre adresse IP atteint ce serveur, vous pouvez donc aussi attendre le début de la marche.',
+    mapLoadHint: 'La carte vient de tiles.openfreemap.org.',
     hiddenWarn: 'avertir seulement',
     hiddenPause: 'mettre le tapis en pause',
     rangeUnknown: 'Plage de l’appareil : inconnue',

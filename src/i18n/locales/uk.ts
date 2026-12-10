@@ -579,7 +579,7 @@ export const uk = {
     mapLoad: 'Завантажувати карту',
     mapLoadStart: 'під час запуску застосунку',
     mapLoadWalk: 'коли починається ходьба',
-    mapLoadHint: 'Для вибраного маршруту. Карта надходить з tiles.openfreemap.org; ваша IP-адреса потрапляє на цей сервер, тому можна зачекати, поки ви почнете ходити.',
+    mapLoadHint: 'Карта надходить з tiles.openfreemap.org.',
     hiddenWarn: 'лише попередити',
     hiddenPause: 'поставити полотно на паузу',
     rangeUnknown: 'Діапазон пристрою: невідомий',
