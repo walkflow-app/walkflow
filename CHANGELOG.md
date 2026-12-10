@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.9.0](https://github.com/walkflow-app/walkflow/compare/v0.8.2...v0.9.0) (2026-12-10)
+
+
+### Safety
+
+* **banner:** the red banner starts at the Post-Workout hint, so it also shows for a stop at the treadmill itself ([#179](https://github.com/walkflow-app/walkflow/issues/179)) ([5519587](https://github.com/walkflow-app/walkflow/commit/55195879fc8598b50e32e6977a98bd922cc64057))
+
+
+### Features
+
+* a new training screen ([#164](https://github.com/walkflow-app/walkflow/issues/164)) ([33408ed](https://github.com/walkflow-app/walkflow/commit/33408eda771a997dd11eb36be1d6f95fd6366ee8))
+
+
+### Fixes
+
+* **desktop:** pin Electron to 44.10.1, windows can not be resized on a second display with 45 ([#167](https://github.com/walkflow-app/walkflow/issues/167)) ([0abd438](https://github.com/walkflow-app/walkflow/commit/0abd438b7288bbb95b21b4b0a61b48b97a526a67))
+* **map:** the following map moves in whole pixels and redraws only then, so labels do not shake and the laptop stays cool ([#170](https://github.com/walkflow-app/walkflow/issues/170)) ([f84ea54](https://github.com/walkflow-app/walkflow/commit/f84ea54c213097bb78c384a53f54ba28f51b28f0))
+* **map:** the following map steps along both directions at once, so a diagonal walk moves the map diagonally ([#175](https://github.com/walkflow-app/walkflow/issues/175)) ([d7cf936](https://github.com/walkflow-app/walkflow/commit/d7cf936ff93414efc0306077b14bff8af80b5520))
+* **resume:** Stop then Pause during a run still asks on Start ([#178](https://github.com/walkflow-app/walkflow/issues/178)) ([e5ddf5c](https://github.com/walkflow-app/walkflow/commit/e5ddf5c81d6cc509f35d917cbdef6bf0982542c4))
+* shorten the map load hint in settings ([#181](https://github.com/walkflow-app/walkflow/issues/181)) ([cca8c75](https://github.com/walkflow-app/walkflow/commit/cca8c753bc42deca1db5b5c09aa7054b01e07f20))
+
 ## [0.8.2](https://github.com/walkflow-app/walkflow/compare/v0.8.1...v0.8.2) (2026-12-08)
 
 
