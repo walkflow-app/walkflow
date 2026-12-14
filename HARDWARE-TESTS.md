@@ -19,11 +19,11 @@ once on the release pull request for all).
 A few minutes, no log needed. Always: safety key in (if the treadmill has one), stand on the side rails to start, low speed,
 the treadmill's own Stop in reach.
 
-1. **Start.** Connect, choose 3 km/h while the belt stands, press **Start**. The belt starts slowly and goes up in steps,
+1. **Start.** Set your speed limit to 4 km/h, connect, choose 3 km/h while the belt stands, press **Start**. The belt starts slowly and goes up in steps,
    with no jump.
 2. **Stop during the ramp.** Start again and press **Space** while the speed is still going up. The belt stops at once.
-3. **Pause, then Start.** The belt comes back gently to the speed it had.
-4. **Limit.** Press the highest preset or push the slider to the end. The belt never goes above your limit.
+3. **Pause, then Start.** Start and walk, press **Pause**, then **Start**. The belt comes back gently to the speed it had.
+4. **Limit.** Press the highest preset or push the slider to the end. The belt never goes above your 4 km/h.
 5. **Stop at the treadmill.** While walking, press the treadmill's own Stop. The app notices (red banner) and nothing starts
    the belt again.
 
@@ -45,6 +45,11 @@ next short check.
 - [ ] **Training status.** Does `0f` (Post-Workout) ever come without a stop
   ([ftms-treadmill#39](https://github.com/walkflow-app/ftms-treadmill/issues/39))? Does `0e` (Pre-Workout) come in the middle
   of a run? Does `ff` (control lost) ever come?
+- [ ] **Countdown after a start from the app.** With the fix for ftms-treadmill#66: does any `→ 02` still go out between
+  `0e` and `0d`?
+- [ ] **Pause.** Does `0f` come on a Pause too, or only on a Stop?
+- [ ] **Program transitions.** A workout with three short steps: does the belt change at the right time, and does the
+  workout end when you stop at the treadmill?
 - [ ] **Incline levels.** Which real slope does each level of the sPad 500 have?
 - [ ] **Heart rate.** Never checked: no sensor at hand.
 - [ ] **A treadmill with a safety key.** Pulling it should report `03`; the sPad 500 has none.
@@ -59,7 +64,7 @@ The simulated treadmill behaves like this as `SPAD500` in `ftms-treadmill/sim`; 
 | Start | Countdown of about 3 s (`0e`, then `0d`). |
 | Start speed | It remembers the last `Set Speed` and runs up to it by itself, so the lowest speed is sent before `Start`. |
 | Stop, from the app or its button | `0f` (Post-Workout) within about a second; Machine Status `02 01` only 4 to 11 s later, the higher the speed the later. |
-| Countdown and speed | It reports the start speed already during the countdown, the first reading before `0e`. On 2026-11-22 a speed sent then was ignored and the belt stayed at 1.0 km/h; on 2026-11-25 it reached the target anyway. The library now holds speeds for the countdown ([ftms-treadmill#66](https://github.com/walkflow-app/ftms-treadmill/issues/66)), not yet seen on a treadmill. |
+| Countdown and speed | On 2026-11-22 a speed sent during the countdown was ignored and the belt stayed at 1.0 km/h; on 2026-11-25 speeds went out during `0e` after every start from the app and the belt reached the target anyway. Suspected, not seen in a log: a reading of the start speed arrives before `0e`. The library is fixed since ([ftms-treadmill#66](https://github.com/walkflow-app/ftms-treadmill/issues/66)). |
 | Speed changed on the treadmill | Seen only in the live values; no `05` status comes. |
 | Incline | Levels 0 to 5, sent as percent; ignored while the belt stands; follows after about 5 s. |
 | Pause | Can be pressed again and again ([ftms-treadmill#85](https://github.com/walkflow-app/ftms-treadmill/issues/85)). |

@@ -40,7 +40,7 @@ session (the short check, what the pull requests name, at most one or two open q
      worktree of its own and serves on `http://localhost:4173/`. `npm ci` and the build run that code on the maintainer's
      computer: read the diff first for changed dependencies, scripts or build config (the script refuses forks);
    - `node scripts/hardware-session.mjs chrome <url>`: a Chrome with a profile of its own and the DevTools port, the app in
-     English (`?lang=en`) so the log reads as quoted here (macOS; elsewhere set `$CHROME` to the browser);
+     English (`?lang=en`) so the log is in English (macOS; elsewhere set `$CHROME` to the browser);
    - `node scripts/hardware-session.mjs watch`, in the background: every line of the Log card, console warnings and errors
      and uncaught exceptions go into a file (it prints where). Start it before handing over, and check the file says
      `attached` (`no tab with the app yet` means Chrome is not open on the app); for a local build it then drops the old

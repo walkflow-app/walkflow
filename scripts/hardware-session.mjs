@@ -5,7 +5,7 @@
 //   node scripts/hardware-session.mjs serve <git ref | pull request number> [--port 4173]
 //       builds that commit in a worktree of its own and serves it on http://localhost:<port>/ until stopped
 //   node scripts/hardware-session.mjs chrome <url> [--debug-port 9222]
-//       opens the url (with ?lang=en, so the log reads as in HARDWARE-TESTS.md) in a Chrome with a profile of its own
+//       opens the url (with ?lang=en, so the log is in English) in a Chrome with a profile of its own
 //   node scripts/hardware-session.mjs watch [<log file>] [--debug-port 9222]
 //       appends every new line of the Log card, console warnings and errors and uncaught exceptions to the file (default
 //       session-<date>.log), until stopped; on its first attach to a local build it drops the service worker and its cache

@@ -463,6 +463,9 @@ describe('release gate', () => {
   it('holds when it cannot tell what the new version brings', () => {
     expect(safetyRelease(releases, { from: '0.5.1', to: '0.7.0' })).toBe(true);
     expect(safetyRelease([], { from: '0.5.0', to: '0.5.1' })).toBe(true);
+    // Notes that are empty or written by hand say nothing about safety
+    expect(safetyRelease([{ tag_name: 'v0.5.1', body: '' }], { from: '0.5.0', to: '0.5.1' })).toBe(true);
+    expect(safetyRelease([{ tag_name: 'v0.5.1', body: null }], { from: '0.5.0', to: '0.5.1' })).toBe(true);
     expect(safetyRelease(releases, { from: undefined, to: '0.5.1' })).toBe(true);
   });
 

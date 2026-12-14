@@ -3,7 +3,8 @@
 // or takes a new ftms-treadmill version whose release notes have a "Safety" section (or cannot be read). Such a pull request
 // needs a comment that is only the line "/hardware-ok", written after its merge by an owner named in .github/CODEOWNERS; or
 // one such comment on the release pull request, written after the last of them was merged, for all. Run by the release skill
-// before the release pull request is merged, and by release.yml before anything is built.
+// before the release pull request is merged, and by release.yml before anything is built. A Safety section comes from the
+// library's `safety` commits; belt code under another type is covered only by the library's own gate, which reads paths.
 //
 //   node scripts/release-gate.mjs <ref> [<release pull request>]
 import { execFileSync } from 'node:child_process';
@@ -30,7 +31,9 @@ const newer = (a, b) => { const x = parts(a), y = parts(b); const i = x.findInde
  *  In doubt yes: no release for `to`, or no version to start from. */
 export function safetyRelease(releases, { from, to }) {
   if (!from || !releases.some(r => r.tag_name === `v${parts(to).join('.')}`)) return true;
-  return releases.some(r => /^v\d/.test(r.tag_name) && newer(r.tag_name, from) && !newer(r.tag_name, to) && /^#{2,3}\s*Safety\b/m.test(r.body ?? ''));
+  const taken = releases.filter(r => /^v\d/.test(r.tag_name) && newer(r.tag_name, from) && !newer(r.tag_name, to));
+  // Notes without the version heading of release-please (empty, or written by hand) say nothing: hold
+  return taken.some(r => !/^#{2,3} \[?\d+\.\d+/m.test(r.body ?? '') || /^#{2,3}\s*Safety\b/m.test(r.body));
 }
 
 /** The pull requests that still wait for the hardware checks. prs: [{ number, title, files, labels, comments, mergedAt }] */

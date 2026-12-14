@@ -3,7 +3,7 @@
 Walkflow drives a real treadmill that a person is standing on. Safety is a matter of course here, not the goal that overrides
 everything: code that can end in a command to the belt (**belt code**, the list `SAFETY` in `scripts/paths.mjs`) is built test
 first and reviewed twice; everything else, also what lies nearby, is ordinary work. Agents build and merge belt code (the
-maintainer's decision, 2026-11-22); the check on a treadmill comes once, bundled, before the release. Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
+maintainer's decision, 2026-11-22); the treadmill is checked only for what only a treadmill can show (below). Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code; this file only adds what an agent tends to miss.
 
 ## The repositories of walkflow-app
