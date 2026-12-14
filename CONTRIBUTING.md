@@ -66,7 +66,7 @@ request; Dependabot keeps the GitHub Actions, which are pinned by commit, and th
 - **Through a pull request only.** `main` takes no direct pushes; a pull request is merged once CI (`test` and `safety-gate`) is green.
 - **Working with an AI agent?** `CLAUDE.md` holds the rules an agent needs (safety, hardware checks, texts, releases) and
   `.claude/settings.json` the commands it may and may not run, `.claude/skills/` and `.claude/agents/` the ways of working (release,
-  hardware checks, specs) and the reviewers (safety, docs and texts, architecture, the site); `.github/CODEOWNERS` names the owners and what needs their care.
+  hardware checks) and the reviewers (safety, docs and texts, architecture, the site); `.github/CODEOWNERS` names the owners and what needs their care.
 - **No new dependency without asking first** (open an issue). What the app runs is bundled at build time and kept small on purpose:
   besides its own code only the treadmill library, the map library and the sharing library; the desktop app also runs
   `electron-updater` (a runtime dependency in `package.json`, not bundled: `scripts/build-desktop.mjs` leaves it external).
@@ -132,9 +132,9 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
 before it is opened (`Local-Review: done`) and merged by the session that built it after green checks. Before merging, the
 session runs `node scripts/agent-pipeline.mjs protected <pr>`, which exits 0 only when nothing waits for the maintainer.
 
-**Bugs and small fixes** can be built on GitHub: `claude.yml` takes on an issue labelled `agent-ready`, unless it is a
-Feature issue or also labelled `needs-maintainer`, `stuck` or `hold`, and any `@claude …` request from someone with write
-access. An agent decides a small gap itself and says so in the pull request; for a material gap (scope, non-goals, what a
+**Bugs and small fixes** can be built on GitHub. `claude.yml` takes on any `@claude …` request from someone with write
+access, and an issue labelled `agent-ready` unless it is a Feature issue or also labelled `needs-maintainer`, `stuck` or
+`hold`. Such an issue is skipped silently: the label stays, so set it again once the hold is gone. An agent decides a small gap itself and says so in the pull request; for a material gap (scope, non-goals, what a
 person sees) it comments `Spec gap:` with a proposal and `Stop: material spec gap`, and stops. The PM answers it.
 
 A new issue from someone outside the project is sorted by `triage.yml`: an agent that can only read proposes labels,
