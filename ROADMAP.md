@@ -10,9 +10,8 @@ a Sportstech sPad 500.
 
 ## Now
 
-- **Hardware checks still open.** 98 items in [HARDWARE-TESTS.md](HARDWARE-TESTS.md) are not ticked, among them
-  incline levels, program transitions, reconnecting, **the belt on a lost connection** and stop on a standing belt. Needs a
-  real treadmill. `needs-hardware`
+- **Open questions about the treadmill** ([HARDWARE-TESTS.md](HARDWARE-TESTS.md)), above all **the belt on a lost
+  connection**. Needs a real treadmill. `needs-hardware`
 
 ## Next
 

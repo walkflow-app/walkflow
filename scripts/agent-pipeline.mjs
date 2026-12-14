@@ -30,8 +30,8 @@ const VERDICTS = ['OK', 'OK with remarks', 'changes needed', 'blocking'];
 /** The review state each verdict is submitted as; a marker that does not match its review is not believed */
 const STATE = { OK: 'APPROVED', 'OK with remarks': 'COMMENTED', 'changes needed': 'CHANGES_REQUESTED', blocking: 'CHANGES_REQUESTED' };
 
-// What reaches the belt (SAFETY: label needs-hardware, a check on the treadmill before the release) and what talks to
-// others (TRUST: no treadmill) are listed in scripts/paths.mjs, shared with the safety gate
+// What reaches the belt (SAFETY: test first, reviewed with care) and what talks to others (TRUST) are listed in
+// scripts/paths.mjs, shared with the safety gate. The label needs-hardware is set on purpose, never by a path (release-gate.mjs)
 export { SAFETY, TRUST };
 /** Never merged by an agent: the rules (CLAUDE.md, .claude/, .github/, scripts/), the build and test configuration, dependencies
  *  until their own rule, and the legal pages: the stop list of meta process/PRINCIPLES.md. A deny list */
@@ -118,7 +118,7 @@ export function decide(s) {
   // Belt code and trust-boundary code are merged on top of the current main, and never on remarks the fix declined
   const careful = safety || files.trust;
   const kind = safety ? 'a safety change' : 'a trust-boundary change';
-  const out = (action, reason, extra = {}) => ({ action, reason, safety, careful, addLabels: safety && !pr.labels.includes('needs-hardware') ? ['needs-hardware'] : [], ...extra });
+  const out = (action, reason, extra = {}) => ({ action, reason, safety, careful, addLabels: [], ...extra });
   const stale = s.headAgeHours > LIMITS.staleHours;
 
   if (!s.pipeline) return out('skip', 'AGENT_PIPELINE is not on');

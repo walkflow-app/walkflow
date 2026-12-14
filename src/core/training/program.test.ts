@@ -687,3 +687,41 @@ describe('ProgramRunner with the real library (#47)', () => {
     expect(Math.max(...sent)).toBeLessThanOrEqual(2);
   });
 });
+
+describe('a workout on the wire (the real library and the simulated treadmill)', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('sends no Set Inclination for a step with an incline, and no speed above the limit for a faster step', async () => {
+    const tm = createTreadmill({ speedLimit: 4, maxStep: 0.5 });
+    const adapter = new SimulatorAdapter({ countdownMs: 500 });
+    const writes: number[][] = [];
+    const requestDevice = adapter.requestDevice.bind(adapter);
+    adapter.requestDevice = async () => {
+      const device = await requestDevice();
+      const write = device.write.bind(device);
+      device.write = (service, characteristic, data) => { writes.push([...data]); return write(service, characteristic, data); };
+      return device;
+    };
+    const connecting = tm.connect(adapter);
+    await vi.advanceTimersByTimeAsync(2000);
+    await connecting;
+
+    const runner = new ProgramRunner({
+      start: () => tm.start(),
+      stop: () => tm.stop(),
+      setTarget: kmh => { tm.setSpeed(kmh, { source: 'program' }); },
+      currentTarget: () => tm.state.target,
+      distance: () => undefined,
+      status: () => undefined,
+    });
+    const done = runner.run([{ sec: 20, speed: 8, incline: 5 }, { sec: 10, speed: 2, incline: 2 }]);
+    await vi.advanceTimersByTimeAsync(60_000);
+    await done;
+
+    const speeds = writes.filter(w => w[0] === 0x02).map(w => w[1]! | (w[2]! << 8));
+    expect(Math.max(...speeds)).toBe(400);
+    expect(writes.filter(w => w[0] === 0x03)).toEqual([]);
+    expect(writes.at(-1)).toEqual([0x08, 0x01]);
+  });
+});

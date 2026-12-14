@@ -19,17 +19,16 @@ Check that the changelog lists what was merged since the last release (`git log 
 with the workflow token, which starts no CI, and `main` needs `test` and `safety-gate`: with the agent pipeline on, an empty
 commit of *walkflow-writer* starts them (`agent-pipeline.yml`, within 15 minutes); otherwise close and reopen it.
 
-Then the release gate, which also catches safety code merged under another title or by an agent:
+Then the release gate, which says whether this release needs the treadmill:
 
 ```bash
 git fetch --tags && node scripts/release-gate.mjs origin/main <n>
 ```
 
-**Stop and ask before step 2** if it fails, or if the changelog has a *Safety* section, a change to Bluetooth, the ramp, start
-or stop, or a new `ftms-treadmill` version: list the HARDWARE-TESTS.md checks that have to pass on the treadmill first (use
-the `hardware-check` skill to name them) and the pull requests the gate names, and wait. The maintainer confirms with a
-comment that is only `/hardware-ok` on each of them, or once on the release pull request for all (after the merges); run the
-gate again before merging.
+**Stop and ask before step 2** if it fails: name the pull requests the gate names and why each needs the treadmill, ask for
+the short check in HARDWARE-TESTS.md (plus what those pull requests name; the `hardware-check` skill prepares it), and wait.
+The maintainer confirms with a comment that is only `/hardware-ok` on each of them, or once on the release pull request for
+all (after the merges); run the gate again before merging.
 `release.yml` runs the same gate and builds nothing without it.
 
 Also list the pull requests an agent merged since the last release, so the maintainer sees what went in without them:

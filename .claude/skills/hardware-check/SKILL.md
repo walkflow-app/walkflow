@@ -1,41 +1,37 @@
 ---
 name: hardware-check
-description: Write the treadmill checks for a change into HARDWARE-TESTS.md (exact log lines and hex bytes to expect), or read a log the maintainer pasted from a real treadmill and compare it with those checks, or prepare a guided session at the treadmill (the build in a Chrome of its own, the log followed, a list of steps). Use for any change that touches Bluetooth, the belt, the ramp, start, stop, incline or the live view, whenever a treadmill log is pasted, and whenever the maintainer has to check something on the treadmill.
+description: Say whether a change needs the treadmill at all (usually not: cover it with a test), prepare the short check, or read a log the maintainer pasted from a real treadmill and compare it with those checks, or prepare a guided session at the treadmill (the build in a Chrome of its own, the log followed, a list of steps). Use for any change that touches Bluetooth, the belt, the ramp, start, stop, incline or the live view, whenever a treadmill log is pasted, and whenever the maintainer has to check something on the treadmill.
 ---
 
 # Hardware checks
 
-Agents cannot run a treadmill. The maintainer runs the checks on a Sportstech sPad 500 (a walking pad without a safety key,
-FW 1.023). Everything they need has to be in [HARDWARE-TESTS.md](../../../HARDWARE-TESTS.md), written so they can compare
-line by line. Never mark something as confirmed that no log showed.
+Agents cannot run a treadmill. The maintainer checks on a Sportstech sPad 500 (a walking pad without a safety key,
+FW 1.023). The treadmill is used **only for what only a treadmill can show** (meta decision 0019); the short check and the
+open questions are in [HARDWARE-TESTS.md](../../../HARDWARE-TESTS.md). Never mark something as confirmed that no log showed.
 
-## Mode A: write the checks for a change
+## Mode A: does a change need the treadmill?
 
-1. Find what the change can do on the belt: which commands, in which order, which log lines, which warnings or banners.
-   Read the code that writes the log (`log(...)` in the app, the notices of `ftms-treadmill`) instead of guessing the text.
-2. Add a section (or items to the matching section) in HARDWARE-TESTS.md. Each item:
-   - `- [ ] **Short name.** What to do (belt speed, which button), then "Expected:" with the exact log lines in English and the
-     hex bytes, and what would be suspicious.`
-   - Start with what is safe: belt standing, low speed, standing on the side rails.
-3. If the change makes an older item wrong, change that item too (and say so in the pull request).
-4. In the pull request, list the new items under "Needs a treadmill".
+1. Find what the change can do on the belt: which commands, in which order, which warnings or banners.
+2. **Write a test for it** against the simulated treadmill (`ftms-treadmill/sim`, or `src/device/sim.ts` there). That is the
+   check. Do not add a treadmill step for what a test or using the app shows.
+3. A treadmill is needed only when the change rests on how a real treadmill behaves and nobody has seen it: the library sends
+   something new or differently, or reads a report differently. Then say so in the pull request, set `needs-hardware` with
+   that reason, and, for an open fact about the treadmill, add one item under *Open questions*. Keep the short check short.
 
 ## Mode B: read a log
 
 The maintainer pastes a log (times `HH:MM:SS`, `→` sent, `←` answers, `ℹ` status). Then:
 
-1. For each open item that the log covers: does it match the expected lines and bytes? Quote the lines that decide it.
-2. Tick what passed, with device, date and what the log showed in italics, like the existing results
-   (`*sPad 500, 2026-11-10: …*`). Leave unclear items open and say what is missing.
-3. Anything unexpected (other status bytes, missing answers, `failed`, a jump in speed, a write after a stop) goes into the
-   results section at the top with the hex bytes, and is reported to the maintainer first. If it can hurt someone, say so
-   plainly and propose to hold the release.
+1. For each step of the short check or open question the log covers: what happened? Quote the lines that decide it.
+2. A new fact about the treadmill goes into *What we know* (device, date, what the log showed), its open question is removed,
+   and the simulated treadmill learns it, with a test.
+3. Anything unexpected (other status bytes, missing answers, `failed`, a jump in speed, a write after a stop) is reported to
+   the maintainer first, with the hex bytes. If it can hurt someone, say so plainly and propose to hold the release.
 
 ## Mode C: a guided session at the treadmill
 
-Once per release, and only if belt code (`SAFETY`, `scripts/paths.mjs`) is in it: collect everything open here and every
-`needs-hardware` item that is merged, prepare **one** session so the maintainer can start at once, and read the log yourself.
-Not per pull request or per task; sooner only when the maintainer asks.
+Only when the release gate or a `needs-hardware` pull request asks for it, or the maintainer does: prepare **one** short
+session (the short check, what the pull requests name, at most one or two open questions) and read the log yourself.
 
 1. **Plan the session.** Collect what needs the same build: the release (the live app, `https://walkflow-app.github.io/app/`)
    or one branch or pull request. Say which, and what each item checks.
@@ -54,7 +50,7 @@ Not per pull request or per task; sooner only when the maintainer asks.
    where only the app could stop the belt. If the test needs nothing from the person but "done", say so.
 4. **Read the log** when they report (or at a step where you asked them to): Mode B, from the file. Ask only for what no log
    shows (the treadmill's display, what the belt did, a text on the screen).
-5. **Record**: tick the items here (Mode B, in a pull request), comment the results on the issue or pull request. The
+5. **Record**: what is new goes into HARDWARE-TESTS.md (Mode B, in a pull request), comment the results on the issue or pull request. The
    advertised device name (`Device: …`) stays out of public comments unless the item needs it. Stop the watcher and the
    server, and quit that Chrome (on macOS it keeps running without a window and holds the debug port; `chrome` refuses a
    port in use); the Chrome profile and the worktree stay for the next session (to remove the worktree:

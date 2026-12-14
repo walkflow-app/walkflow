@@ -22,9 +22,9 @@ Then check, and answer each point explicitly:
    that runs after Stop, a listener that is not removed? Is every promise to a belt call awaited or handled?
 4. **Stop always wins.** After a Stop or Pause, can anything queued or delayed still send a speed or a Start?
 5. **The library.** Is safety logic being added to the app that belongs in `ftms-treadmill`? A new library version: read its
-   changelog; anything under Safety needs hardware checks.
-6. **Hardware.** Does HARDWARE-TESTS.md have items with expected log lines and bytes for what only a treadmill shows? Is
-   something written as confirmed that no log showed?
+   changelog; anything under Safety needs the short check before the app release.
+6. **Hardware.** Is what can be shown by a test against the simulated treadmill tested there? Does something remain that only
+   a treadmill shows (then it is named, with `needs-hardware`)? Is something written as confirmed that no log showed?
 7. **Commit type.** Should the title be `safety(...)`?
 
 ## Report

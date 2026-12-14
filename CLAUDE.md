@@ -31,9 +31,9 @@ pull request; when it drops one, remove it.
 - **Safety test first.** Anything that changes the speed limit, the ramp, stopping or the warnings (`src/core/safety/`, and
   everything that ends in a call that drives the belt) gets its failing test before the code, and must not weaken a limit,
   a delay or a warning. Most of that logic lives in `ftms-treadmill`; change it there.
-- **You cannot test Bluetooth.** For a change that touches the treadmill, say exactly what to check in the log (hex bytes,
-  expected lines) and add or update the checks in [HARDWARE-TESTS.md](HARDWARE-TESTS.md). Not yet confirmed on a treadmill,
-  so never treat as known: incline, heart rate, program transitions, reconnecting, the belt on a lost connection.
+- **You cannot test Bluetooth.** Cover what can be covered with a test against the simulated treadmill. Only what a treadmill
+  alone can show goes to the maintainer: name it in the pull request, set `needs-hardware` and, if it is an open fact about the
+  treadmill, add it to [HARDWARE-TESTS.md](HARDWARE-TESTS.md). Not yet confirmed on a treadmill, so never treat as known: incline, heart rate, program transitions, reconnecting, the belt on a lost connection.
 - **Every UI text in all four locales** (`src/i18n/locales/`: en, de, fr, uk). Say in the pull request that fr and uk are
   not proofread by a native speaker.
 - **Docs in the same pull request.** With every change, check README.md, HARDWARE-TESTS.md, CONTRIBUTING.md and `docs/*.md`
@@ -76,9 +76,10 @@ npm run dev                                     # Demo (no treadmill) in the con
   GitHub builds one issue and decides a small gap itself. Reviewers answer `OK`, `OK with remarks`, `changes needed` or
   `blocking` (a real defect only).
 - **Belt code** (`SAFETY` in `scripts/paths.mjs`): test first, never weaken a limit, a delay or a stop, reviewed by the safety
-  reviewer, label `needs-hardware`. Everything else is ordinary work, also when it lies nearby.
-- **The treadmill:** one guided session by the maintainer per release, only if belt code or a `needs-hardware` item is in it,
-  then one `/hardware-ok` on the release pull request after the last merge. Never per task or per merge.
+  reviewer. Everything else is ordinary work, also when it lies nearby.
+- **The treadmill:** only for what only a treadmill can show. A change in what the library sends to the belt or how it reads
+  the belt's reports gets the short check (walkflow's `HARDWARE-TESTS.md`) by the maintainer once before it is published; a
+  change to the app alone needs no session. `needs-hardware` is set on purpose, with the reason. The answer is `/hardware-ok`.
 - **Stop list** (only these wait for the maintainer): approving a feature; scope, non-goals, what a person sees; a new runtime
   dependency; data that leaves the device or a new third party; money or an account; the treadmill and `/hardware-ok`; facts only
   the maintainer has; secrets, settings, rulesets; publishing; the rules themselves (`CLAUDE.md`, `.claude/`, workflows, gates).
@@ -107,13 +108,13 @@ npm run dev                                     # Demo (no treadmill) in the con
 - **Before a session merges a pull request:** `node scripts/agent-pipeline.mjs protected <pr>`. It exits 0 only when nothing in it
   waits for the maintainer (the rules themselves, a removed test, a changed hardware check, the labels `hold` and
   `needs-maintainer`); for belt code it says to bring the branch up to date first.
-- **Treadmill checks**: skill `hardware-check` writes them into HARDWARE-TESTS.md, reads a log the maintainer pastes, and
-  prepares a guided session at the treadmill (mode C: the build running, the log followed, the steps).
+- **Treadmill checks**: skill `hardware-check` says whether a change needs the treadmill at all, reads a log the maintainer
+  pastes, and prepares the short check (mode C: the build running, the log followed, the steps).
 - **Website**: agent `site-editor`.
-- **"release"**: skill `release` (the whole chain, publishing included). With belt code in the release it stops before the release
-  pull request is merged, for the treadmill session and one `/hardware-ok`; publishing a release is the maintainer's.
+- **"release"**: skill `release` (the whole chain, publishing included). If the release gate asks for the treadmill, it stops
+  before the release pull request is merged, for the short check and one `/hardware-ok`; publishing a release is the maintainer's.
 - **Agent pipeline** (`AGENT_PIPELINE` = `on`, CONTRIBUTING.md → *Agents on GitHub*): agents review, fix and merge pull
-  requests themselves; changes that reach the belt wait for the maintainer's `/hardware-ok` before a release, and the paths
+  requests themselves; the release gate waits for the maintainer's `/hardware-ok` where the treadmill is needed, and the paths
   in `PROTECTED` of `scripts/agent-pipeline.mjs` are never merged by an agent. Never change that list, the gates or the
   workflows to let more through without being asked.
 - **On GitHub:** `agent-review.yml` runs the reviewers on every new pull request and posts their verdicts (comment

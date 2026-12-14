@@ -23,8 +23,8 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
-  # Agents may merge changes that reach the belt; nothing is built before the maintainer confirmed their hardware checks
-  # (scripts/release-gate.mjs, CONTRIBUTING.md → Agents on GitHub)
+  # Where the treadmill is needed (a new library version with a Safety section, or needs-hardware), nothing is built before
+  # the maintainer confirmed the check (scripts/release-gate.mjs, CONTRIBUTING.md → Agents on GitHub)
   hardware:
     runs-on: ubuntu-latest
     permissions:
@@ -38,7 +38,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-      - name: Hardware checks confirmed for every change that reaches the belt?
+      - name: Treadmill check confirmed where one is needed?
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/release-gate.mjs "$TAG"

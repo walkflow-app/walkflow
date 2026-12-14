@@ -17,21 +17,21 @@ describe('safety gate (a pull request that changes safety code)', () => {
     expect(r.errors[0]).toContain('src/core/safety/limit-settings.ts');
   });
 
-  it('passes a change to safety code with a changed test and HARDWARE-TESTS.md', () => {
-    const r = gate(['src/core/safety/limit-settings.ts', 'src/core/safety/limit-settings.test.ts', 'HARDWARE-TESTS.md'], 'safety(limit): x');
+  it('passes a change to safety code with a changed test', () => {
+    const r = gate(['src/core/safety/limit-settings.ts', 'src/core/safety/limit-settings.test.ts'], 'safety(limit): x');
     expect(r).toEqual({ errors: [], warnings: [] });
   });
 
   it('warns when safety code changes under a title that is not safety', () => {
-    const r = gate(['src/core/safety/quiet.ts', 'src/core/safety/quiet.test.ts', 'HARDWARE-TESTS.md'], 'refactor: rename');
+    const r = gate(['src/core/safety/quiet.ts', 'src/core/safety/quiet.test.ts'], 'refactor: rename');
     expect(r.errors).toEqual([]);
     expect(r.warnings.some(w => w.includes('safety'))).toBe(true);
   });
 
-  it('warns when a safety title comes without HARDWARE-TESTS.md', () => {
+  it('asks for no hardware check: a change to the app alone needs no treadmill (decision 0019)', () => {
     const r = gate(['src/core/safety/quiet.ts', 'src/core/safety/quiet.test.ts'], 'safety: quieter');
     expect(r.errors).toEqual([]);
-    expect(r.warnings.some(w => w.includes('HARDWARE-TESTS.md'))).toBe(true);
+    expect(r.warnings).toEqual([]);
   });
 
   it('counts the program runner, the hidden-tab pause, the wiring, the device chooser and the desktop app as safety code (#49 B, one list in scripts/paths.mjs)', () => {

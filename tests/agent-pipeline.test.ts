@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 // @ts-expect-error plain script without types, also run by node in CI
 import { checkFix, classify, decide, failedFixRuns, headAge, holdLabel, LIMITS, marker, parseVerdict, quiet, resolveMember, reviewEvent, reviewedLocally, sessionMerge, REVIEWER, WRITER } from '../scripts/agent-pipeline.mjs';
 // @ts-expect-error plain script without types, also run by node in CI
-import { confirms, owners, releaseGate } from '../scripts/release-gate.mjs';
+import { confirms, libraryBump, owners, releaseGate, safetyRelease } from '../scripts/release-gate.mjs';
 
 const HEAD = 'h'.repeat(40);
 const OLD = 'o'.repeat(40);
@@ -375,9 +375,8 @@ describe('agent pipeline: what happens next', () => {
     expect(state(s => { s.pr.labels = ['needs-maintainer']; }).action).toBe('skip');
   });
 
-  it('labels a safety change needs-hardware', () => {
-    expect(state(s => { s.files = safetyFiles; }).addLabels).toEqual(['needs-hardware']);
-    expect(state().addLabels).toEqual([]);
+  it('does not set needs-hardware by itself: a change to the app needs no treadmill (decision 0019)', () => {
+    expect(state(s => { s.files = safetyFiles; }).addLabels).toEqual([]);
   });
 
   it('stops after the limit of reviews', () => {
@@ -438,22 +437,51 @@ describe('release gate', () => {
     expect(owners('# x\n*   @caenderl @other\nsrc/ @x')).toEqual(['caenderl', 'other']);
   });
 
-  it('holds a release with a safety change nobody checked on a treadmill', () => {
-    expect(releaseGate([pr(['src/core/safety/a.ts'])], [], who)).toHaveLength(1);
-    expect(releaseGate([pr(['src/ui/routes/a.ts'], [], ['needs-hardware'])], [], who)).toHaveLength(1);
-    expect(releaseGate([pr(['src/ui/routes/a.ts'])], [], who)).toHaveLength(0);
+  const marked = (comments: (typeof ok)[] = []) => pr(['src/ui/routes/a.ts'], comments, ['needs-hardware']);
+  const bump = (from: string, to: string) => ({ ...pr([]), files: [{ filename: 'package.json', patch: `-    "ftms-treadmill": "${from}",\n+    "ftms-treadmill": "${to}",` }] });
+  const releases = [
+    { tag_name: 'v0.6.0', body: '## 0.6.0\n### Safety\n* x' },
+    { tag_name: 'v0.5.1', body: '## 0.5.1\n### Fixes\n* y' },
+    { tag_name: 'v0.5.0', body: '## 0.5.0\n### Features\n* z' },
+    { tag_name: 'v0.4.0', body: '## 0.4.0\n### Safety\n* w' },
+  ];
+
+  it('holds a release with a pull request marked needs-hardware that nobody checked on a treadmill', () => {
+    expect(releaseGate([marked()], [], who)).toHaveLength(1);
+  });
+
+  it('does not hold a change to the app, belt code included', () => {
+    expect(releaseGate([pr(['src/core/safety/a.ts', 'src/ui/live/belt.ts', 'src/main.ts', 'electron/main.ts'])], [], who)).toHaveLength(0);
+  });
+
+  it('holds a new library version with a Safety section, also one skipped over, and no other', () => {
+    expect(releaseGate([bump('0.4.0', '0.5.1')], [], who, releases)).toHaveLength(0);
+    expect(releaseGate([bump('0.5.1', '0.6.0')], [], who, releases)).toHaveLength(1);
+    expect(releaseGate([bump('0.3.0', '0.5.0')], [], who, releases)).toHaveLength(1);
+  });
+
+  it('holds when it cannot tell what the new version brings', () => {
+    expect(safetyRelease(releases, { from: '0.5.1', to: '0.7.0' })).toBe(true);
+    expect(safetyRelease([], { from: '0.5.0', to: '0.5.1' })).toBe(true);
+    expect(safetyRelease(releases, { from: undefined, to: '0.5.1' })).toBe(true);
+  });
+
+  it('sees a library bump only where the version line changed', () => {
+    expect(libraryBump(bump('0.4.0', '0.5.0').files)).toEqual({ from: '0.4.0', to: '0.5.0' });
+    expect(libraryBump([{ filename: 'package.json', patch: '-    "vite": "8.0.0",\n+    "vite": "8.1.0",' }])).toBeNull();
+    expect(libraryBump([{ filename: 'src/a.ts' }])).toBeNull();
   });
 
   it('lets it pass after the owner confirmed after the merge, on the pull request or once on the release pull request', () => {
-    expect(releaseGate([pr(['src/core/safety/a.ts'], [ok])], [], who)).toHaveLength(0);
-    expect(releaseGate([pr(['src/core/safety/a.ts'])], [ok], who)).toHaveLength(0);
+    expect(releaseGate([marked([ok])], [], who)).toHaveLength(0);
+    expect(releaseGate([marked()], [ok], who)).toHaveLength(0);
   });
 
   it('only the owner, only the bare command, only after the merge', () => {
     expect(confirms({ ...ok, user: 'someone' }, who, '')).toBe(false);
     expect(confirms({ ...ok, body: 'looks fine, /hardware-ok later' }, who, '')).toBe(false);
     expect(confirms({ ...ok, body: 'Done.\n/hardware-ok\n' }, who, '')).toBe(true);
-    expect(releaseGate([pr(['src/core/safety/a.ts'], [{ ...ok, createdAt: '2026-11-17T00:00:00Z' }])], [], who)).toHaveLength(1);
+    expect(releaseGate([marked([{ ...ok, createdAt: '2026-11-17T00:00:00Z' }])], [], who)).toHaveLength(1);
   });
 });
 
