@@ -49,11 +49,13 @@
     "electron-updater": "6.8.11"
   },
   "overrides": {
+    "node-gyp": "^13.2.0",
+    "tar": "^8.1.8",
     "app-builder-lib": {
-      "minimatch": "^11.0.6"
+      "minimatch": "^11.0.10"
     },
     "@electron/universal": {
-      "minimatch": "^11.0.6"
+      "minimatch": "^11.0.10"
     },
     "workbox-build": {
       "glob": "^14.0.6"
