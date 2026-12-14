@@ -66,7 +66,7 @@ request; Dependabot keeps the GitHub Actions, which are pinned by commit, and th
 - **Through a pull request only.** `main` takes no direct pushes; a pull request is merged once CI (`test` and `safety-gate`) is green.
 - **Working with an AI agent?** `CLAUDE.md` holds the rules an agent needs (safety, hardware checks, texts, releases) and
   `.claude/settings.json` the commands it may and may not run, `.claude/skills/` and `.claude/agents/` the ways of working (release,
-  hardware checks, specs) and the reviewers (safety, docs and texts, architecture, the site); `.github/CODEOWNERS` names the owners and what needs their care.
+  hardware checks) and the reviewers (safety, docs and texts, architecture, the site); `.github/CODEOWNERS` names the owners and what needs their care.
 - **No new dependency without asking first** (open an issue). What the app runs is bundled at build time and kept small on purpose:
   besides its own code only the treadmill library, the map library and the sharing library; the desktop app also runs
   `electron-updater` (a runtime dependency in `package.json`, not bundled: `scripts/build-desktop.mjs` leaves it external).
@@ -128,25 +128,21 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
   merge (or one on the release pull request after the last of them was merged), once its checks in HARDWARE-TESTS.md passed
   on a treadmill (`scripts/release-gate.mjs`, in `release.yml` and the `release` skill).
 
-**Features** are built locally, not on GitHub: one issue of type *Feature*, and one pull request per repository, reviewed
+**Features** are built in a session, not on GitHub: one issue of type *Feature*, and one pull request per repository, reviewed
 before it is opened (`Local-Review: done`) and merged by the session that built it after green checks. Before merging, the
 session runs `node scripts/agent-pipeline.mjs protected <pr>`, which exits 0 only when nothing waits for the maintainer.
 
-Older features were built as tasks, sub-issues each with its blockers ("blocked by"), and the machinery still runs: the
-feature is approved by a comment that is only `approved`, by an owner in `.github/CODEOWNERS`. `dispatch.yml` (when an
-issue closes, and every hour) starts each open task of an approved feature whose blockers are all closed and that has none
-of `needs-maintainer`, `stuck` and `hold`: it sets `agent-ready` and starts `claude.yml` with the issue number, at most
-three per run. `claude.yml` checks the same before it builds an issue labelled `agent-ready`; if it may not start, the label
-comes off and the issue says why (`scripts/feature-gate.mjs`). An agent decides a small gap in the feature itself and says so in the pull request; for a material gap (scope, non-goals,
-what a person sees) it comments `Spec gap:` with a proposal and `Stop: material spec gap`, and stops. The PM answers it.
+**Bugs and small fixes** can be built on GitHub. `claude.yml` takes on any `@claude …` request from someone with write
+access, and an issue labelled `agent-ready` unless it is a Feature issue or also labelled `needs-maintainer`, `stuck` or
+`hold`. Such an issue is skipped silently: the label stays, so set it again once the hold is gone. An agent decides a small gap itself and says so in the pull request; for a material gap (scope, non-goals, what a
+person sees) it comments `Spec gap:` with a proposal and `Stop: material spec gap`, and stops. The PM answers it.
 
 A new issue from someone outside the project is sorted by `triage.yml`: an agent that can only read proposes labels,
 duplicates, missing details and where in the code it is; a second job without an agent checks that and writes the labels and
 one comment. It never sets `agent-ready`, closes or moves an issue. Actions → Triage → Run workflow sorts any issue again.
 
 On a schedule: `relays.yml` checks the pinned relays every Monday and opens an issue "Relay check failed" when one fails twice
-(no agent); `docs-check.yml` has an agent read the docs against the code once a month and list what is no longer true in an
-issue "Docs out of date". Neither changes code; a fix is a pull request like any other.
+(no agent). It changes no code; a fix is a pull request like any other.
 
 ## Adding a route to the route store
 

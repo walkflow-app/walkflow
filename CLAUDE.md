@@ -117,11 +117,11 @@ npm run dev                                     # Demo (no treadmill) in the con
   in `PROTECTED` of `scripts/agent-pipeline.mjs` are never merged by an agent. Never change that list, the gates or the
   workflows to let more through without being asked.
 - **On GitHub:** `agent-review.yml` runs the reviewers on every new pull request and posts their verdicts (comment
-  `@claude review` to run it again); `claude.yml` takes on `@claude …` requests and issues labelled `agent-ready` (belt code
-  too: test first, with the safety reviewer; not `needs-maintainer`, `stuck` or `hold`); `dispatch.yml` starts the tasks of approved features whose blockers are closed (older ones; new features have no sub-issues)
-  (`scripts/feature-gate.mjs`). The agents only work on branches and pull requests; with the pipeline off, the PM or the maintainer merges. Scheduled: `docs-check.yml` (monthly,
-  an issue "Docs out of date"), `relays.yml` (weekly, an issue when a relay fails twice). New issues from outside:
-  `triage.yml` (labels and one comment, never `agent-ready`).
+  `@claude review` to run it again); `claude.yml` takes on `@claude …` requests and issues labelled `agent-ready`: bugs and
+  small fixes, belt code too (test first, with the safety reviewer); not a Feature issue and not `needs-maintainer`, `stuck`
+  or `hold`. Features are built in a session, not on GitHub. The agents only work on branches and pull requests; with the
+  pipeline off, the PM or the maintainer merges. Scheduled: `relays.yml` (weekly, an issue when a relay fails twice). New
+  issues from outside: `triage.yml` (labels and one comment, never `agent-ready`).
 
 ## Never without being asked
 
