@@ -92,8 +92,9 @@ export function setupLiveData(host: LiveDataHost) {
   tm.on('ended', ({ reason }) => {
     if (reason === 'standstill') {
       if (!runner.active) return;
-      host.log(t.program.standstillLog);
+      // The program ends first: its next step must not send a speed to a belt that stands (the log line is drawing and may fail)
       runner.abort(() => t.program.standstill, true);
+      try { host.log(t.program.standstillLog); } catch { /* display only */ }
       return;
     }
     runner.abort(endText(reason));

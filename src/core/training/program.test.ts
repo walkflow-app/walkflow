@@ -329,6 +329,50 @@ describe('ProgramRunner', () => {
     expect(logs.join('\n')).toMatch(/Step 2 skipped/);
   });
 
+  it('a status hook that throws at the end of a workout does not keep the stop from going out, and the run ends', async () => {
+    const { host, runner, calls, advance } = setup();
+    vi.mocked(host.status).mockImplementation(text => { if (text?.() === 'Done. Stopping the belt.') throw new Error('#progStatus missing in the DOM'); });
+    const done = runner.run([{ sec: 2, speed: 2 }]);
+    await advance(4500 + 2000);
+    expect(calls).toEqual(['speed 2', 'start', 'speed 2', 'stop']);
+    await expect(done).resolves.toBe('finished');
+    expect(runner.active).toBe(false);
+  });
+
+  it('a status hook that throws while a step runs (status null) does not keep the next step or the stop from happening', async () => {
+    const { host, runner, calls, advance } = setup();
+    vi.mocked(host.status).mockImplementation(text => { if (text === null) throw new Error('#stageInterval missing in the DOM'); });
+    const done = runner.run([{ sec: 2, speed: 2 }, { sec: 1, speed: 3 }]);
+    await advance(4500 + 2000 + 1000);
+    expect(calls).toEqual(['speed 2', 'start', 'speed 2', 'speed 3', 'stop']);
+    await expect(done).resolves.toBe('finished');
+  });
+
+  it('a status hook that throws when the run starts does not keep the start from going out (the person has confirmed it before)', async () => {
+    const { host, runner, calls, advance } = setup();
+    vi.mocked(host.status).mockImplementation(text => { if (text?.() === 'Belt starting…') throw new Error('#progStatus missing in the DOM'); });
+    const done = runner.run([{ sec: 2, speed: 2 }]);
+    await advance(4500 + 2000);
+    expect(calls).toEqual(['speed 2', 'start', 'speed 2', 'stop']);
+    await expect(done).resolves.toBe('finished');
+  });
+
+  it('the stop at the end of a workout goes out before the status is drawn', async () => {
+    const { host, runner, calls, advance } = setup();
+    vi.mocked(host.status).mockImplementation(text => { if (text?.() === 'Done. Stopping the belt.') calls.push('status done'); });
+    void runner.run([{ sec: 2, speed: 2 }]);
+    await advance(4500 + 2000);
+    expect(calls.slice(-2)).toEqual(['stop', 'status done']);
+  });
+
+  it('a status hook that throws is written to the log, if there is one', async () => {
+    const { host, runner, logs, advance } = setup();
+    vi.mocked(host.status).mockImplementation(() => { throw new Error('#progStatus missing in the DOM'); });
+    void runner.run([{ sec: 2, speed: 2 }]);
+    await advance(0);
+    expect(logs.some(l => l.includes('#progStatus missing in the DOM'))).toBe(true);
+  });
+
   it('delayed timers past the end of the program: stops immediately', async () => {
     const { runner, calls, advance, jump } = setup();
     const done = runner.run([{ sec: 10, speed: 2 }, { sec: 10, speed: 3 }]);

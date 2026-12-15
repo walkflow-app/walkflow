@@ -199,11 +199,22 @@ export class ProgramRunner {
     return { ...base, fraction: step.sec > 0 ? Math.min(1, 1 - remainingMs / (step.sec * 1000)) : 1, left: { sec: Math.ceil(remainingMs / 1000) } };
   }
 
+  /**
+   * The status hook draws the stage and may throw (an element that is not there): that must never keep the next command, the stop
+   * at the end of a workout or the next step from happening, so what it throws is dropped here.
+   */
+  private say(text: Text | null, attention?: boolean) {
+    try { this.host.status(text, attention); } catch (e) {
+      // Not silent: the log shows that a message could not be drawn (the log can be missing too)
+      try { this.host.log?.(`❌ ${e instanceof Error ? e.message : String(e)}`); } catch { /* display only */ }
+    }
+  }
+
   abort(msg?: Text, attention = false) {
     const st = this.cur;
     if (!st) return;
     this.end(st);
-    this.host.status(msg ?? (() => t.program.aborted), attention);
+    this.say(msg ?? (() => t.program.aborted), attention);
   }
 
   run(steps: readonly ProgramStep[]): Promise<'finished' | 'aborted'> {
@@ -215,7 +226,7 @@ export class ProgramRunner {
         timer: null, resolve,
       };
       this.cur = st;
-      this.host.status(() => t.program.starting);
+      this.say(() => t.program.starting);
       // The first step's speed goes in before start(): the library's start() takes the speed last asked for, which
       // would otherwise be the previous run's. While the governor knows the belt stands (moving === false) it is only held.
       // Right after connecting (no report yet, moving === null) or while the belt still coasts after a Stop, one Set Speed
@@ -291,12 +302,12 @@ export class ProgramRunner {
         this.abort(() => t.program.distanceStuck, true);
         return;
       }
-      this.host.status(null);
+      this.say(null);
       st.timer = setTimeout(() => this.tick(), 1000);
       return;
     }
     const remainingMs = start + step.sec * 1000 - nowMs;
-    this.host.status(null);
+    this.say(null);
     st.timer = setTimeout(() => this.tick(), remainingMs % 1000 || 1000);
   }
 
@@ -310,8 +321,9 @@ export class ProgramRunner {
   private finish(st: RunState) {
     st.index = st.steps.length;
     this.end(st, false);
-    this.host.status(() => t.program.done);
+    // The stop first: the status is drawing, and the belt must not wait for it
     void this.host.stop().catch(() => undefined).then(() => st.resolve('finished'));
+    this.say(() => t.program.done);
   }
 
   private end(st: RunState, resolveAborted = true) {

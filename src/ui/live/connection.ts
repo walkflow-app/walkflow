@@ -127,27 +127,32 @@ export function setupConnection(host: ConnectionHost) {
 
   /** The treadmill has already forgotten the belt; the page follows */
   function onDisconnected(wasRunning: boolean) {
-    log(t.disconnect.log);
+    // Every step draws something and may throw (an element that is not there). The library's emitter would swallow that and the
+    // steps after it would be lost, the alarm and the saving of the run among them: so a failing step is logged and the next goes on.
+    const step = (fn: () => void) => {
+      try { fn(); } catch (e) { try { log(`❌ ${errorText(e)}`); } catch { /* nothing is left to tell it to */ } }
+    };
+    step(() => log(t.disconnect.log));
     const lost = loss.lost();
-    host.runner.abort(() => t.disconnect.programEnded);
-    host.background.releaseWakeLock();
-    desktop?.connectionChanged(false);
-    setStatus(() => t.connection.notConnected);
-    host.renderStats();
-    $('demoBanner').hidden = true;
-    host.demo(false);
+    step(() => host.runner.abort(() => t.disconnect.programEnded));
+    step(() => host.background.releaseWakeLock());
+    step(() => desktop?.connectionChanged(false));
+    step(() => setStatus(() => t.connection.notConnected));
+    step(() => host.renderStats());
+    step(() => { $('demoBanner').hidden = true; });
+    step(() => host.demo(false));
     // Without a connection there is nothing left to stop from here: the connection alarm below takes over
-    $('stopAlarm').hidden = true;
-    setUi(false);
+    step(() => { $('stopAlarm').hidden = true; });
+    step(() => setUi(false));
     // A break that may leave the belt running is a loss, even when the person had pressed "Disconnect anyway": the stage must not claim
     // that there is nothing left (the module with its notice stays, nothing is hidden)
-    conn(lost || wasRunning ? 'lost' : 'ended');
+    step(() => conn(lost || wasRunning ? 'lost' : 'ended'));
     if (wasRunning) {
-      $('alarm').hidden = false;
-      revealAlarm($('alarm'));
-      log(t.disconnect.lostWhileRunning);
+      step(() => { $('alarm').hidden = false; });
+      step(() => revealAlarm($('alarm')));
+      step(() => log(t.disconnect.lostWhileRunning));
     }
-    host.recorder.finish();
+    step(() => host.recorder.finish());
     // Last, so that nothing of the stop and the alarm above can wait for a count
     if (lost) countError('connection-lost');
   }

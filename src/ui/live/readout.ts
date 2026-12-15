@@ -56,30 +56,35 @@ export function setupReadout(host: ReadoutHost) {
   }
 
   function renderStats() {
-    const f = (v: number | undefined, digits: number) => (v === undefined ? '–' : t.number(v, digits));
-    const { connected, lastMeasured } = tm.state;
-    // Without a connection the current speed is unknown; do not leave the last value standing
-    $('vSpeed').textContent = connected ? f(cur.speed === undefined ? undefined : toSpeed(cur.speed), 1) : '–';
-    $('vDist').textContent = f(cur.dist === undefined ? undefined : toDist(cur.dist), 2);
-    const levels = host.inclineShowsLevels();
-    const level = levels ? host.inclineLevel(cur.incl) : null;
-    $('vIncl').textContent = levels ? (level === null ? '–' : String(level)) : f(cur.incl, 1);
-    const label = $('statIncl').querySelector<HTMLElement>('.l')!;
-    const key = levels ? 'stats.inclineLevel' : 'stats.incline';
-    if (label.dataset.i18n !== key) { label.dataset.i18n = key; label.textContent = levels ? t.stats.inclineLevel : t.stats.incline; }
-    $('statIncl').hidden = !host.inclineWanted() || (!host.inclineReported() && cur.incl === undefined);
-    $('vTime').textContent = cur.time === undefined ? '–' : fmtTime(cur.time);
-    $('vHr').textContent = cur.hr === undefined ? '–' : String(cur.hr);
-    $('vKcal').textContent = cur.kcal === undefined ? '–' : String(cur.kcal);
-    // Stop bar (views other than training)
-    $('sbSpeed').textContent = connected && cur.speed !== undefined ? t.control.speed(cur.speed) : '–';
-    $('sbMore').textContent = connected && cur.time !== undefined ? t.stopBar.more(fmtTime(cur.time), cur.dist ?? 0) : '';
-    $('sbState').textContent = (lastMeasured ?? 0) > 0 ? t.stopBar.running : t.stopBar.idle;
+    // Drawn from the treadmill's data handler, in front of the recording of the second's sample: a missing element must not end it
+    try {
+      const f = (v: number | undefined, digits: number) => (v === undefined ? '–' : t.number(v, digits));
+      const { connected, lastMeasured } = tm.state;
+      // Without a connection the current speed is unknown; do not leave the last value standing
+      $('vSpeed').textContent = connected ? f(cur.speed === undefined ? undefined : toSpeed(cur.speed), 1) : '–';
+      $('vDist').textContent = f(cur.dist === undefined ? undefined : toDist(cur.dist), 2);
+      const levels = host.inclineShowsLevels();
+      const level = levels ? host.inclineLevel(cur.incl) : null;
+      $('vIncl').textContent = levels ? (level === null ? '–' : String(level)) : f(cur.incl, 1);
+      const label = $('statIncl').querySelector<HTMLElement>('.l')!;
+      const key = levels ? 'stats.inclineLevel' : 'stats.incline';
+      if (label.dataset.i18n !== key) { label.dataset.i18n = key; label.textContent = levels ? t.stats.inclineLevel : t.stats.incline; }
+      $('statIncl').hidden = !host.inclineWanted() || (!host.inclineReported() && cur.incl === undefined);
+      $('vTime').textContent = cur.time === undefined ? '–' : fmtTime(cur.time);
+      $('vHr').textContent = cur.hr === undefined ? '–' : String(cur.hr);
+      $('vKcal').textContent = cur.kcal === undefined ? '–' : String(cur.kcal);
+      // Stop bar (views other than training)
+      $('sbSpeed').textContent = connected && cur.speed !== undefined ? t.control.speed(cur.speed) : '–';
+      $('sbMore').textContent = connected && cur.time !== undefined ? t.stopBar.more(fmtTime(cur.time), cur.dist ?? 0) : '';
+      $('sbState').textContent = (lastMeasured ?? 0) > 0 ? t.stopBar.running : t.stopBar.idle;
+    } catch { /* display only */ }
   }
 
   function redrawChart() {
-    const { effectiveMax, target } = tm.state;
-    drawChart($<HTMLCanvasElement>('chart'), samples, { now: Date.now(), limit: effectiveMax, target: target ?? 0 });
+    try {
+      const { effectiveMax, target } = tm.state;
+      drawChart($<HTMLCanvasElement>('chart'), samples, { now: Date.now(), limit: effectiveMax, target: target ?? 0 });
+    } catch { /* display only: it is drawn in front of the recording of the sample */ }
   }
 
   return { renderControls, renderBanner, renderStats, redrawChart };
