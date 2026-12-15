@@ -1,6 +1,7 @@
 // Charts on a canvas: speed over time (live and per run) and distance per week. Colours from the theme tokens.
 
 import type { Sample } from '../../core/history/export';
+import type { WalkPoint } from '../../core/history/walk';
 import { t } from '../../i18n/i18n';
 import { cssColor } from '../theme';
 import { toSpeed } from '../../i18n/units';
@@ -108,6 +109,39 @@ export function drawSpeedChart(c: HTMLCanvasElement, samples: readonly Sample[],
     g.lineTo(px(seg.at(-1)!.ts), py(0)); g.lineTo(px(seg[0]!.ts), py(0)); g.closePath();
     g.globalAlpha = 0.14; g.fill(); g.globalAlpha = 1;
   }
+}
+
+/**
+ * Where the walk of free training is drawn, in pixels: the whole walk spread over the width (so the line grows from the right), on a
+ * scale from 0 up to the highest allowed speed. A single point lies at the right edge, where the dot is. Pure.
+ */
+export function walkGeometry(points: readonly WalkPoint[], limit: number, W: number, H: number, pad = 8): { line: { x: number; y: number }[]; dot: { x: number; y: number } | null } {
+  const n = points.length;
+  const top = limit > 0 ? limit : Infinity;
+  const line = points.map((p, i) => ({
+    x: n === 1 ? W - pad : pad + (i / (n - 1)) * (W - 2 * pad),
+    y: H - pad - Math.max(0, Math.min(1, p.speed / top)) * (H - 2 * pad),
+  }));
+  return { line, dot: line.at(-1) ?? null };
+}
+
+/** The drawing of free training in a large window: the speed of the walk under way, no axes (the numbers are in the ring), a dot at the end */
+export function drawWalkChart(c: HTMLCanvasElement, points: readonly WalkPoint[], o: { limit: number }) {
+  const p = prepare(c);
+  if (!p) return;
+  const { g, W, H } = p;
+  const { line, dot } = walkGeometry(points, o.limit, W, H);
+  if (!dot) return;
+  const accent = cssColor('--accent');
+  g.strokeStyle = accent; g.fillStyle = accent; g.lineWidth = 2.5; g.lineJoin = 'round';
+  g.beginPath();
+  line.forEach((q, i) => (i ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y)));
+  g.stroke();
+  if (line.length > 1) {
+    g.lineTo(dot.x, H - 8); g.lineTo(line[0]!.x, H - 8); g.closePath();
+    g.globalAlpha = 0.14; g.fill(); g.globalAlpha = 1;
+  }
+  g.beginPath(); g.arc(dot.x, dot.y, 4, 0, Math.PI * 2); g.fill();
 }
 
 /** Every how many bars a label is drawn so that labels of this width do not touch: 1 = every bar */

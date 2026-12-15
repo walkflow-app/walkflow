@@ -54,6 +54,15 @@ export interface StageHost {
   count: Count;
 }
 
+/**
+ * Which screen the stage is, for the layout (data-stage on <html>, spec 0020): `free` is nothing chosen, `workout` the steps (also
+ * while they run), `route` a route in any mode (a route without its map keeps today's screen). Pure.
+ */
+export function stageKind(kind: Active, mode: 'interval' | 'map' | 'chart'): 'free' | 'workout' | 'route' {
+  if (mode === 'interval') return 'workout';
+  return kind === null ? 'free' : 'route';
+}
+
 export function setupStage(host: StageHost) {
   const { workouts, routes, interval, runner, recorder } = host;
   const { chosen } = host;
@@ -98,6 +107,8 @@ export function setupStage(host: StageHost) {
     const was = stage.dataset.mode;
     stage.dataset.mode = mode;
     stage.dataset.kind = kind ?? '';
+    // The layout of messages and banner lies outside #stage, so it reads the screen from <html>
+    try { document.documentElement.dataset.stage = stageKind(kind, mode); } catch { /* display only */ }
 
     const workout = kind === 'workout' ? workouts.selectedInfo() : null;
     const route = kind === 'route' ? routes.current() : null;

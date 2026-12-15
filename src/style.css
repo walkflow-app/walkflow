@@ -22,6 +22,8 @@
   --pace-slow: light-dark(#0e7490, #67c6d9);
   --pace-mid: light-dark(#15803d, #6ee7a0);
   --pace-run: light-dark(#c2410c, #fb9a62);
+  /* Halfway between the second and the third speed button: the ring passes through gold, never a muddy mix of green and orange (spec 0020) */
+  --pace-between: light-dark(#ca8a04, #facc15);
   --alarm-bg: light-dark(#b91c1c, #7f1d1d);
   --alarm-fg: light-dark(#ffffff, #ffffff);
   --alarm-border: light-dark(#7f1d1d, #f87171);
@@ -409,6 +411,7 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .today-plan { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
 .plan-progress { grid-area:progress; color:var(--mute); font-size:.9rem; font-variant-numeric:tabular-nums; }
 .plan-mark { font-weight:700; }
+.ring, .ring-unit, .t-walk { display:none; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 /* Editor step rows on narrow screens: amount, unit and speed on one line, the move/remove buttons below */

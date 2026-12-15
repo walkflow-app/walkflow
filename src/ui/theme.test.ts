@@ -132,6 +132,35 @@ describe('palettes', () => {
     }
   }
 
+  // The ring and the drawing of the training screen (spec 0020): the colours of the three speed buttons, the gold between them, and the
+  // soft glows the page's background gets (training-layout.css: 11 % accent and 8 % link over the background)
+  const hexToRgb = (v: string) => [1, 3, 5].map(i => parseInt(v.slice(i, i + 2), 16));
+  const mixHex = (base: string, over: string, share: number) => `#${hexToRgb(base).map((c, i) => Math.round(c * (1 - share) + hexToRgb(over)[i]! * share).toString(16).padStart(2, '0')).join('')}`;
+  const distance = (a: string, b: string) => Math.hypot(...hexToRgb(a).map((c, i) => c - hexToRgb(b)[i]!));
+  for (const palette of PALETTES) {
+    const tk = resolved(palette);
+    for (const theme of ['light', 'dark'] as const) {
+      const v = (name: string) => tk.get(name)![theme];
+      it(`${palette}, ${theme}: the speed colours of the ring reach 3:1 against the page (the gold is a transition, not a button)`, () => {
+        for (const name of ['pace-slow', 'pace-mid', 'pace-run']) expect(contrast(v(name), v('bg')), name).toBeGreaterThanOrEqual(3);
+      });
+
+      // The third button's orange is as it was (it sits next to Stop in the module); the blends never go beyond it (pace-color.test.ts) and
+      // the gold, new here, keeps its distance from the reds
+      it(`${palette}, ${theme}: the gold is not near the red of Stop and the alarms`, () => {
+        for (const red of ['stop', 'alarm-bg']) expect(distance(v('pace-between'), v(red)), `pace-between / ${red}`).toBeGreaterThanOrEqual(60);
+      });
+
+      it(`${palette}, ${theme}: text keeps 4.5:1 at the strongest point of the page's glows`, () => {
+        for (const glow of ['accent', 'link']) {
+          const share = glow === 'accent' ? 0.11 : 0.08;
+          const under = mixHex(v('bg'), v(glow), share);
+          for (const f of ['fg', 'mute']) expect(contrast(v(f), under), `${f} on ${glow} glow`).toBeGreaterThanOrEqual(4.5);
+        }
+      });
+    }
+  }
+
   it('a palette never changes the reds of Stop and the alarm', () => {
     for (const palette of PALETTES) {
       const block = paletteBlock(palette) ?? '';

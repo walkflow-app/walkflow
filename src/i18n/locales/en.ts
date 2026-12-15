@@ -172,6 +172,7 @@ export const en = {
   },
   chart: {
     title: 'Speed over the last 5 minutes',
+    walkTitle: 'Speed in this run',
     start: '−5 min',
     now: 'now',
   },

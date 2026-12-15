@@ -72,7 +72,7 @@ const COLUMNS = [
   ['speed', 100], ['dist', 1], ['incl', 10], ['hr', 1], ['kcal', 1],
 ] as const satisfies readonly (readonly [keyof Track & keyof Sample, number])[];
 
-const moving = (s: Sample | undefined) => (s?.speed ?? 0) > 0;
+export const moving = (s: Sample | undefined) => (s?.speed ?? 0) > 0;
 
 // ---------- Track codec ----------
 

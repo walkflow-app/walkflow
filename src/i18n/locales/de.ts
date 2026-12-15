@@ -171,6 +171,7 @@ export const de: Messages = {
   },
   chart: {
     title: 'Geschwindigkeit der letzten 5 Minuten',
+    walkTitle: 'Tempo in diesem Lauf',
     start: '−5 min',
     now: 'jetzt',
   },
