@@ -141,8 +141,8 @@ describe('the checker finds a layout that breaks the contract', () => {
 // `.stage` as `display: contents`. The checks know which screen a rule is for (`html[data-stage]`), which layer a part really lies
 // in, and that nothing that warns is hidden, trapped or covered. Each point has a negative example.
 describe('the stage layout (spec 0020)', () => {
-  const SHTML = `<body><div class="app"><div id="messages" class="messages"><div id="alarm"></div><div id="stopAlarm"></div><div id="unsupported"></div><div id="hiddenBanner"></div></div>
-  <div class="layout"><div class="main-col"><section class="live"><div class="belt-banner" id="beltBanner"></div><div class="hero"><div class="hero-speed"><p class="status-line" id="progStatus"></p></div></div></section>
+  const SHTML = `<body><div class="app"><div id="messages" class="messages"><div id="alarm"><p class="alarm-text"></p></div><div id="stopAlarm"></div><div id="unsupported"></div><div id="hiddenBanner"></div></div>
+  <div class="layout"><div class="main-col"><section class="live"><div class="belt-banner" id="beltBanner"><span class="bb-text"></span></div><div class="hero"><div class="hero-speed"><p class="hint status-line" id="progStatus"></p></div></div></section>
   <section class="stage" id="stage"></section><div class="more"></div></div><div class="side" id="controlModule"><div class="module-box">
   <div class="adjust"><button id="minus"></button><button id="plus"></button></div><input id="slider">
   <div class="dock-foot"><button id="start"></button><button id="pause"></button><button id="stop"></button></div></div></div></div></div></body>`;
@@ -151,7 +151,7 @@ describe('the stage layout (spec 0020)', () => {
   const SGOOD = SROOT + GOOD.replace(/\n}$/, `
   html[data-view="training"] #messages { position: fixed; }
   html[data-view="training"] .more { position: fixed; z-index: 12; }
-  ${FREE} .main-col { position: fixed; z-index: 13; top: var(--hdr); left: var(--col-left); width: var(--col-w); bottom: calc(var(--dev-gap) + 24px); display: grid; }
+  ${FREE} .main-col { position: fixed; z-index: 13; top: var(--hdr); left: var(--col-left); width: var(--col-w); bottom: calc(var(--dev-gap) + 24px); display: grid; overflow-y: auto; }
   ${FREE} :is(.live, .hero, .hero-speed, .stage) { display: contents; }
   ${FREE} .belt-banner { position: relative; }
   ${FREE} .status-line { flex-shrink: 0; }
@@ -173,7 +173,9 @@ describe('the stage layout (spec 0020)', () => {
   });
 
   it('(b) the banner lies above the drawer, the messages and the module above the column: the layer of the column is the layer of everything in it', () => {
-    expect(add(`${FREE} .main-col { z-index: 11; }`)).toMatch(/banner.*above the developer drawer/);
+    // the drawer lies in the column (index.html), so the column scrolls instead of letting its rows sink under it
+    expect(run({ css: SGOOD.replace(' overflow-y: auto; }\n  ' + FREE + ' :is', ' }\n  ' + FREE + ' :is') })).toMatch(/column.*scroll.*drawer/);
+    expect(run({ css: SGOOD.replace('overflow-y: auto; }\n  ' + FREE + ' :is', 'overflow: hidden; }\n  ' + FREE + ' :is') })).toMatch(/clip|scroll/);
     expect(add(`${FREE} .main-col { z-index: 20; }`)).toMatch(/banner.*below the messages/);
     expect(add(`${FREE} .main-col { z-index: 60; }`)).toMatch(/banner.*below the messages/);
   });
@@ -189,6 +191,15 @@ describe('the stage layout (spec 0020)', () => {
     for (const sel of ['#progStatus', '.hero-speed', '.hero', '.live', '.main-col', '#messages', '#alarm', '#stopAlarm', '#unsupported', '#hiddenBanner', '.belt-banner'])
       expect(add(`html[data-view="training"][data-conn="fresh"] ${sel} { display: none; }`), sel).toMatch(/hides/);
     expect(run({ style: SSTYLE + '#progStatus { visibility: hidden; }' })).toMatch(/hides/);
+    // what is inside them, the texts of the banner and of an alarm
+    for (const sel of ['.bb-text', '.alarm-text']) expect(add(`${FREE} ${sel} { display: none; }`), sel).toMatch(/hides/);
+    // a rule for the generic class of the status line that can reach it, and one that cannot
+    expect(add(`${FREE} .hero-speed .hint { display: none; }`)).toMatch(/hides/);
+    expect(add(`${FREE} .more #consoleCard .hint { display: none; }`)).toBe('');
+    // the banner or an alarm made nothing by size or clipping
+    for (const rule of [`${FREE} .belt-banner { height: 0; }`, `${FREE} #alarm { max-height: 0; }`, `${FREE} .belt-banner { clip-path: inset(50%); }`]) expect(add(rule), rule).toMatch(/hides/);
+    // the connect panel replaces the line of text before a connection: that is not hiding
+    expect(add(`${FREE} .belt-banner.bb-offline .bb-text { display: none; }`)).toBe('');
     expect(add(`${FREE} .status-line { max-height: 0; }`)).toMatch(/status line/);
     expect(add(`${FREE} .status-line { overflow: hidden; }`)).toMatch(/status line/);
     // allowed: nothing to say, and the other views
@@ -205,6 +216,8 @@ describe('the stage layout (spec 0020)', () => {
     expect(run({ css: SGOOD.replace('position: fixed; z-index: 13; top', 'position: absolute; z-index: 13; top') })).toMatch(/column|fixed/);
     expect(add(`${FREE} .belt-banner { position: fixed; right: 0; }`)).toMatch(/belt banner must keep right/);
     expect(add('html[data-stage="free"] .stage { padding: 0; }')).toMatch(/data-view="training"/);
+    // a rule for the column that names no screen, or all but one, is looked at for every screen it applies to
+    expect(add('html[data-view="training"]:not([data-stage="free"]) .main-col { position: fixed; z-index: 60; top: var(--hdr); left: 0; width: 100%; bottom: 0; }')).toMatch(/workout training.*(layer|room)/);
   });
 });
 

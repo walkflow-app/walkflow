@@ -213,15 +213,16 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
   // What holds the banner or the status line, up to the column
   const holders = new Set<Node>([col]);
   for (const part of [banner, status]) if (part) for (const a of ancestors(part)) if (a === col || ancestors(a).includes(col)) holders.add(a);
-  // What must stay visible: the status line, the banner, the alarms and what holds them
+  // What must stay visible: the status line, the banner, the alarms, what holds them and the texts in them
   const warners = new Set<Node>();
-  for (const w of [status, banner, ...['alarm', 'stopAlarm', 'unsupported', 'hiddenBanner'].map(id => findAll(root, n => n.id === id)[0])]) if (w) { warners.add(w); for (const a of ancestors(w)) warners.add(a); }
+  const ownWarners = new Set<Node>();
+  for (const w of [status, banner, ...['alarm', 'stopAlarm', 'unsupported', 'hiddenBanner'].map(id => findAll(root, n => n.id === id)[0])]) if (w) { ownWarners.add(w); warners.add(w); for (const d of findAll(w, x => ['strong', 'p', 'span'].includes(x.tag) || x.classes.includes('bb-text'))) warners.add(d); for (const a of ancestors(w)) warners.add(a); }
 
   for (const stage of STAGES) {
     const ctx: Context = { stage, devtools: false };
     const mine = appliedIn(rules, col, ctx);
     const forThisScreen = rulesFor(rules, col).some(r => ruleApplies(r.selector, ctx) && r.selector.includes(`[data-stage="${stage}"]`));
-    if (!forThisScreen) continue;
+    if (!forThisScreen && mine.position !== 'fixed') continue;
     const where = `the column (.main-col) in ${stage} training`;
     if (mine.position !== 'fixed') bad.push(`${where} must be position: fixed in the large layout (the banner and the status line lie in it)`);
     // The layer of the column is the layer of the banner in it
@@ -229,7 +230,11 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
     const drawerZ = drawer ? Number(appliedIn(rules, drawer, ctx)['z-index'] ?? 0) : 0;
     const messagesZ = messages ? Number(appliedIn(rules, messages, ctx)['z-index'] ?? 0) : 0;
     const moduleZ = Number(moduleDecls['z-index']);
-    if (!(z > drawerZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be above the developer drawer (${drawerZ})`);
+    // The drawer is a child of the column (index.html): its layer is inside the column's, above the rows. So the column scrolls, and its
+    // rows never sink under the drawer; a drawer outside the column has to lie below the column's layer instead.
+    if (drawer && (drawer === col || ancestors(drawer).includes(col))) {
+      if (!/^(auto|scroll)$/.test(mine['overflow-y'] ?? '')) bad.push(`${where} must scroll (overflow-y: auto): the developer drawer lies in it, above its rows, so a row that does not fit would sink under the drawer`);
+    } else if (!(z > drawerZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be above the developer drawer (${drawerZ})`);
     if (!(z < messagesZ && z < moduleZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be below the messages and the module (${messagesZ}, ${moduleZ})`);
     // Room for the module and the developer drawer
     for (const p of ['width', 'left']) if (!/var\(--module-w\)/.test(resolve(mine[p] ?? ''))) bad.push(`${where} must keep room for the module: its ${p} must name var(--module-w)`);
@@ -246,12 +251,21 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
     for (const p of ['height', 'max-height']) if (/^0(px|%|em|rem)?$/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the status line`);
     for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the status line, so it can be cut off`);
   }
-  // Nothing that warns is hidden: not the status line, the banner, the alarms or what holds them. Allowed: another view than training,
-  // an empty line (nothing to say), what the hidden attribute does anyway
-  // (`.hint` is a class of many small texts; a rule for those is not a rule for the status line, which also has its own class and id)
-  for (const n of warners) for (const r of rulesFor(rules, { ...n, classes: n.classes.filter(k => k !== 'hint') })) {
-    if (ALLOWED_ANCESTOR_HIDING.test(r.selector) || /\[data-view="(?!training")/.test(r.selector) || /:empty\b/.test(r.selector) || /\[hidden\]/.test(r.selector)) continue;
-    if (r.decls.display === 'none' || r.decls.visibility === 'hidden' || (r.decls.opacity !== undefined && Number(r.decls.opacity) === 0)) bad.push(`${r.file}: "${r.selector}" hides what warns (the status line, the banner or an alarm, or what holds them)`);
+  // Nothing that warns is hidden: not the status line, the banner, the alarms, what holds them or what is in them. Allowed: another view
+  // than training, an empty line (nothing to say), what the hidden attribute does anyway, and the connect panel taking the place of the
+  // banner's line of text before a connection (`.bb-offline`)
+  // `.hint` is a class of many small texts: a rule that ends in a plain `.hint` counts only where its own ancestors can reach the node
+  const reaches = (n: Node, sel: string) => {
+    const last = lastCompound(sel) ?? '';
+    if (last.replace(/\[[^\]]*\]|:[\w-]+(\([^)]*\))?/g, '') !== '.hint') return true;
+    const tokens = [...sel.slice(0, sel.lastIndexOf(last)).replace(/\[[^\]]*\]/g, '').matchAll(/[#.]([\w-]+)/g)].map(m => m[1]!);
+    return tokens.length === 0 || tokens.some(k => ancestors(n).some(a => a.id === k || a.classes.includes(k)));
+  };
+  for (const n of warners) for (const r of rulesFor(rules, n)) {
+    if (ALLOWED_ANCESTOR_HIDING.test(r.selector) || /\[data-view="(?!training")/.test(r.selector) || /:empty\b/.test(r.selector) || /\[hidden\]/.test(r.selector) || /\.bb-offline/.test(r.selector) || !reaches(n, r.selector)) continue;
+    const nothing = r.decls.display === 'none' || r.decls.visibility === 'hidden' || (r.decls.opacity !== undefined && Number(r.decls.opacity) === 0)
+      || (ownWarners.has(n) && (/^0(px|%|em|rem)?$/.test(r.decls.height ?? '') || /^0(px|%|em|rem)?$/.test(r.decls['max-height'] ?? '') || (r.decls['clip-path'] !== undefined && r.decls['clip-path'] !== 'none')));
+    if (nothing) bad.push(`${r.file}: "${r.selector}" hides what warns (the status line, the banner or an alarm, what holds them or what is in them)`);
   }
   // A rule of a screen names the training view too, so it cannot leak into another view
   for (const r of rules) if (/\[data-stage=/.test(r.selector) && !/\[data-view="training"\]/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" names data-stage without [data-view="training"]`);
