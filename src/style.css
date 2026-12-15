@@ -23,7 +23,7 @@
   --pace-mid: light-dark(#15803d, #6ee7a0);
   --pace-run: light-dark(#c2410c, #fb9a62);
   /* Halfway between the second and the third speed button: the ring passes through gold, never a muddy mix of green and orange (spec 0020) */
-  --pace-between: light-dark(#d97706, #facc15);
+  --pace-between: light-dark(#ca8a04, #facc15);
   --alarm-bg: light-dark(#b91c1c, #7f1d1d);
   --alarm-fg: light-dark(#ffffff, #ffffff);
   --alarm-border: light-dark(#7f1d1d, #f87171);

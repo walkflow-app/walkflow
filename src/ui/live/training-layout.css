@@ -257,7 +257,7 @@
     --col-w: min(720px, calc(100vw - var(--module-w) - 32px));
     /* The window's middle, moved left only as far as needed to keep 16 px from the module */
     --col-left: min(calc((100vw - var(--col-w)) / 2), calc(100vw - var(--module-w) - 16px - var(--col-w)));
-    --ring: clamp(140px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .42), 290px);
+    --ring: clamp(140px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .42), 240px);
   }
   html[data-view="training"][data-stage="free"] body {
     background:
