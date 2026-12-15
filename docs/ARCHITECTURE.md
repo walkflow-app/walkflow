@@ -27,7 +27,7 @@ src/
   net/                the connection to other people's devices for sharing (built, off in the first release: platform/features.ts, docs/P2P.md); never the treadmill
   data/               IndexedDB storage (workouts, routes, runs)
   ui/                 everything that draws or listens
-    components/         reusable parts: dialogs, the "⋯" menu, the speed chart, element builders (el, button, iconButton)
+    components/         reusable parts: dialogs, the "⋯" menu, the speed chart, the ring and the colour of a speed (ring, pace-color), element builders (el, button, iconButton)
     settings/           settings dialog, header menus
     live/               the training view's live parts: what the treadmill reports as the app shows it (live-data), the
                         texts for its codes (treadmill-text), which of its codes are counted as error kinds (error-kinds), the figures and banner (readout, belt-banner), connecting and

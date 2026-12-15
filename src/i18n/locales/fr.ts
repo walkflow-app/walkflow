@@ -174,6 +174,7 @@ export const fr: Messages = {
   },
   chart: {
     title: 'Vitesse des 5 dernières minutes',
+    walkTitle: 'Vitesse pendant cette séance',
     start: '−5 min',
     now: 'maintenant',
   },

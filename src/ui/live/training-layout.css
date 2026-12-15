@@ -248,4 +248,62 @@
   }
   html[data-view="training"] .module-grip > span { width:44px; height:5px; border-radius:3px; background:var(--line); }
   html[data-view="training"] .module-grip:active { cursor:grabbing; }
+
+  /* Free training (spec 0020): no figure column. One column in the middle of the free width, as high as the window leaves it (the open
+     drawer keeps its room): the banner when there is one, the ring with the speed, the status line, the tiles, the drawing of the walk,
+     and the bar. `.live`, `.hero`, `.hero-speed` and `.stage` lend their children to the column. The column is the layer of everything
+     in it: above the drawer (12), below the messages (15) and the module (50). */
+  :root {
+    --col-w: min(720px, calc(100vw - var(--module-w) - 32px));
+    /* The window's middle, moved left only as far as needed to keep 16 px from the module */
+    --col-left: min(calc((100vw - var(--col-w)) / 2), calc(100vw - var(--module-w) - 16px - var(--col-w)));
+    --ring: clamp(140px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .42), 290px);
+  }
+  html[data-view="training"][data-stage="free"] body {
+    background:
+      radial-gradient(55% 45% at 38% 26%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+      radial-gradient(50% 50% at 90% 92%, color-mix(in srgb, var(--link) 8%, transparent), transparent 70%),
+      var(--bg);
+  }
+  html[data-view="training"][data-stage="free"] .main-col {
+    position:fixed; z-index:13; top:var(--hdr); left:var(--col-left); width:var(--col-w); bottom:calc(var(--dev-gap) + 16px);
+    display:grid; grid-template-columns:minmax(0, 1fr) auto; grid-template-rows:auto auto auto auto minmax(0, 1fr) auto; row-gap:12px; align-content:start;
+  }
+  html[data-view="training"][data-stage="free"] :is(.live, .hero, .hero-speed, .stage) { display:contents; }
+  html[data-view="training"][data-stage="free"] .main-col > * { grid-column:1 / -1; }
+  /* The banner is one of the column's rows (not in the middle of the window); before the first connection it is the connect panel and stands alone */
+  html[data-view="training"][data-stage="free"][data-conn] .belt-banner {
+    position:relative; inset:auto; translate:none; grid-row:1; width:auto; max-width:none; margin:0; padding:12px 20px; border-radius:18px; text-align:center;
+  }
+  html[data-view="training"][data-stage="free"][data-conn="fresh"] .belt-banner { grid-row:2 / 6; align-self:center; justify-self:center; width:fit-content; padding:20px 36px; border-radius:24px; }
+  html[data-view="training"][data-stage="free"][data-conn="fresh"] :is(.ring-wrap, .hero-stats, #stageChart, #stageFreeHint) { display:none; }
+  html[data-view="training"][data-stage="free"] .ring-wrap {
+    grid-row:2; justify-self:center; position:relative; display:grid; place-content:center; width:var(--ring); height:var(--ring); text-align:center;
+  }
+  html[data-view="training"][data-stage="free"] .ring { display:block; position:absolute; inset:0; width:100%; height:100%; }
+  html[data-view="training"][data-stage="free"] .ring :is(.ring-track, .ring-fill) { fill:none; stroke-width:6; stroke-linecap:round; }
+  html[data-view="training"][data-stage="free"] .ring-track { stroke:color-mix(in srgb, var(--fg) 12%, transparent); }
+  html[data-view="training"][data-stage="free"] .ring-fill { stroke:var(--accent); transition:stroke-dasharray .5s ease, stroke .5s ease; }
+  html[data-view="training"][data-stage="free"] .ring-tick { stroke:var(--fg); stroke-width:2.6; stroke-linecap:round; }
+  html[data-view="training"][data-stage="free"] .ring-wrap .v { position:relative; font-size:calc(var(--ring) * .36); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; text-shadow:none; }
+  html[data-view="training"][data-stage="free"] .ring-wrap .l { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  html[data-view="training"][data-stage="free"] .ring-unit { display:block; position:relative; margin-top:calc(var(--ring) * .03); font-size:calc(var(--ring) * .08); color:var(--mute); }
+  html[data-view="training"][data-stage="free"] .status-line { grid-row:3; margin:0; text-align:center; text-shadow:none; flex-shrink:0; }
+  html[data-view="training"][data-stage="free"] .hero-stats { grid-row:4; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:10px; }
+  html[data-view="training"][data-stage="free"] .hero-stats .stat {
+    display:grid; gap:2px; padding:10px 6px; text-align:center; background:var(--card); border:1px solid var(--card-border); border-radius:14px; box-shadow:0 2px 8px rgba(0, 0, 0, .06);
+  }
+  html[data-view="training"][data-stage="free"] .hero-stats .stat[hidden] { display:none; }
+  html[data-view="training"][data-stage="free"] .hero-stats .v { font-size:clamp(1.4rem, 2.6vw, 2rem); font-weight:650; font-variant-numeric:tabular-nums; text-shadow:none; }
+  html[data-view="training"][data-stage="free"] .hero-stats .l { text-shadow:none; }
+  html[data-view="training"][data-stage="free"] #stageChart { grid-row:5; min-height:0; }
+  html[data-view="training"][data-stage="free"] #stageChart > h2 { margin:0 0 4px; text-align:center; font-size:.8rem; font-weight:500; color:var(--mute); }
+  html[data-view="training"][data-stage="free"] #stageChart .t-5min { display:none; }
+  html[data-view="training"][data-stage="free"] #stageChart .t-walk { display:inline; }
+  html[data-view="training"][data-stage="free"] #stageFreeHint, html[data-view="training"][data-stage="free"] #todayPlan:not([hidden]) {
+    grid-row:6; margin:0; padding:12px 16px; background:var(--card); border:1px solid var(--card-border); border-radius:14px; box-shadow:0 2px 8px rgba(0, 0, 0, .06);
+  }
+  html[data-view="training"][data-stage="free"] #stageFreeHint[hidden] { display:none; }
+  html[data-view="training"][data-stage="free"] .main-col:has(#todayPlan:not([hidden])) #stageFreeHint { grid-column:1; border-radius:14px 0 0 14px; border-right:0; }
+  html[data-view="training"][data-stage="free"] #todayPlan:not([hidden]) { grid-column:2; display:flex; align-items:center; gap:12px; border-radius:0 14px 14px 0; }
 }

@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createResumeState } from '../../core/training/resume';
 import { ProgramRunner, type ProgramStep } from '../../core/training/program';
-import { setupStage, type StageHost } from './stage';
+import { setupStage, stageKind, type StageHost } from './stage';
 
 // No DOM in the tests: every element the stage writes to is a plain object
 function stubDocument() {
   const elements = new Map<string, object>();
   vi.stubGlobal('document', {
+    documentElement: { dataset: {} },
     getElementById(id: string) {
       let el = elements.get(id);
       if (!el) {
@@ -347,5 +348,21 @@ describe('a route continues from the distance walked, not from the start', () =>
     expect(r.routes.restart).toHaveBeenCalledTimes(2);
     r.end(null);
     await b;
+  });
+});
+
+describe('stageKind: which screen the stage is (data-stage on <html>, spec 0020)', () => {
+  it('free training is nothing chosen, a workout is the steps, everything else is a route', () => {
+    expect(stageKind(null, 'chart')).toBe('free');
+    expect(stageKind('workout', 'interval')).toBe('workout');
+    expect(stageKind('route', 'map')).toBe('route');
+  });
+
+  it('a route without its map is a route, not free training, so it keeps today\'s screen', () => {
+    expect(stageKind('route', 'chart')).toBe('route');
+  });
+
+  it('a workout that runs is a workout whatever else is chosen', () => {
+    expect(stageKind(null, 'interval')).toBe('workout');
   });
 });

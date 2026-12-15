@@ -174,6 +174,7 @@ const readout = setupReadout({
   inclineWanted: () => incline.wanted(),
   inclineShowsLevels: () => incline.showsLevels(),
   inclineLevel: pct => incline.levelOf(pct),
+  presets: speed.presets,
 });
 
 // The tab goes to the background, the page is closed: keep the screen on while connected, warn or pause, save the run

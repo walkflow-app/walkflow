@@ -166,9 +166,96 @@ export function matches(n: Node, sel: string): boolean {
 }
 
 const rulesFor = (rules: Rule[], n: Node) => rules.filter(r => matches(n, r.selector));
+
+/** Which screen (`html[data-stage]`: free, workout, route) and which mode a rule is looked at in */
+export interface Context { stage?: string; devtools?: boolean }
+
+/** Whether a rule's selector can apply in a context: a `[data-stage="x"]` of another screen, or a developer-mode condition that
+ *  does not hold, makes it not apply. Conditions the checker cannot know are assumed true. */
+export function ruleApplies(selector: string, ctx: Context): boolean {
+  for (const m of selector.matchAll(/(:not\()?\[data-stage="([\w-]+)"\]/g)) {
+    const same = ctx.stage === m[2];
+    if (m[1] ? same : !same) return false;
+  }
+  for (const m of selector.matchAll(/(:not\()?\[data-devtools="1"\]/g)) {
+    if (ctx.devtools === undefined) continue;
+    if (m[1] ? ctx.devtools : !ctx.devtools) return false;
+  }
+  return true;
+}
 const isLarge = (r: Rule) => r.media !== null && r.media.replace(/\s+/g, ' ') === LARGE_MEDIA;
 
 // ---------- the contract ----------
+
+const STAGES = ['free', 'workout', 'route'];
+/** What the column's size must name, so it leaves room for the module and the developer drawer */
+const KEEP_VARS = new Set(['--module-w', '--dev-gap']);
+
+/** The decls that apply to a node in a screen: rules without a media query and the large ones, in source order */
+function appliedIn(rules: Rule[], n: Node, ctx: Context): Record<string, string> {
+  const m: Record<string, string> = {};
+  for (const r of rulesFor(rules, n).filter(x => (x.media === null || isLarge(x)) && ruleApplies(x.selector, ctx))) Object.assign(m, r.decls);
+  return m;
+}
+
+function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Record<string, string>) {
+  const col = findAll(root, n => n.classes.includes('main-col'))[0];
+  if (!col) return;
+  const vars: Record<string, string> = {};
+  for (const r of rules.filter(x => x.selector === ':root')) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith('--')) vars[k] = v;
+  const resolve = (v: string) => { let out = v; for (let i = 0; i < 5; i++) out = out.replace(/var\((--[\w-]+)\)/g, (all, name: string) => (KEEP_VARS.has(name) || vars[name] === undefined ? all : vars[name])); return out; };
+  const one = (cls: string) => findAll(root, n => n.classes.includes(cls))[0];
+  const drawer = one('more');
+  const messages = findAll(root, n => n.id === 'messages')[0];
+  const banner = findAll(root, n => n.id === 'beltBanner')[0];
+  const status = one('status-line');
+
+  // What holds the banner or the status line, up to the column
+  const holders = new Set<Node>([col]);
+  for (const part of [banner, status]) if (part) for (const a of ancestors(part)) if (a === col || ancestors(a).includes(col)) holders.add(a);
+  // What must stay visible: the status line, the banner, the alarms and what holds them
+  const warners = new Set<Node>();
+  for (const w of [status, banner, ...['alarm', 'stopAlarm', 'unsupported', 'hiddenBanner'].map(id => findAll(root, n => n.id === id)[0])]) if (w) { warners.add(w); for (const a of ancestors(w)) warners.add(a); }
+
+  for (const stage of STAGES) {
+    const ctx: Context = { stage, devtools: false };
+    const mine = appliedIn(rules, col, ctx);
+    const forThisScreen = rulesFor(rules, col).some(r => ruleApplies(r.selector, ctx) && r.selector.includes(`[data-stage="${stage}"]`));
+    if (!forThisScreen) continue;
+    const where = `the column (.main-col) in ${stage} training`;
+    if (mine.position !== 'fixed') bad.push(`${where} must be position: fixed in the large layout (the banner and the status line lie in it)`);
+    // The layer of the column is the layer of the banner in it
+    const z = Number(mine['z-index']);
+    const drawerZ = drawer ? Number(appliedIn(rules, drawer, ctx)['z-index'] ?? 0) : 0;
+    const messagesZ = messages ? Number(appliedIn(rules, messages, ctx)['z-index'] ?? 0) : 0;
+    const moduleZ = Number(moduleDecls['z-index']);
+    if (!(z > drawerZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be above the developer drawer (${drawerZ})`);
+    if (!(z < messagesZ && z < moduleZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be below the messages and the module (${messagesZ}, ${moduleZ})`);
+    // Room for the module and the developer drawer
+    for (const p of ['width', 'left']) if (!/var\(--module-w\)/.test(resolve(mine[p] ?? ''))) bad.push(`${where} must keep room for the module: its ${p} must name var(--module-w)`);
+    if (!/var\(--dev-gap\)/.test(resolve(mine.bottom ?? ''))) bad.push(`${where} must keep room for the developer drawer: its bottom must name var(--dev-gap)`);
+  }
+
+  // Nothing traps or clips the column or what holds the banner and the status line (the document and the body may clip to the window)
+  for (const n of holders) for (const r of rulesFor(rules, n)) {
+    for (const [p, test] of Object.entries(TRAPPING)) if (p !== 'will-change' || n !== col) { const v = r.decls[p]; if (v !== undefined && test(v)) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${v} on the column or what holds the banner (it traps or clips what warns)`); }
+    for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the column or what holds the banner or the status line (it clips what warns)`);
+  }
+  // The status line cannot shrink away
+  if (status) for (const r of rulesFor(rules, status)) {
+    for (const p of ['height', 'max-height']) if (/^0(px|%|em|rem)?$/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the status line`);
+    for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the status line, so it can be cut off`);
+  }
+  // Nothing that warns is hidden: not the status line, the banner, the alarms or what holds them. Allowed: another view than training,
+  // an empty line (nothing to say), what the hidden attribute does anyway
+  // (`.hint` is a class of many small texts; a rule for those is not a rule for the status line, which also has its own class and id)
+  for (const n of warners) for (const r of rulesFor(rules, { ...n, classes: n.classes.filter(k => k !== 'hint') })) {
+    if (ALLOWED_ANCESTOR_HIDING.test(r.selector) || /\[data-view="(?!training")/.test(r.selector) || /:empty\b/.test(r.selector) || /\[hidden\]/.test(r.selector)) continue;
+    if (r.decls.display === 'none' || r.decls.visibility === 'hidden' || (r.decls.opacity !== undefined && Number(r.decls.opacity) === 0)) bad.push(`${r.file}: "${r.selector}" hides what warns (the status line, the banner or an alarm, or what holds them)`);
+  }
+  // A rule of a screen names the training view too, so it cannot leak into another view
+  for (const r of rules) if (/\[data-stage=/.test(r.selector) && !/\[data-view="training"\]/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" names data-stage without [data-view="training"]`);
+}
 
 export interface ContractInput {
   html: string;
@@ -282,10 +369,21 @@ export function checkLayoutContract(input: ContractInput): string[] {
   }
   const banner = findAll(root, n => n.id === 'beltBanner')[0];
   if (banner) {
-    const m: Record<string, string> = {};
-    for (const r of rulesFor(rules, banner).filter(isLarge)) Object.assign(m, r.decls);
-    if (!/var\(--module-w\)/.test(m.right ?? '')) bad.push('the belt banner must keep right: var(--module-w)');
+    // A banner that lies in the column (position: relative) takes its width from it; any other must keep clear of the module itself
+    const keepsClear = STAGES.every(stage => {
+      const ctx = { stage, devtools: false };
+      const mine = rulesFor(rules, banner).filter(r => ruleApplies(r.selector, ctx));
+      const large: Record<string, string> = {}, all: Record<string, string> = {};
+      for (const r of mine.filter(isLarge)) Object.assign(large, r.decls);
+      for (const r of mine.filter(x => x.media === null || isLarge(x))) Object.assign(all, r.decls);
+      return /var\(--module-w\)/.test(large.right ?? '') || /^(relative|static)$/.test(all.position ?? '');
+    });
+    if (!keepsClear) bad.push('the belt banner must keep right: var(--module-w)');
   }
+
+  // 4b. The one column of free training and the workout (spec 0020): `.main-col` is fixed, `.live`, `.hero` and `.stage` are
+  // `display: contents` in it. Looked at per screen (`data-stage`): what the banner and the status line need, they get in each.
+  checkColumn(root, rules, bad, merged);
 
   // 5. Quiet mode hides only the safety notice, developer mode only the console and the log
   for (const r of rules) {
