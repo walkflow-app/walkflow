@@ -4,8 +4,7 @@
 
 import type { RunRecorder, RunTag } from '../../core/history/runs';
 import { routeDescription, routeName, routePlace } from '../../core/routes/route-text';
-import { fmtDistance, fmtLength, fmtTime, programLength, type ProgramRunner, type ProgramStep } from '../../core/training/program';
-import { timeLeftTotal } from '../../core/training/interval';
+import { fmtDistance, fmtLength, programLength, type ProgramRunner, type ProgramStep } from '../../core/training/program';
 import { progressToFrom, resumeChoice, resumeSteps, type ResumeFrom, type ResumeState } from '../../core/training/resume';
 import { ACTIVE_STORAGE_KEY, readActive, type Active } from '../../core/training/selection';
 import type { Treadmill } from 'ftms-treadmill';
@@ -117,10 +116,8 @@ export function setupStage(host: StageHost) {
     $('shKind').textContent = kind === 'workout' ? t.history.tagWorkout : t.history.tagRoute;
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
     $('shPlace').textContent = route ? routePlace(route.route, lang) ?? '' : '';
-    const totalLeft = runningSteps && workout ? timeLeftTotal(workout.steps, p) : null;
-    $('shInfo').textContent = workout
-      ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) + (totalLeft !== null ? ` · ${t.interval.totalLeft(fmtTime(totalLeft))}` : '')
-      : route?.info ?? '';
+    // (The time left of the whole workout is under the ring in a large window, and in the small panel under the step's time)
+    $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) : route?.info ?? '';
     const desc = route ? routeDescription(route.route, lang) : workout?.description ?? null;
     $('shDesc').textContent = desc?.text ?? '';
     $('shDesc').hidden = !desc;
@@ -130,9 +127,13 @@ export function setupStage(host: StageHost) {
     clear.disabled = runner.active;
 
     $('stageInterval').hidden = mode !== 'interval';
-    $('workoutCard').hidden = mode !== 'interval';
     if (runningSteps) interval.render(p, host.tm.state.target, host.actualSpeed());
-    else if (workout) interval.renderPreview(workout.steps);
+    else if (workout) {
+      // Not running: not started, or ended by Pause or Stop. With Start about to continue or ask, the blocks and the ring stay where the walk ended
+      const memory = host.resume.memory();
+      const from = memory && resumeChoice(memory, { kind: 'workout', id: workout.id, steps: workout.steps }) !== 'fresh' ? memory.from : null;
+      interval.renderPreview(workout.steps, from);
+    }
     $('stageChart').hidden = mode !== 'chart';
     $('stageFreeHint').hidden = kind !== null;
     // The label stays "Start" (a longer one does not fit the button); what it starts is the tooltip
@@ -180,7 +181,7 @@ export function setupStage(host: StageHost) {
     onBegin?.();
     const token = recorder.begin(tag);
     const mine = activeRun = { kind: tag.kind, name: tag.name };
-    // The strip and the card are those of the steps as they were chosen; a resumed run keeps what was walked of them
+    // The blocks and the ring are those of the steps as they were chosen; a resumed run keeps what was walked of them
     interval.reset(steps, base);
     host.resume.begin();
     // Start stays locked while it runs; a belt that stands still ends it (the treadmill watches while it runs)
@@ -193,7 +194,8 @@ export function setupStage(host: StageHost) {
       const from: ResumeFrom | null = !p ? null : walked ? { index: 0, done: { meters: walked() } } : progressToFrom(base, p);
       host.resume.end(from ? { kind: tag.kind, id: tag.id, steps, from } : null);
     }
-    render();
+    // A drawing that throws must not keep the run from being saved or Start from unlocking
+    try { render(); } catch { /* display only */ }
     recorder.complete(token, result === 'finished');
     if (!runner.active) host.tm.setProgramActive(false);
     // The run is saved by now (or has failed): today's goal in the route card may have moved

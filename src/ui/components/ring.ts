@@ -19,6 +19,29 @@ export function ringTick(fraction: number, r: number, half: number): { x1: numbe
   return { x1: inner.x, y1: inner.y, x2: outer.x, y2: outer.y };
 }
 
+const DASH = 1.4;
+const GAP = 1.2;
+
+/** `stroke-dasharray` for the arc drawn dashed: dashes up to the filled part, then one gap longer than the rest of the path */
+export function ringDashes(fraction: number): string {
+  const total = ringFill(fraction) * 100;
+  if (!(total > 0)) return '0 100';
+  const parts: number[] = [];
+  let at = 0;
+  while (at < total) {
+    const d = Math.min(DASH, total - at);
+    parts.push(d);
+    at += d;
+    if (at >= total - 1e-9) break;
+    const gap = Math.min(GAP, total - at);
+    parts.push(gap);
+    at += gap;
+  }
+  // The loop may end after a gap: an empty dash keeps dash and gap in pairs, so the pattern does not repeat
+  if (parts.length % 2 === 0) parts.push(0);
+  return `${parts.map(v => v.toFixed(2)).join(' ')} 100`;
+}
+
 export interface RingState {
   /** 0..1 */
   fraction: number;
@@ -35,7 +58,7 @@ export function drawRing(root: Element, s: RingState): void {
   const fill = root.querySelector<SVGElement>('.ring-fill');
   const tick = root.querySelector<SVGElement>('.ring-tick');
   if (fill) {
-    fill.setAttribute('stroke-dasharray', `${(ringFill(s.fraction) * 100).toFixed(2)} 100`);
+    fill.setAttribute('stroke-dasharray', s.dashed ? ringDashes(s.fraction) : `${(ringFill(s.fraction) * 100).toFixed(2)} 100`);
     fill.style.stroke = s.color;
     fill.classList.toggle('ring-dashed', s.dashed === true);
   }

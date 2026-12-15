@@ -78,7 +78,7 @@ const history = setupHistory({
   onRestored: () => { void workouts.reload(); void routes.reload(); },
 });
 const recorder = history.recorder;
-const interval = setupInterval();
+const interval = setupInterval({ presets: () => speed.presets() });
 // The lock closed the dialog: the limit and step fields show what is in force again, not a value typed into them
 const settings = setupSettings(() => speed.relabel());
 const devDrawer = setupDevDrawer();

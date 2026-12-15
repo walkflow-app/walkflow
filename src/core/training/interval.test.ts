@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endingSoon, stepBars, timeLeftTotal, tracePath, traceX, upcoming, workoutPosition } from './interval';
+import { endingSoon, stepBars, stepLeft, traceX, upcoming, workoutPosition, workoutView } from './interval';
 import type { ProgramProgress, ProgramStep } from './program';
 
 describe('stepBars', () => {
@@ -122,42 +122,99 @@ describe('traceX: where the walked speed is drawn along the blocks', () => {
   });
 });
 
-describe('timeLeftTotal: the time left of the whole workout, only when every step is timed', () => {
-  const timed: ProgramStep[] = [{ sec: 60, speed: 2 }, { sec: 120, speed: 4 }, { sec: 30, speed: 3 }];
+describe('stepLeft: what is left of a step as it was chosen, for the ring', () => {
+  const steps: ProgramStep[] = [{ sec: 300, speed: 3 }, { meters: 800, speed: 4 }];
 
-  it('is the whole length before the start, and the rest of the step plus the steps after it while it runs', () => {
-    expect(timeLeftTotal(timed, progress(timed, -1, null))).toBe(210);
-    expect(timeLeftTotal(timed, progress(timed, 1, { sec: 50 }))).toBe(80);
-    expect(timeLeftTotal(timed, progress(timed, 2, { sec: 5 }))).toBe(5);
+  it('is the whole step before it is entered, and what the share leaves of a time step', () => {
+    expect(stepLeft(steps, { index: 0, share: 0 })).toEqual({ sec: 300 });
+    expect(stepLeft(steps, { index: 0, share: 0.25 })).toEqual({ sec: 225 });
+    expect(stepLeft(steps, { index: 0, share: 1 })).toEqual({ sec: 0 });
   });
 
-  it('counts from the steps that are left when the run was resumed', () => {
-    const rest: ProgramStep[] = [{ sec: 40, speed: 2 }, timed[1]!, timed[2]!];
-    expect(timeLeftTotal(timed, progress(rest, 0, { sec: 10 }))).toBe(160);
+  it('is metres for a distance step', () => {
+    expect(stepLeft(steps, { index: 1, share: 0.5 })).toEqual({ meters: 400 });
   });
 
-  it('is nothing when one step has no time, also one that is already done', () => {
-    const mixed: ProgramStep[] = [{ meters: 100, speed: 3 }, { sec: 60, speed: 3 }];
-    expect(timeLeftTotal(mixed, progress(mixed, 1, { sec: 20 }))).toBeNull();
-    expect(timeLeftTotal(mixed, progress(mixed, 0, { meters: 50 }))).toBeNull();
+  it('is nothing before the first step and for a step that is not there', () => {
+    expect(stepLeft(steps, { index: -1, share: 0 })).toBeNull();
+    expect(stepLeft(steps, { index: 5, share: 0 })).toBeNull();
   });
 
-  it('is nothing for no steps', () => {
-    expect(timeLeftTotal([], progress([], -1, null))).toBeNull();
+  it('rounds to whole seconds and metres, and stays inside the step', () => {
+    expect(stepLeft(steps, { index: 0, share: 1 / 3 })).toEqual({ sec: 200 });
+    expect(stepLeft(steps, { index: 0, share: -1 })).toEqual({ sec: 300 });
+    expect(stepLeft(steps, { index: 0, share: 7 })).toEqual({ sec: 0 });
   });
 });
 
-describe('tracePath', () => {
-  it('is empty without points', () => {
-    expect(tracePath([], 100)).toBe('');
+describe('workoutView: what the ring, the line above it and the blocks show', () => {
+  const timed: ProgramStep[] = [{ sec: 300, speed: 3 }, { sec: 60, speed: 5 }, { sec: 120, speed: 4 }];
+  const mixed: ProgramStep[] = [{ sec: 300, speed: 3 }, { meters: 200, speed: 4 }];
+
+  it('before the start: the ring is full, "First" and the first step, the whole workout in total, nothing blinks', () => {
+    const v = workoutView(timed, null, null);
+    expect(v.pos.index).toBe(-1);
+    expect(v.left).toBeNull();
+    expect(v.fraction).toBe(1);
+    expect(v.totalSec).toBe(480);
+    expect(v.lead).toEqual({ kind: 'first', step: timed[0] });
+    expect(v.ending).toBe(false);
+    expect(v.stepSpeed).toBe(3);
   });
 
-  it('joins the points of one stretch with lines', () => {
-    expect(tracePath([{ x: 0, y: 10 }, { x: 0.5, y: 20 }], 100)).toBe('M0.0,10.0 L50.0,20.0');
+  it('in a time step: the time left, the ring empties with it, "Next" names the following step, the total counts the rest', () => {
+    const v = workoutView(timed, null, progress(timed, 0, { sec: 240 }));
+    expect(v.left).toEqual({ sec: 240 });
+    expect(v.fraction).toBeCloseTo(0.8);
+    expect(v.lead).toEqual({ kind: 'next', step: timed[1] });
+    expect(v.totalSec).toBe(240 + 60 + 120);
+    expect(v.stepSpeed).toBe(3);
   });
 
-  it('starts a new stretch after a gap, so a pause is not drawn as a drop to zero and back', () => {
-    const d = tracePath([{ x: 0, y: 10 }, { x: 0.25, y: 10 }, { x: 0.25, y: 12, gap: true }, { x: 0.5, y: 12 }], 100);
-    expect(d).toBe('M0.0,10.0 L25.0,10.0 M25.0,12.0 L50.0,12.0');
+  it('the last 10 seconds of a timed step are ending', () => {
+    expect(workoutView(timed, null, progress(timed, 0, { sec: 10 })).ending).toBe(true);
+    expect(workoutView(timed, null, progress(timed, 0, { sec: 11 })).ending).toBe(false);
+  });
+
+  it('in a distance step: the distance left, no total (a distance step cannot be told in seconds), never ending', () => {
+    const v = workoutView(mixed, null, progress(mixed, 1, { meters: 50 }));
+    expect(v.left).toEqual({ meters: 50 });
+    expect(v.fraction).toBeCloseTo(0.25);
+    expect(v.totalSec).toBeNull();
+    expect(v.ending).toBe(false);
+  });
+
+  it('in the last step: "This is the last step"', () => {
+    expect(workoutView(timed, null, progress(timed, 2, { sec: 100 })).lead).toEqual({ kind: 'last', step: undefined });
+  });
+
+  it('a resumed run counts in the steps as they were chosen: the ring empties over the whole step, not over what was left of it', () => {
+    const rest: ProgramStep[] = [{ sec: 200, speed: 3 }, timed[1]!, timed[2]!];
+    const v = workoutView(timed, { index: 0, done: { sec: 100 } }, progress(rest, 0, { sec: 150 }));
+    expect(v.pos).toEqual({ index: 0, share: 0.5 });
+    expect(v.left).toEqual({ sec: 150 });
+    expect(v.fraction).toBe(0.5);
+    expect(v.totalSec).toBe(150 + 60 + 120);
+  });
+
+  it('after Pause or Stop (a preview with the memory): the ring shows what is left of the step, the next step above, nothing blinks', () => {
+    const v = workoutView(timed, { index: 1, done: { sec: 20 } }, null);
+    expect(v.pos).toEqual({ index: 1, share: 20 / 60 });
+    expect(v.left).toEqual({ sec: 40 });
+    expect(v.fraction).toBeCloseTo(40 / 60);
+    expect(v.lead).toEqual({ kind: 'next', step: timed[2] });
+    expect(v.totalSec).toBe(40 + 120);
+    expect(v.ending).toBe(false);
+  });
+
+  it('a finished or never started workout has no memory: it is the start again', () => {
+    expect(workoutView(timed, null, null).fraction).toBe(1);
+  });
+
+  it('no steps: nothing', () => {
+    const v = workoutView([], null, null);
+    expect(v.lead.kind).toBe('none');
+    expect(v.totalSec).toBeNull();
+    expect(v.stepSpeed).toBeNull();
   });
 });

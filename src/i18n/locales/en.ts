@@ -202,12 +202,9 @@ export const en = {
     timeLeft: 'left',
     distanceLeft: 'to go',
     next: 'Next',
+    first: 'First',
     lastStep: 'This is the last step',
-    stepOf: (step: number, of: number) => `Step ${n(step)} of ${n(of)}`,
     totalLeft: (rest: string) => `${rest} left in total`,
-    startTotal: (len: string) => `Workout of ${len}`,
-    nextStep: (detail: string) => `Next: ${detail}`,
-    firstStep: (detail: string) => `First: ${detail}`,
     label: 'Workout progress',
   },
   workouts: {

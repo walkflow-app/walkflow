@@ -247,7 +247,9 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
     // The banner and the status line are rows of their own, not the first (the message column lies over it, with its notices) and
     // before the drawing, which is the row that gives way and scrolls first: they never are
     const rowOf = (n: Node | undefined) => { const v = n ? /^(\d+)/.exec(appliedIn(rules, n, ctx)['grid-row'] ?? '') : null; return v ? Number(v[1]) : null; };
-    const chartRow = rowOf(findAll(root, n => n.id === 'stageChart')[0]);
+    // The drawing: the walk's chart in free training, the blocks in a workout
+    const drawingRows = [findAll(root, n => n.id === 'stageChart')[0], one('iv-blocks')].map(rowOf).filter((v): v is number => v !== null);
+    const chartRow = drawingRows.length ? Math.min(...drawingRows) : null;
     for (const [part, name] of [[banner, 'the belt banner'], [status, 'the status line']] as const) {
       if (!part) continue;
       const row = rowOf(part);

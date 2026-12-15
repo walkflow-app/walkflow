@@ -204,12 +204,9 @@ export const fr: Messages = {
     timeLeft: 'restant',
     distanceLeft: 'restant',
     next: 'Ensuite',
+    first: 'D’abord',
     lastStep: 'C’est la dernière étape',
-    stepOf: (step: number, of: number) => `Étape ${n(step)} sur ${n(of)}`,
     totalLeft: (rest: string) => `encore ${rest} au total`,
-    startTotal: (len: string) => `Séance de ${len}`,
-    nextStep: (detail: string) => `Ensuite : ${detail}`,
-    firstStep: (detail: string) => `D’abord : ${detail}`,
     label: 'Progression de la séance',
   },
   workouts: {

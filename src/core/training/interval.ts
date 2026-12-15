@@ -83,19 +83,48 @@ export function traceX(original: readonly ProgramStep[], pos: WorkoutPosition): 
   return clamp01(before + own * clamp01(pos.share));
 }
 
-/** A point of the walked line: x along the width of the blocks (0..1), y in the strip; `gap` starts a new stretch (after a pause) */
-export interface TracePoint { x: number; y: number; gap?: boolean }
-
-/** The walked line as an SVG path: one stretch from point to point, a new one wherever a point says `gap` */
-export function tracePath(points: readonly TracePoint[], width: number): string {
-  return points.map((p, i) => `${i === 0 || p.gap ? 'M' : 'L'}${(p.x * width).toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+/** What is left of the step at a position, as it was chosen (whole seconds or metres); null before the first step */
+export function stepLeft(original: readonly ProgramStep[], pos: WorkoutPosition): { sec: number } | { meters: number } | null {
+  const s = original[pos.index];
+  if (!s) return null;
+  const rest = 1 - clamp01(pos.share);
+  return s.sec !== undefined ? { sec: Math.round(s.sec * rest) } : { meters: Math.round(s.meters * rest) };
 }
 
-/** Seconds left of the whole workout; null unless every step is timed (a distance step cannot be told in seconds) */
-export function timeLeftTotal(original: readonly ProgramStep[], p: ProgramProgress): number | null {
-  if (!original.length || !original.every(s => s.sec !== undefined)) return null;
-  const rest = (from: number) => p.steps.slice(from).reduce((a, s) => a + (s.sec ?? 0), 0);
-  if (p.index < 0) return rest(0);
-  if (!p.left || !('sec' in p.left)) return null;
-  return Math.max(0, p.left.sec) + rest(p.index + 1);
+/** What the ring, the line above it and the blocks show for a workout (spec 0020). Pure: interval-ui.ts only paints it. */
+export interface WorkoutView {
+  pos: WorkoutPosition;
+  /** What is left of the step, as chosen; null before the first step (the ring then shows the whole workout) */
+  left: { sec: number } | { meters: number } | null;
+  /** How full the ring is: what is left of the step (1 = the whole step, and before the start) */
+  fraction: number;
+  /** The last 10 seconds of a timed step, while it runs (never in a preview after Pause or Stop) */
+  ending: boolean;
+  /** Seconds left of the whole workout, only when every step is timed */
+  totalSec: number | null;
+  /** The small line above the ring: the first step before the start, the next one, or that this is the last */
+  lead: { kind: 'first' | 'next' | 'last' | 'none'; step?: ProgramStep };
+  /** The speed of the step the ring is for (its colour); null without steps */
+  stepSpeed: number | null;
+}
+
+/**
+ * `original` are the steps as chosen, `base` where the run before this one ended (a resumed run, or the memory after Pause or Stop),
+ * `p` the run in progress, null for a preview (not started, or ended: then the ring shows what the memory says, or the start again).
+ */
+export function workoutView(original: readonly ProgramStep[], base: ResumeFrom | null, p: ProgramProgress | null): WorkoutView {
+  const pos = p ? workoutPosition(original, base, p) : workoutPosition(original, base, { phase: 'countdown', steps: original, index: -1, fraction: 0, left: null });
+  const left = stepLeft(original, pos);
+  const timed = original.length > 0 && original.every(s => s.sec !== undefined);
+  const after = original.slice(pos.index + 1).reduce((a, s) => a + (s.sec ?? 0), 0);
+  const totalSec = !timed ? null : left && 'sec' in left ? left.sec + after : pos.index < 0 ? after : null;
+  const next = original[pos.index + 1];
+  const lead: WorkoutView['lead'] = !original.length ? { kind: 'none' } : pos.index < 0 ? { kind: 'first', step: original[0] } : next ? { kind: 'next', step: next } : { kind: 'last', step: undefined };
+  return {
+    pos, left,
+    fraction: left ? 1 - clamp01(pos.share) : 1,
+    ending: p !== null && p.index >= 0 && endingSoon(p.left),
+    totalSec, lead,
+    stepSpeed: (original[Math.max(0, pos.index)] ?? original[0])?.speed ?? null,
+  };
 }
