@@ -36,6 +36,7 @@ export function setupInterval(host: IntervalHost) {
   let drawn: readonly ProgramStep[] | null = null;
   let drawnPresets = '';
   let blocks: Block[] = [];
+  let labelTexts: HTMLElement[] = [];
   /** The steps as chosen and where the run before this one ended (resumed runs); a run counts in these */
   let original: readonly ProgramStep[] | null = null;
   let base: ResumeFrom | null = null;
@@ -44,7 +45,7 @@ export function setupInterval(host: IntervalHost) {
   let fastest = 0.1;
   let leadKey = '';
 
-  const sameSteps = (a: readonly ProgramStep[], b: readonly ProgramStep[]) => JSON.stringify(a) === JSON.stringify(b);
+  const leftText = (left: { sec: number } | { meters: number }) => ('sec' in left ? fmtTime(left.sec) : fmtDistance(left.meters));
   const describe = (s: ProgramStep) => `${fmtLength({ sec: s.sec ?? 0, meters: s.meters ?? 0 })} · ${t.control.speed(s.speed)}`;
   const fixed = (v: number) => v.toFixed(2);
 
@@ -75,14 +76,15 @@ export function setupInterval(host: IntervalHost) {
     strip.replaceChildren(...blocks.flatMap(b => [b.base, b.fill]));
     // The speed of each block above it; the CSS shows it where the block is wide enough (a container query on the label)
     let at = 0;
-    $('ivLabels').replaceChildren(...bars.map((b, i) => {
+    labelTexts = [];
+    $('ivLabels').replaceChildren(...bars.map(b => {
       const label = document.createElement('div');
       label.className = 'iv-label';
       label.style.setProperty('--x', String(Math.round(at * 10000) / 10000));
       label.style.setProperty('--w', String(Math.round(b.width * 10000) / 10000));
       label.style.setProperty('--y', String(Math.round((1 - b.height * BLOCKS_SHARE) * 10000) / 10000));
       const text = document.createElement('span');
-      text.textContent = t.u.speedValue(steps[i]!.speed, 1);
+      labelTexts.push(text);
       label.append(text);
       at += b.width;
       return label;
@@ -91,6 +93,8 @@ export function setupInterval(host: IntervalHost) {
 
   function paintBlocks(steps: readonly ProgramStep[], view: WorkoutView) {
     drawStrip(steps);
+    // Written on every paint: the unit or the language may have changed since the blocks were drawn
+    labelTexts.forEach((text, i) => { text.textContent = t.u.speedValue(steps[i]!.speed, 1); });
     blocks.forEach((b, i) => {
       b.base.setAttribute('class', i < view.pos.index ? 'iv-done' : i === view.pos.index ? 'iv-now-bar' : 'iv-todo');
       const share = i < view.pos.index ? 1 : i === view.pos.index ? view.pos.share : 0;
@@ -110,7 +114,9 @@ export function setupInterval(host: IntervalHost) {
   /** The line above the ring: set only when it changes, it is a status and a step change is announced once */
   function paintLead(view: WorkoutView) {
     const { kind, step } = view.lead;
-    const key = `${kind}|${step ? describe(step) : ''}`;
+    const label = kind === 'last' ? t.interval.lastStep : kind === 'first' ? t.interval.first : kind === 'next' ? t.interval.next : '';
+    // The words are part of the key: after a change of language the line is written again
+    const key = `${kind}|${label}|${step ? describe(step) : ''}`;
     if (key === leadKey) return;
     leadKey = key;
     const lead = $('ivLead');
@@ -118,10 +124,10 @@ export function setupInterval(host: IntervalHost) {
     const strong = document.createElement('strong');
     strong.textContent = kind === 'last' ? t.interval.lastStep : describe(step!);
     if (kind === 'last') { lead.replaceChildren(strong); return; }
-    const label = document.createElement('span');
-    label.className = 'l';
-    label.textContent = kind === 'first' ? t.interval.first : t.interval.next;
-    lead.replaceChildren(label, strong);
+    const word = document.createElement('span');
+    word.className = 'l';
+    word.textContent = label;
+    lead.replaceChildren(word, strong);
   }
 
   function paintRing(steps: readonly ProgramStep[], view: WorkoutView) {
@@ -129,7 +135,7 @@ export function setupInterval(host: IntervalHost) {
     // Before the start: the whole workout, as a time when every step is timed (it fits the ring), else as time and distance, smaller
     const whole = programLength(steps);
     const wholeText = whole.meters === 0 ? fmtTime(whole.sec) : fmtLength(whole);
-    $('ivBig').textContent = left ? ('sec' in left ? fmtTime(left.sec) : fmtDistance(left.meters)) : wholeText;
+    $('ivBig').textContent = left ? leftText(left) : wholeText;
     $('ivBig').classList.toggle('iv-long', !left && whole.meters !== 0);
     $('ivBigName').textContent = left ? ('sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
     $('ivBig').classList.toggle('iv-ending', view.ending);
@@ -147,7 +153,7 @@ export function setupInterval(host: IntervalHost) {
     const step = p && p.index >= 0 ? p.steps[p.index] : undefined;
     const left = p ? p.left : view.left;
     $('ivSpeed').textContent = step ? t.u.speedValue(target ?? step.speed, 1) : steps[0] && !p ? t.u.speedValue(steps[0].speed, 1) : '–';
-    $('ivLeft').textContent = p ? (!left ? '–' : 'sec' in left ? fmtTime(left.sec) : fmtDistance(left.meters)) : fmtLength(programLength(steps));
+    $('ivLeft').textContent = p ? (!left ? '–' : leftText(left)) : fmtLength(programLength(steps));
     // The time left of the whole workout (only when every step is timed) follows the label, as it did in the line of the info bar before
     const what = !left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft;
     $('ivLeftLabel').textContent = p ? (view.totalSec !== null && what ? `${what} · ${t.interval.totalLeft(fmtTime(view.totalSec))}` : what) : t.interval.total;
@@ -165,8 +171,6 @@ export function setupInterval(host: IntervalHost) {
      * what a run counts in (`reset` does).
      */
     renderPreview(steps: readonly ProgramStep[], from: ResumeFrom | null) {
-      // Another workout than the last run's: what was walked does not belong to it
-      if (original && !sameSteps(original, steps)) { original = null; base = null; dotSpeed = null; }
       const view = workoutView(steps, from, null);
       paintSmall(steps, view, null, null);
       paintBlocks(steps, view);

@@ -6,6 +6,8 @@ import { ringDashes } from '../components/ring';
 import { paceColor } from '../components/pace-color';
 import type { ProgramProgress, ProgramStep } from '../../core/training/program';
 import { setupInterval } from './interval-ui';
+import { setLanguage, t } from '../../i18n/i18n';
+import { setUnits } from '../../i18n/units';
 
 // No DOM in the tests: a page of fakes that keep what is written to them. The workout's ring, the line above it, the blocks and the dot
 // are drawn from this module (spec 0020); it is display only and reads the runner's progress.
@@ -150,6 +152,20 @@ describe('the ring of a workout', () => {
     expect(get('ivLead').children.map(c => c.textContent)).toEqual(['This is the last step']);
   });
 
+  it('the line above the ring is written again when the language changes', () => {
+    const get = page();
+    const iv = setupInterval({ presets: () => PRESETS });
+    iv.reset(timed, null);
+    iv.render(progress(timed, 2, { sec: 100 }), 4, 4);
+    expect(get('ivLead').children[0]!.textContent).toBe('This is the last step');
+    setLanguage('de');
+    try {
+      iv.render(progress(timed, 2, { sec: 99 }), 4, 4);
+      expect(get('ivLead').children[0]!.textContent).toBe(t.interval.lastStep);
+      expect(t.interval.lastStep).not.toBe('This is the last step');
+    } finally { setLanguage('en'); }
+  });
+
   it('the line above the ring is set only when it changes (a live region would announce every second)', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
@@ -196,6 +212,18 @@ describe('the blocks of a workout', () => {
     const get = page();
     setupInterval({ presets: () => PRESETS }).renderPreview(timed, null);
     expect(get('ivLabels').children.map(l => l.children[0]!.textContent)).toEqual(['3.0', '5.0', '4.0']);
+  });
+
+  it('write the speed again in the new unit when the unit changes, without new steps', () => {
+    const get = page();
+    const iv = setupInterval({ presets: () => PRESETS });
+    iv.renderPreview(timed, null);
+    expect(get('ivLabels').children[0]!.children[0]!.textContent).toBe('3.0');
+    setUnits('imperial');
+    try {
+      iv.renderPreview(timed, null);
+      expect(get('ivLabels').children[0]!.children[0]!.textContent).toBe('1.9');
+    } finally { setUnits('metric'); }
   });
 
   it('are drawn again when the speed buttons change (the colours follow them)', () => {
@@ -314,7 +342,7 @@ describe('the markup and the styles', () => {
 
   it('the blink of the number and its reduced-motion rule cover the ring\'s number too', () => {
     expect(styleCss).toMatch(/\.iv-big\.iv-ending\s*\{[^}]*animation:\s*iv-blink/);
-    expect(styleCss).toMatch(/prefers-reduced-motion: reduce\) \{ \.iv-big\.iv-ending \{ animation:none; \} \}/);
+    expect(styleCss).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*\.iv-big\.iv-ending[^}]*\{ animation:none; \}/);
   });
 
   it('before the first connection nothing but the connect panel is on the column: the rules that hide the parts come after those that show them', () => {
