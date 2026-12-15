@@ -402,6 +402,17 @@ describe('the preview of a workout that is not running gets the memory (spec 002
     expect(lastFrom(r)).toBeNull();
   });
 
+  it('a drawing that throws at the end of a run does not keep the run from being saved or Start from unlocking', async () => {
+    const r = rig();
+    const first = r.begin();
+    await r.run(1000 + 20_000);
+    r.interval.renderPreview.mockImplementation(() => { throw new Error('no element'); });
+    r.end('continue');
+    await first;
+    expect(r.recorder.complete).toHaveBeenCalledTimes(1);
+    expect(r.runner.active).toBe(false);
+  });
+
   it('calls nothing that drives the belt: the preview is a drawing', async () => {
     const r = rig();
     const first = r.begin();

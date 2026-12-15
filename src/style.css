@@ -564,7 +564,8 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 #ivBar { width:100%; height:10px; accent-color:var(--accent); }
 .iv-strip { width:100%; height:72px; display:block; }
 .iv-blocks { position:relative; }
-/* The speed that was walked over the blocks: only in the large layout (training-layout.css) */
+/* The small layout's blocks; the large layout colours them by speed and fills them as they are walked (training-layout.css) */
+.iv-strip .iv-fill { fill:none; }
 .iv-strip .iv-todo { fill:var(--line); }
 .iv-strip .iv-done { fill:var(--accent); fill-opacity:.35; }
 .iv-strip .iv-now-bar { fill:var(--accent); }

@@ -148,7 +148,9 @@ export function setupInterval(host: IntervalHost) {
     const left = p ? p.left : view.left;
     $('ivSpeed').textContent = step ? t.u.speedValue(target ?? step.speed, 1) : steps[0] && !p ? t.u.speedValue(steps[0].speed, 1) : '–';
     $('ivLeft').textContent = p ? (!left ? '–' : 'sec' in left ? fmtTime(left.sec) : fmtDistance(left.meters)) : fmtLength(programLength(steps));
-    $('ivLeftLabel').textContent = p ? (!left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
+    // The time left of the whole workout (only when every step is timed) follows the label, as it did in the line of the info bar before
+    const what = !left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft;
+    $('ivLeftLabel').textContent = p ? (view.totalSec !== null && what ? `${what} · ${t.interval.totalLeft(fmtTime(view.totalSec))}` : what) : t.interval.total;
     $('ivLeft').classList.toggle('iv-ending', view.ending);
     $<HTMLProgressElement>('ivBar').value = p ? Math.round(p.fraction * 1000) : 0;
     const next = upcoming(steps, p ? view.pos.index : -1, NEXT_COUNT);

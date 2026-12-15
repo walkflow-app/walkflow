@@ -116,7 +116,7 @@ export function setupStage(host: StageHost) {
     $('shKind').textContent = kind === 'workout' ? t.history.tagWorkout : t.history.tagRoute;
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
     $('shPlace').textContent = route ? routePlace(route.route, lang) ?? '' : '';
-    // (The time left of the whole workout is in the ring, in the large layout and in the small panel)
+    // (The time left of the whole workout is under the ring in a large window, and in the small panel under the step's time)
     $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) : route?.info ?? '';
     const desc = route ? routeDescription(route.route, lang) : workout?.description ?? null;
     $('shDesc').textContent = desc?.text ?? '';
@@ -194,7 +194,8 @@ export function setupStage(host: StageHost) {
       const from: ResumeFrom | null = !p ? null : walked ? { index: 0, done: { meters: walked() } } : progressToFrom(base, p);
       host.resume.end(from ? { kind: tag.kind, id: tag.id, steps, from } : null);
     }
-    render();
+    // A drawing that throws must not keep the run from being saved or Start from unlocking
+    try { render(); } catch { /* display only */ }
     recorder.complete(token, result === 'finished');
     if (!runner.active) host.tm.setProgramActive(false);
     // The run is saved by now (or has failed): today's goal in the route card may have moved

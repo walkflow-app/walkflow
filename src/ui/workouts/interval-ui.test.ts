@@ -164,6 +164,19 @@ describe('the ring of a workout', () => {
   });
 });
 
+describe('the small layout\'s panel', () => {
+  it('names the time left of the whole workout after the label of the step\'s time, when every step is timed', () => {
+    const get = page();
+    const iv = setupInterval({ presets: () => PRESETS });
+    iv.reset(timed, null);
+    iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
+    expect(get('ivLeftLabel').textContent).toBe('left · 7:00 left in total');
+    iv.reset(mixed, null);
+    iv.render(progress(mixed, 0, { sec: 240 }), 3, 3);
+    expect(get('ivLeftLabel').textContent).toBe('left');
+  });
+});
+
 describe('the blocks of a workout', () => {
   it('are full colour where walked, pale ahead, and the current one fills up; the colour is that of the step\'s speed', () => {
     const get = page();

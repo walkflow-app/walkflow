@@ -90,7 +90,6 @@ export function setupReadout(host: ReadoutHost) {
       const { connected, lastMeasured } = tm.state;
       // Without a connection the current speed is unknown; do not leave the last value standing
       $('vSpeed').textContent = connected ? f(cur.speed === undefined ? undefined : toSpeed(cur.speed), 1) : '–';
-      $('vSpeedTile').textContent = $('vSpeed').textContent;
       $('vDist').textContent = f(cur.dist === undefined ? undefined : toDist(cur.dist), 2);
       const levels = host.inclineShowsLevels();
       const level = levels ? host.inclineLevel(cur.incl) : null;
@@ -106,6 +105,8 @@ export function setupReadout(host: ReadoutHost) {
       $('sbSpeed').textContent = connected && cur.speed !== undefined ? t.control.speed(cur.speed) : '–';
       $('sbMore').textContent = connected && cur.time !== undefined ? t.stopBar.more(fmtTime(cur.time), cur.dist ?? 0) : '';
       $('sbState').textContent = (lastMeasured ?? 0) > 0 ? t.stopBar.running : t.stopBar.idle;
+      // The workout's first tile; last, so that nothing before it depends on it
+      $('vSpeedTile').textContent = $('vSpeed').textContent;
     } catch { /* display only */ }
     renderRing();
   }
