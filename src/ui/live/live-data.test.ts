@@ -51,6 +51,13 @@ describe('the belt ends', () => {
     expect(r.log).toHaveBeenCalledTimes(1);
   });
 
+  it('standing still during a program ends it even when the log line cannot be drawn (its next step must not send a speed to a belt that stands)', () => {
+    const r = rig({ active: true });
+    r.log.mockImplementation(() => { throw new Error('#log missing in the DOM'); });
+    r.tm.emit('ended', { reason: 'standstill' });
+    expect(r.runner.abort).toHaveBeenCalledWith(expect.any(Function), true);
+  });
+
   it('standing still without a program ends nothing', () => {
     const r = rig({ active: false });
     r.tm.emit('ended', { reason: 'standstill' });

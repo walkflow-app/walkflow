@@ -14,6 +14,7 @@ vi.mock('../ui', () => {
   return { $: get, $button: get, log: vi.fn() };
 });
 
+import { $ } from '../ui';
 import { setupConnection, type ConnectionHost } from './connection';
 
 function rig(connect: () => Promise<unknown>) {
@@ -102,6 +103,34 @@ describe('the treadmill count', () => {
 
 // What the stage shows around the connection (conn-state.ts, data-conn on <html>): the module is hidden while it says "fresh", so
 // "fresh" must never be there while the treadmill is connected, and a break that may leave the belt running is never "fresh".
+describe('the connection alarm after a loss while the belt ran', () => {
+  const up = (r: ReturnType<typeof rig>) => { r.host.tm.state.connected = true; return Promise.resolve({}); };
+  /** What the library says when the connection breaks; its event emitter catches what a handler throws, so the rest of the handler is lost */
+  const broke = (r: ReturnType<typeof rig>) => {
+    r.host.tm.state.connected = false;
+    const handler = r.host.tm.on.mock.calls.find(c => c[0] === 'disconnected')![1] as (e: { wasRunning: boolean }) => void;
+    try { handler({ wasRunning: true }); } catch { /* the emitter swallows it */ }
+  };
+
+  it('is shown although the program\'s abort throws (the status hook draws the stage)', async () => {
+    const r = rig(() => up(r));
+    await r.conn.connect('ble');
+    $('alarm').hidden = true;
+    r.host.runner.abort.mockImplementation(() => { throw new Error('#progStatus missing in the DOM'); });
+    broke(r);
+    expect($('alarm').hidden).toBe(false);
+  });
+
+  it('is shown although the figures cannot be drawn', async () => {
+    const r = rig(() => up(r));
+    await r.conn.connect('ble');
+    $('alarm').hidden = true;
+    r.host.renderStats.mockImplementation(() => { throw new Error('#vSpeed missing in the DOM'); });
+    broke(r);
+    expect($('alarm').hidden).toBe(false);
+  });
+});
+
 describe('the demo flag (the log and the console show with the demo treadmill)', () => {
   const up = (r: ReturnType<typeof rig>) => { r.host.tm.state.connected = true; return Promise.resolve({}); };
 

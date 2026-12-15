@@ -22,13 +22,15 @@ export interface Belt {
 export function createBelt(tm: TreadmillCommands, abort: (reason: Text) => void, press?: (kind: PressKind) => void): Belt {
   // Nothing may keep a Stop or Pause from going out: a failing record is dropped
   const note = (kind: PressKind) => { try { press?.(kind); } catch { /* the memory is not worth a stop that does not go */ } };
+  // The abort of the program redraws the stage; a drawing that fails must not keep the command from going out
+  const ended = (reason: Text) => { try { abort(reason); } catch { /* the drawing is not worth a stop that does not go */ } };
   return {
     start: () => tm.start(),
-    stop: (reason?: Text) => { note('ask'); if (reason) abort(reason); return tm.stop(); },
+    stop: (reason?: Text) => { note('ask'); if (reason) ended(reason); return tm.stop(); },
     // A Pause the treadmill did not take leaves the run going: it ends some other way later, and then Start asks
     pause: (reason?: Text) => {
       note('continue');
-      if (reason) abort(reason);
+      if (reason) ended(reason);
       let sent: Promise<boolean>;
       try { sent = tm.pause(); } catch (e) { note('ask'); throw e; }
       return sent.then(ok => { if (!ok) note('ask'); return ok; }, (e: unknown) => { note('ask'); throw e; });
@@ -48,6 +50,7 @@ export interface GlobalStopHost {
 /** The desktop app's global Stop shortcut (it works while another window has the focus) */
 export function globalStop(host: GlobalStopHost): void {
   if (!host.connected()) return;
-  host.log();
+  // The Stop first: the log line is drawing, and a drawing that fails must not keep it from going out
   void host.belt.stop(host.reason);
+  try { host.log(); } catch { /* display only */ }
 }

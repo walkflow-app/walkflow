@@ -45,15 +45,16 @@ export function visibilityHandler(host: BackgroundHost, page: VisibilityPage) {
     if (page.hidden()) {
       if (host.connected() && host.maybeRunning()) {
         hiddenSince = page.now();
-        page.setTitle(t.hidden.title);
+        // The Pause first: the title and the log line are drawing, and a drawing that fails must not keep it from going out
         if (page.mode() === 'pause') {
           hiddenWhileRunning = 'paused';
-          log(t.hidden.pausingLog);
           void host.pause(() => t.hidden.pausedReason);
+          try { log(t.hidden.pausingLog); } catch { /* display only */ }
         } else {
           hiddenWhileRunning = 'warned';
-          log(t.hidden.warnLog);
+          try { log(t.hidden.warnLog); } catch { /* display only */ }
         }
+        try { page.setTitle(t.hidden.title); } catch { /* display only */ }
       }
       // After the pause command has been queued, not before
       host.flush();
