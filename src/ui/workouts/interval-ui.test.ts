@@ -305,7 +305,7 @@ describe('the markup and the styles', () => {
   });
 
   it('before the first connection nothing but the connect panel is on the column: the rules that hide the parts come after those that show them', () => {
-    const rules = [...layoutCss.matchAll(/^\s*(html\[data-view="training"\][^{]*)\{([^}]*)\}/gm)].map(m => ({ sel: m[1]!, decl: m[2]!, at: m.index! }));
+    const rules = [...layoutCss.matchAll(/^\s*(html\[data-view="training"\][^{]*)\{([^}]*)\}/gm)].map(m => ({ sel: m[1]!, decl: m[2]!, at: m.index }));
     for (const stage of ['free', 'workout']) {
       const hides = rules.filter(r => r.sel.includes(`[data-stage="${stage}"][data-conn="fresh"]`) && r.sel.includes('.hero-stats') && /display:\s*none/.test(r.decl));
       const shows = rules.filter(r => /\.hero-stats(?![\w-])/.test(r.sel) && !r.sel.includes('fresh') && /display:\s*grid/.test(r.decl) && (r.sel.includes(`[data-stage="${stage}"]`) || r.sel.includes(':not([data-stage="route"])')));
