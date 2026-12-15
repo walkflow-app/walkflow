@@ -222,6 +222,35 @@ describe('the stage layout (spec 0020)', () => {
     expect(run()).toBe('');
   });
 
+  // The workout is a screen of its own in the same column: its drawing is the blocks, its rows are its own
+  describe('the workout screen', () => {
+    const WO = 'html[data-view="training"][data-stage="workout"]';
+    const WHTML = SHTML.replace('<div id="stageChart"></div>', '<div id="stageChart"></div><div class="iv-blocks"></div>');
+    const WGOOD = SGOOD.replace(/\n}$/, `
+  ${WO} .main-col { position: fixed; z-index: 13; top: var(--hdr); left: var(--col-left); width: var(--col-w); bottom: calc(var(--dev-gap) + 24px); display: grid; overflow-y: auto; }
+  ${WO} .belt-banner { position: relative; grid-row: 4; }
+  ${WO} .status-line { flex-shrink: 0; grid-row: 3; }
+  ${WO} .iv-blocks { grid-row: 6; }
+}`);
+    const wrun = (css: string) => checkLayoutContract(input({ html: WHTML, css, style: SSTYLE })).join('\n');
+    const wadd = (rule: string) => wrun(WGOOD.replace(/\n}$/, `\n  ${rule}\n}`));
+
+    it('accepts rows of its own', () => { expect(wrun(WGOOD)).toBe(''); });
+
+    it('the banner and the status line are not in the first row and lie above the blocks, which give way first', () => {
+      expect(wadd(`${WO} .belt-banner { grid-row: 1; }`)).toMatch(/banner.*not be in the first row/);
+      expect(wadd(`${WO} .belt-banner { grid-row: 6; }`)).toMatch(/banner.*above the drawing/);
+      expect(wadd(`${WO} .status-line { grid-row: 8; }`)).toMatch(/status line.*above the drawing/);
+      expect(wrun(WGOOD.replace('position: relative; grid-row: 4;', 'position: relative;'))).toMatch(/banner.*grid-row/);
+    });
+
+    it('the column of the workout is held to the same rules as the free one', () => {
+      expect(wrun(WGOOD.replace(`${WO} .main-col { position: fixed; z-index: 13;`, `${WO} .main-col { position: fixed; z-index: 60;`))).toMatch(/workout training.*below the messages/);
+      expect(wrun(WGOOD.replace('display: grid; overflow-y: auto; }\n  ' + WO + ' .belt-banner', 'display: grid; }\n  ' + WO + ' .belt-banner'))).toMatch(/workout training.*scroll/);
+      expect(wadd(`${WO} .status-line { display: none; }`)).toMatch(/hides what warns/);
+    });
+  });
+
   it('(e) the column keeps room for the module and the drawer: its width, its left edge and its bottom name them', () => {
     expect(run({ css: SGOOD.replace('--col-w: min(720px, calc(100vw - var(--module-w) - 32px))', '--col-w: 720px') })).toMatch(/column.*--module-w/);
     expect(run({ css: SGOOD.replace('left: var(--col-left)', 'left: 0') })).toMatch(/column.*--module-w/);

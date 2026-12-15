@@ -209,12 +209,9 @@ export const uk = {
     timeLeft: 'лишилося',
     distanceLeft: 'до кінця',
     next: 'Далі',
+    first: 'Спочатку',
     lastStep: 'Це останній крок',
-    stepOf: (step: number, of: number) => `Крок ${n(step)} з ${n(of)}`,
     totalLeft: (rest: string) => `Загалом залишилось ${rest}`,
-    startTotal: (len: string) => `Тренування на ${len}`,
-    nextStep: (detail: string) => `Далі: ${detail}`,
-    firstStep: (detail: string) => `Спочатку: ${detail}`,
     label: 'Хід програми',
   },
   workouts: {

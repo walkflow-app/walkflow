@@ -90,6 +90,7 @@ export function setupReadout(host: ReadoutHost) {
       const { connected, lastMeasured } = tm.state;
       // Without a connection the current speed is unknown; do not leave the last value standing
       $('vSpeed').textContent = connected ? f(cur.speed === undefined ? undefined : toSpeed(cur.speed), 1) : '–';
+      $('vSpeedTile').textContent = $('vSpeed').textContent;
       $('vDist').textContent = f(cur.dist === undefined ? undefined : toDist(cur.dist), 2);
       const levels = host.inclineShowsLevels();
       const level = levels ? host.inclineLevel(cur.incl) : null;

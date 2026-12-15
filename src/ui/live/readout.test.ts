@@ -81,6 +81,15 @@ describe('the ring of free training', () => {
     expect(Number(tick.attrs.x1)).toBeGreaterThan(50); // 5 of 8: right of the top
   });
 
+  it('the speed is also the first tile, for the workout (its ring shows the step, not the speed)', () => {
+    const els = page();
+    setupReadout(withState(host(), { connected: true, lastMeasured: 1, effectiveMax: 8, target: 5 }, { speed: 4 })).renderStats();
+    expect(els.get('vSpeedTile')!.textContent).toBe(els.get('vSpeed')!.textContent);
+    expect(els.get('vSpeedTile')!.textContent).not.toBe('–');
+    setupReadout(withState(host(), { connected: false, effectiveMax: 8 }, { speed: 4 })).renderStats();
+    expect(els.get('vSpeedTile')!.textContent).toBe('–');
+  });
+
   it('shows the unit of the settings under the number', () => {
     const els = page();
     setupReadout(withState(host(), { connected: true, lastMeasured: 1, effectiveMax: 8, target: 5 }, { speed: 4 })).renderStats();

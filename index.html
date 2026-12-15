@@ -117,8 +117,6 @@
   </div>
   <!-- The route's card (the next waypoint, or the one the person is at) in the large layout; the old layout has it in the stage -->
   <div id="routeCard" class="banner mode-card" role="status" hidden></div>
-  <!-- The workout's card (step i of n, what is left, the next step) in the large layout; the old layout has these in the stage -->
-  <div id="workoutCard" class="banner mode-card" role="status" hidden></div>
   </div>
 
   <!-- Wide screens: main column + sticky controls on the right. Narrow screens: one column, and while connected
@@ -160,6 +158,8 @@
             <p class="hint status-line" id="progStatus" role="status"></p>
           </div>
           <div class="hero-stats">
+            <!-- The workout's first tile (its ring shows the step, not the speed); not shown elsewhere -->
+            <div class="stat stat-speed"><div class="v" id="vSpeedTile">–</div><div class="l" data-i18n="stats.speed">km/h (actual)</div></div>
             <div class="stat"><div class="v" id="vTime">–</div><div class="l" data-i18n="stats.time">Time</div></div>
             <div class="stat"><div class="v" id="vDist">–</div><div class="l" data-i18n="stats.dist">km</div></div>
             <div class="stat"><div class="v" id="vKcal">–</div><div class="l" data-i18n="stats.kcal">kcal</div></div>
@@ -203,15 +203,31 @@
           <input type="range" id="mapBrightness" min="45" max="90" step="1" value="68" data-i18n-aria="routes.mapBrightness" aria-label="Map brightness">
         </label>
         <div id="stageInterval" class="interval" role="group" aria-label="Workout progress" data-i18n-aria="interval.label" hidden>
+          <!-- Large layout (spec 0020): above the ring what comes next (or first, or that this is the last step); a status that is set only
+               when it changes, so a step change is announced once. The ring and its numbers are drawing: the digits are hidden from screen
+               readers and each has a hidden name; nothing that changes every second is a live region. -->
+          <p class="iv-lead" id="ivLead" role="status"></p>
+          <div class="iv-ring-wrap">
+            <svg class="ring" id="ivRing" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <path class="ring-track" d="M 18.89 81.11 A 44 44 0 1 1 81.11 81.11" pathLength="75"/>
+              <path class="ring-fill" d="M 18.89 81.11 A 44 44 0 1 1 81.11 81.11" pathLength="75" stroke-dasharray="0 100"/>
+              <line class="ring-tick"/>
+            </svg>
+            <div class="iv-big" id="ivBig" aria-hidden="true">–</div>
+            <span class="sr-only" id="ivBigName"></span>
+            <div class="iv-sub" id="ivSub" aria-hidden="true"></div>
+            <span class="sr-only" id="ivSubName"></span>
+          </div>
           <div class="iv-now">
             <div><div class="iv-v" id="ivSpeed">–</div><div class="l" data-i18n="interval.targetUnit">km/h target</div></div>
             <div class="iv-right"><div class="iv-v" id="ivLeft">–</div><div class="l" id="ivLeftLabel"></div></div>
           </div>
           <progress id="ivBar" max="1000" value="0"></progress>
-          <div class="iv-blocks">
-            <svg id="ivStrip" class="iv-strip" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
-            <!-- The speed that was walked, over the blocks (large layout) -->
-            <svg id="ivTrace" class="iv-trace" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div class="iv-blocks" aria-hidden="true">
+            <svg id="ivStrip" class="iv-strip" viewBox="0 0 400 60" preserveAspectRatio="none"></svg>
+            <!-- Large layout: the speed of each block above it, and a dot at the position, at the height of the actual speed -->
+            <div class="iv-labels" id="ivLabels"></div>
+            <span class="iv-dot" id="ivDot" hidden></span>
           </div>
           <div class="iv-next"><span class="l" data-i18n="interval.next">Next</span><ol id="ivNext"></ol></div>
         </div>
