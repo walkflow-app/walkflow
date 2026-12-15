@@ -143,7 +143,7 @@ describe('the checker finds a layout that breaks the contract', () => {
 describe('the stage layout (spec 0020)', () => {
   const SHTML = `<body><div class="app"><div id="messages" class="messages"><div id="alarm"><p class="alarm-text"></p></div><div id="stopAlarm"></div><div id="unsupported"></div><div id="hiddenBanner"></div></div>
   <div class="layout"><div class="main-col"><section class="live"><div class="belt-banner" id="beltBanner"><span class="bb-text"></span></div><div class="hero"><div class="hero-speed"><p class="hint status-line" id="progStatus"></p></div></div></section>
-  <section class="stage" id="stage"></section><div class="more"></div></div><div class="side" id="controlModule"><div class="module-box">
+  <section class="stage" id="stage"><div id="stageChart"></div></section><div class="more"></div></div><div class="side" id="controlModule"><div class="module-box">
   <div class="adjust"><button id="minus"></button><button id="plus"></button></div><input id="slider">
   <div class="dock-foot"><button id="start"></button><button id="pause"></button><button id="stop"></button></div></div></div></div></div></body>`;
   const SROOT = ':root { --col-w: min(720px, calc(100vw - var(--module-w) - 32px)); --col-left: min(calc((100vw - var(--col-w)) / 2), calc(100vw - var(--module-w) - 16px - var(--col-w))); }\n';
@@ -153,8 +153,10 @@ describe('the stage layout (spec 0020)', () => {
   html[data-view="training"] .more { position: fixed; z-index: 12; }
   ${FREE} .main-col { position: fixed; z-index: 13; top: var(--hdr); left: var(--col-left); width: var(--col-w); bottom: calc(var(--dev-gap) + 24px); display: grid; overflow-y: auto; }
   ${FREE} :is(.live, .hero, .hero-speed, .stage) { display: contents; }
-  ${FREE} .belt-banner { position: relative; }
-  ${FREE} .status-line { flex-shrink: 0; }
+  ${FREE} .belt-banner { position: relative; grid-row: 3; }
+  html[data-view="training"][data-stage="free"][data-conn="fresh"] .belt-banner { grid-row: 1 / 7; }
+  ${FREE} .status-line { flex-shrink: 0; grid-row: 2; }
+  ${FREE} #stageChart { grid-row: 5; }
 }`);
   const SSTYLE = STYLE + '\n.live { position: fixed; z-index: 5; }\n';
   const run = (over: { css?: string; style?: string; html?: string } = {}) => checkLayoutContract(input({ html: over.html ?? SHTML, css: over.css ?? SGOOD, style: over.style ?? SSTYLE })).join('\n');
@@ -169,6 +171,10 @@ describe('the stage layout (spec 0020)', () => {
     expect(ruleApplies('html[data-view="training"] .main-col', { stage: 'free' })).toBe(true);
     expect(ruleApplies('html[data-view="training"]:not([data-devtools="1"]) .more', { devtools: true })).toBe(false);
     expect(ruleApplies('html[data-view="training"]:not([data-devtools="1"]) .more', { devtools: false })).toBe(true);
+    expect(ruleApplies('html[data-conn="fresh"] .belt-banner', { conn: 'connected' })).toBe(false);
+    expect(ruleApplies('html[data-conn="fresh"] .belt-banner', { conn: 'fresh' })).toBe(true);
+    expect(ruleApplies('html:not([data-conn="fresh"]) #todayPlan', { conn: 'fresh' })).toBe(false);
+    expect(ruleApplies('html[data-conn="fresh"] .belt-banner', {})).toBe(true);
     expect(run({ css: SGOOD.replace(/\n}$/, '\n  html[data-view="training"][data-stage="route"] .belt-banner { z-index: 1; }\n}') })).toBe('');
   });
 
@@ -204,6 +210,16 @@ describe('the stage layout (spec 0020)', () => {
     expect(add(`${FREE} .status-line { overflow: hidden; }`)).toMatch(/status line/);
     // allowed: nothing to say, and the other views
     expect(run({ style: SSTYLE + '.status-line:empty { display: none; }\nhtml:is([data-view="history"], [data-view="routes"]) :is(.live, .stage) { display: none; }' })).toBe('');
+  });
+
+  it('(g) the banner and the status line lie in the column\'s rows below the first (the message column covers the first) and above the drawing, which gives way first', () => {
+    expect(add(`${FREE} .belt-banner { grid-row: 1; }`)).toMatch(/banner.*not be in the first row/);
+    expect(run({ css: SGOOD.replace('position: relative; grid-row: 3;', 'position: relative;') })).toMatch(/banner.*grid-row/);
+    expect(add(`${FREE} .belt-banner { grid-row: 7; }`)).toMatch(/banner.*above the drawing/);
+    expect(add(`${FREE} .status-line { grid-row: 1; }`)).toMatch(/status line.*not be in the first row/);
+    expect(add(`${FREE} .status-line { grid-row: 7; }`)).toMatch(/status line.*above the drawing/);
+    // before a connection the banner is the connect panel over the whole column: not a row of text, so not this rule
+    expect(run()).toBe('');
   });
 
   it('(e) the column keeps room for the module and the drawer: its width, its left edge and its bottom name them', () => {

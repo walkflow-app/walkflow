@@ -3,6 +3,8 @@
 // layout-contract.test.ts reads the files and fails when a rule would hide, trap, cover or move out of reach Start, Pause, Stop,
 // the speed slider and the − and + buttons. Selectors are matched by their last compound only (a rule that names a control or
 // one of its containers is judged; `*` or `:nth-child` rules that reach it by position are not, which the treadmill session covers).
+// It is a heuristic and does not catch what nobody writes by mistake: `font-size: 0` or `color: transparent` on the status line or a
+// banner text, `height: 0` on a text inside the banner, a `:not(...)` in front of the generic `.hint`.
 
 export interface Rule { media: string | null; selector: string; decls: Record<string, string>; file: string }
 export interface Node { tag: string; id: string; classes: string[]; hidden: boolean; parent: Node | null; children: Node[] }
@@ -168,13 +170,18 @@ export function matches(n: Node, sel: string): boolean {
 const rulesFor = (rules: Rule[], n: Node) => rules.filter(r => matches(n, r.selector));
 
 /** Which screen (`html[data-stage]`: free, workout, route) and which mode a rule is looked at in */
-export interface Context { stage?: string; devtools?: boolean }
+export interface Context { stage?: string; devtools?: boolean; conn?: string }
 
 /** Whether a rule's selector can apply in a context: a `[data-stage="x"]` of another screen, or a developer-mode condition that
  *  does not hold, makes it not apply. Conditions the checker cannot know are assumed true. */
 export function ruleApplies(selector: string, ctx: Context): boolean {
   for (const m of selector.matchAll(/(:not\()?\[data-stage="([\w-]+)"\]/g)) {
     const same = ctx.stage === m[2];
+    if (m[1] ? same : !same) return false;
+  }
+  for (const m of selector.matchAll(/(:not\()?\[data-conn="([\w-]+)"\]/g)) {
+    if (ctx.conn === undefined) continue;
+    const same = ctx.conn === m[2];
     if (m[1] ? same : !same) return false;
   }
   for (const m of selector.matchAll(/(:not\()?\[data-devtools="1"\]/g)) {
@@ -219,7 +226,8 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
   for (const w of [status, banner, ...['alarm', 'stopAlarm', 'unsupported', 'hiddenBanner'].map(id => findAll(root, n => n.id === id)[0])]) if (w) { ownWarners.add(w); warners.add(w); for (const d of findAll(w, x => ['strong', 'p', 'span'].includes(x.tag) || x.classes.includes('bb-text'))) warners.add(d); for (const a of ancestors(w)) warners.add(a); }
 
   for (const stage of STAGES) {
-    const ctx: Context = { stage, devtools: false };
+    // Looked at with a live connection: before one the banner is the connect panel over the whole column
+    const ctx: Context = { stage, devtools: false, conn: 'connected' };
     const mine = appliedIn(rules, col, ctx);
     const forThisScreen = rulesFor(rules, col).some(r => ruleApplies(r.selector, ctx) && r.selector.includes(`[data-stage="${stage}"]`));
     if (!forThisScreen && mine.position !== 'fixed') continue;
@@ -236,6 +244,17 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
       if (!/^(auto|scroll)$/.test(mine['overflow-y'] ?? '')) bad.push(`${where} must scroll (overflow-y: auto): the developer drawer lies in it, above its rows, so a row that does not fit would sink under the drawer`);
     } else if (!(z > drawerZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be above the developer drawer (${drawerZ})`);
     if (!(z < messagesZ && z < moduleZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be below the messages and the module (${messagesZ}, ${moduleZ})`);
+    // The banner and the status line are rows of their own, not the first (the message column lies over it, with its notices) and
+    // before the drawing, which is the row that gives way and scrolls first: they never are
+    const rowOf = (n: Node | undefined) => { const v = n ? /^(\d+)/.exec(appliedIn(rules, n, ctx)['grid-row'] ?? '') : null; return v ? Number(v[1]) : null; };
+    const chartRow = rowOf(findAll(root, n => n.id === 'stageChart')[0]);
+    for (const [part, name] of [[banner, 'the belt banner'], [status, 'the status line']] as const) {
+      if (!part) continue;
+      const row = rowOf(part);
+      if (row === null) bad.push(`${name} in ${where} needs its own grid-row`);
+      else if (row < 2) bad.push(`${name} in ${where} must not be in the first row: the message column starts there, over the column, and would cover it`);
+      else if (chartRow !== null && row >= chartRow) bad.push(`${name} in ${where} must lie above the drawing: it is the row that gives way and scrolls first`);
+    }
     // Room for the module and the developer drawer
     for (const p of ['width', 'left']) if (!/var\(--module-w\)/.test(resolve(mine[p] ?? ''))) bad.push(`${where} must keep room for the module: its ${p} must name var(--module-w)`);
     if (!/var\(--dev-gap\)/.test(resolve(mine.bottom ?? ''))) bad.push(`${where} must keep room for the developer drawer: its bottom must name var(--dev-gap)`);

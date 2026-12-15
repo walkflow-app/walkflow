@@ -254,7 +254,8 @@
      and the bar. `.live`, `.hero`, `.hero-speed` and `.stage` lend their children to the column. The column is the layer of everything
      in it: below the messages (15) and the module (50). The banner is not in the first row: the message column starts there, over the
      column, and must not cover "The belt is starting" or "Stopping". The drawer is a child of the column (index.html) and lies above its
-     rows, so the column scrolls: a row that does not fit is reached by scrolling, never lost under the drawer. */
+     rows, so the column scrolls: a row that does not fit is reached by scrolling, never lost under the drawer. Never give the column a
+     layer above the messages: an alarm of a Stop that did not get through may cover the banner for a moment, but it must be seen first. */
   :root {
     --col-w: min(720px, calc(100vw - var(--module-w) - 32px));
     /* The window's middle, moved left only as far as needed to keep 16 px from the module */
