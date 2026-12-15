@@ -20,7 +20,7 @@ src/
     routes/             routes, GPX, route packages, the texts of a route, countries, map settings
     store/              the route store: its index (strict reading, entries from package files, filter) and the check of a download
     share/              the share code and the messages and rules of an exchange with another device
-    history/            runs, statistics, CSV/TCX export
+    history/            runs, statistics, CSV/TCX export, the walk under way for the drawing of free training (walk.ts)
     usage/              the names of the anonymous usage counts (docs/USAGE.md): built from fixed parts and the guarded maker and model the treadmill reports (treadmill.ts), with their levels; errors.ts has the error kinds
     id.ts               ids of things the person creates
   platform/           pure helpers around the shell: build settings (the addresses of the route store and of the usage counter, usage-url.ts: the official repository's own counter without a build setting, none for any other repository, so a fork or a build from source sends nothing), features that are on or off, version, the logic of the desktop update (two yeses, never while connected), CSP, MIME types, dev server address, opened files
@@ -30,7 +30,7 @@ src/
     components/         reusable parts: dialogs, the "⋯" menu, the speed chart, the ring and the colour of a speed (ring, pace-color), element builders (el, button, iconButton)
     settings/           settings dialog, header menus
     live/               the training view's live parts: what the treadmill reports as the app shows it (live-data), the
-                        texts for its codes (treadmill-text), which of its codes are counted as error kinds (error-kinds), the figures and banner (readout, belt-banner), connecting and
+                        texts for its codes (treadmill-text), which of its codes are counted as error kinds (error-kinds), the figures (in free training in a large window the ring and the drawing of the walk) and the banner (readout, belt-banner), connecting and
                         disconnecting, the buttons and keys, start/pause/stop for the rest of the page (belt), the speed
                         controls and the stored limits, incline card, stage, the module (control-module, the stored position in
                         core/safety/control-position), the message column (messages), and the layout of the page in one CSS
