@@ -164,7 +164,7 @@
             <div class="stat"><div class="v" id="vDist">–</div><div class="l" data-i18n="stats.dist">km</div></div>
             <div class="stat"><div class="v" id="vKcal">–</div><div class="l" data-i18n="stats.kcal">kcal</div></div>
             <div class="stat" id="statIncl"><div class="v" id="vIncl">–</div><div class="l" data-i18n="stats.incline">Incline %</div></div>
-            <div class="stat"><div class="v" id="vHr">–</div><div class="l" data-i18n="stats.heartRate">Heart rate (bpm)</div></div>
+            <div class="stat" id="statHr" hidden><div class="v" id="vHr">–</div><div class="l" data-i18n="stats.heartRate">Heart rate (bpm)</div></div>
           </div>
         </div>
       </section>
@@ -515,6 +515,11 @@
             <option value="walk" data-i18n="settings.mapLoadWalk">when walking starts</option>
           </select>
           <span data-i18n="settings.mapLoadHint">For a chosen route. The map comes from tiles.openfreemap.org; your IP address reaches that server, so you can also wait until you walk.</span>
+        </label>
+        <label class="switch">
+          <input type="checkbox" role="switch" id="heartRateSwitch">
+          <span class="sw-track" aria-hidden="true"></span>
+          <span class="sw-text"><strong data-i18n="settings.heartRateLabel">Show heart rate</strong><span class="hint" data-i18n="settings.heartRateHint">A tile in the training view and a line in a run’s details. Off, it is only hidden: what the treadmill reports is still saved and exported.</span></span>
         </label>
         <hr>
         <label class="switch">

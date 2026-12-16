@@ -1,6 +1,6 @@
 // The settings dialog: one large modal with sections (general, safety, treadmill, data, info). The fields in it keep the ids they had
 // as cards in the page, so the code that reads and writes them (limit, backup, export …) does not depend on where
-// they sit. This file only opens and closes it, switches sections, and holds quiet mode and developer mode.
+// they sit. This file only opens and closes it, switches sections, holds quiet mode and developer mode and sets up the heart rate switch.
 // Locked while the belt runs: the limit, the ramp and the other safety values are not changed in the middle of a run.
 
 import { confirmDialog } from '../components/dialogs';
@@ -10,6 +10,7 @@ import { DEV_MODE_STORAGE_KEY, readDevMode } from '../../core/safety/dev-mode';
 import { QUIET_STORAGE_KEY, readQuiet } from '../../core/safety/quiet';
 import { lockStep } from '../../core/safety/settings-lock';
 import { $, $button, $input } from '../ui';
+import { setupHeartRate } from './heart-rate';
 import { store } from '../store';
 
 export type SettingsTab = 'general' | 'safety' | 'treadmill' | 'data' | 'info';
@@ -27,6 +28,8 @@ export function setupSettings(onLockClose: () => void = () => {}) {
   let devMode = readDevMode(store.get(DEV_MODE_STORAGE_KEY));
   const devListeners: ((on: boolean) => void)[] = [];
   let quiet = readQuiet(store.get(QUIET_STORAGE_KEY));
+
+  setupHeartRate();
 
   function showTab(name: SettingsTab, focus = false) {
     for (const [n, b] of tabs) {

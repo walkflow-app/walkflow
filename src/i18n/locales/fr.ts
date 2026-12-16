@@ -551,6 +551,8 @@ export const fr: Messages = {
       'Ne l’activez que si vous connaissez bien l’application et votre tapis. Vous pouvez le désactiver ici à tout moment.',
     ],
     quietConfirmOk: 'Masquer',
+    heartRateLabel: 'Afficher la fréquence cardiaque',
+    heartRateHint: 'Une tuile dans la vue d’entraînement et une ligne dans le détail d’une séance. Désactivé, elle est seulement masquée : ce que le tapis indique reste enregistré et exporté.',
     devLabel: 'Mode développeur',
     devHint: 'Affiche la console d’expérimentation (commandes brutes vers le tapis) et, dans l’application de bureau, les outils de développement. Pour bricoler et diagnostiquer, pas nécessaire pour marcher.',
     usageImproveLabel: 'Aider à améliorer l’application en partageant anonymement les fonctions que j’utilise',

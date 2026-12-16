@@ -548,6 +548,8 @@ export const de: Messages = {
       'Schalte das nur ein, wenn du die App und dein Laufband gut kennst. Du kannst es hier jederzeit wieder ausschalten.',
     ],
     quietConfirmOk: 'Ausblenden',
+    heartRateLabel: 'Puls anzeigen',
+    heartRateHint: 'Eine Kachel in der Trainingsansicht und eine Zeile in den Details eines Laufs. Ist es aus, wird der Puls nur ausgeblendet: Was das Laufband meldet, wird weiter gespeichert und exportiert.',
     devLabel: 'Entwicklermodus',
     devHint: 'Zeigt die Experimentier-Konsole (rohe Befehle ans Band) und in der Desktop-App die Entwicklerwerkzeuge. Zum Tüfteln und Fehlersuchen, zum Gehen brauchst du ihn nicht.',
     usageImproveLabel: 'Zum Verbessern beitragen und anonym teilen, welche Funktionen ich nutze',

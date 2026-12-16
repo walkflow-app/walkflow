@@ -549,6 +549,8 @@ export const en = {
       'Only switch this on if you know the app and your treadmill well. You can switch it off here at any time.',
     ],
     quietConfirmOk: 'Hide them',
+    heartRateLabel: 'Show heart rate',
+    heartRateHint: 'A tile in the training view and a line in a run’s details. Off, it is only hidden: what the treadmill reports is still saved and exported.',
     devLabel: 'Developer mode',
     devHint: 'Shows the experiment console (raw commands to the treadmill) and, in the desktop app, the developer tools. For tinkering and diagnosing, walking does not need it.',
     usageImproveLabel: 'Help to improve by sharing anonymously which features I use',
