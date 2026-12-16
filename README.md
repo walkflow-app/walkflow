@@ -19,8 +19,8 @@ Walkflow is an independent project and is not affiliated with the manufacturer o
 
 Sportstech sPad 500, BLE module FITHOME JJ-BT2-DL (HW 2.0, FW 1.023).
 
-- Tried: connecting, start/pause/stop, setting the speed, live data.
-- Not yet tested individually: incline, heart rate, transitions in workouts (time and distance steps), reconnecting, behaviour of the belt on connection loss.
+- Tried: connecting, start/pause/stop, setting the speed, live data, reconnecting, a lost connection.
+- Not yet tested individually: incline, transitions in workouts (time and distance steps).
 
 Other FTMS treadmills may work but are not tested.
 

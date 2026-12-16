@@ -33,13 +33,8 @@ If something is off, note what the belt did. For a log to read, an agent prepare
 
 ## Open questions about the treadmill
 
-Facts nobody has seen yet. They block no release; look at one when there is a chance. The first one is worth doing with the
-next short check.
+Facts nobody has seen yet. They block no release; look at one when there is a chance.
 
-- [ ] **Connection lost while the belt runs** (the dangerous assumption). At 2 km/h, on the side rails, switch Bluetooth off
-  on the computer. Does the belt keep running or stop, and after how long? The app warns in either case.
-- [ ] **Reconnecting.** Disconnect and connect again, also while the belt runs. Is control granted again, and do the live
-  values come back?
 - [ ] **A Set Speed while the belt coasts** ([ftms-treadmill#25](https://github.com/walkflow-app/ftms-treadmill/issues/25)).
   Does the belt speed up again? The library holds speed commands during the coast-down until this is answered.
 - [ ] **Training status.** Does `0f` (Post-Workout) ever come without a stop
@@ -51,7 +46,6 @@ next short check.
 - [ ] **Program transitions.** A workout with three short steps: does the belt change at the right time, and does the
   workout end when you stop at the treadmill?
 - [ ] **Incline levels.** Which real slope does each level of the sPad 500 have?
-- [ ] **Heart rate.** Never checked: no sensor at hand.
 - [ ] **A treadmill with a safety key.** Pulling it should report `03`; the sPad 500 has none.
 
 ## What we know: Sportstech sPad 500
@@ -61,6 +55,8 @@ The simulated treadmill behaves like this as `SPAD500` in `ftms-treadmill/sim`; 
 
 | What | Measured |
 | --- | --- |
+| Connection lost while the belt runs | The belt keeps running; stop it at the treadmill. Reported by the maintainer (2026-12-16), no log. |
+| Reconnecting | Also while the belt runs: the app has control again and the live values come back. Reported by the maintainer (2026-12-16), no log. |
 | Start | Countdown of about 3 s (`0e`, then `0d`). |
 | Start speed | It remembers the last `Set Speed` and runs up to it by itself, so the lowest speed is sent before `Start`. |
 | Stop, from the app or its button | `0f` (Post-Workout) within about a second; Machine Status `02 01` only 4 to 11 s later, the higher the speed the later. |
