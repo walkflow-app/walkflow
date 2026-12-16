@@ -475,6 +475,21 @@ describe('release gate', () => {
     expect(libraryBump([{ filename: 'src/a.ts' }])).toBeNull();
   });
 
+  it('holds a step back to an older library version: the notes of the versions in between say nothing about taking them away', () => {
+    expect(safetyRelease(releases, { from: '0.6.0', to: '0.5.1' })).toBe(true);
+    expect(safetyRelease(releases, { from: '0.5.1', to: '0.5.0' })).toBe(true);
+    // the same version written another way is no step back
+    expect(safetyRelease(releases, { from: '0.5.0', to: '^0.5.0' })).toBe(false);
+    expect(releaseGate([bump('0.5.1', '0.5.0')], [], who, releases)).toHaveLength(1);
+  });
+
+  it('holds when GitHub gives no diff for a changed package.json: the library version may be in it', () => {
+    const files = [{ filename: 'package.json', changes: 900 }];
+    expect(releaseGate([{ ...pr([]), files }], [], who, releases)).toHaveLength(1);
+    // one that only moved has no changed line
+    expect(libraryBump([{ filename: 'package.json', changes: 0 }])).toBeNull();
+  });
+
   it('lets it pass after the owner confirmed after the merge, on the pull request or once on the release pull request', () => {
     expect(releaseGate([marked([ok])], [], who)).toHaveLength(0);
     expect(releaseGate([marked()], [ok], who)).toHaveLength(0);

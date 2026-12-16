@@ -7,8 +7,8 @@ the simulated treadmill) and by using the app.
 
 - `ftms-treadmill` changed what it sends to the belt or how it reads the belt's reports: once, before the library is
   published;
-- the app takes a library version whose changelog has a *Safety* section: once, before the app release (the release gate
-  asks for it);
+- the app takes a library version whose changelog has a *Safety* section, or goes back to an older version: once, before the
+  app release (the release gate asks for it);
 - a pull request has the label `needs-hardware` because it needs a treadmill for a reason it names.
 
 A change to the app alone needs no session. After the check the maintainer comments `/hardware-ok` (on the pull request, or

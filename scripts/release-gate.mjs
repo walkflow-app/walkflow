@@ -1,6 +1,7 @@
 // The release gate (meta decision 0019): the treadmill is checked only for what only a treadmill can show. A release waits for
 // the maintainer when a pull request merged since the last one has the label needs-hardware (set on purpose, with a reason),
-// or takes a new ftms-treadmill version whose release notes have a "Safety" section (or cannot be read). Such a pull request
+// or takes a new ftms-treadmill version whose release notes have a "Safety" section (or cannot be read), goes back to an
+// older one, or changes package.json so much that GitHub gives no diff to read the version from. Such a pull request
 // needs a comment that is only the line "/hardware-ok", written after its merge by an owner named in .github/CODEOWNERS; or
 // one such comment on the release pull request, written after the last of them was merged, for all. Run by the release skill
 // before the release pull request is merged, and by release.yml before anything is built. A Safety section comes from the
@@ -16,9 +17,12 @@ export const owners = codeowners => (/^\*\s+(.+)$/m.exec(codeowners)?.[1] ?? '')
 /** A comment that confirms the hardware checks: "/hardware-ok" alone on a line, by an owner, after `after` (ISO time) */
 export const confirms = (c, who, after) => who.includes(c.user) && /^\/hardware-ok\s*$/m.test(c.body ?? '') && c.createdAt > after;
 
-/** The ftms-treadmill versions a pull request goes from and to, or null when it does not change the version */
+/** The ftms-treadmill versions a pull request goes from and to, or null when it does not change the version. Both unknown when
+ *  package.json changed and GitHub gives no diff for it */
 export function libraryBump(files) {
-  const patch = files.find(f => f.filename === 'package.json')?.patch ?? '';
+  const file = files.find(f => f.filename === 'package.json');
+  if (file && file.patch === undefined && file.changes !== 0) return { from: undefined, to: undefined };
+  const patch = file?.patch ?? '';
   const version = sign => new RegExp(`^\\${sign}\\s*"ftms-treadmill":\\s*"([^"]+)"`, 'm').exec(patch)?.[1];
   const from = version('-'), to = version('+');
   return to ? { from, to } : null;
@@ -28,9 +32,9 @@ const parts = v => v.replace(/^[^0-9]*/, '').split('.').map(Number);
 const newer = (a, b) => { const x = parts(a), y = parts(b); const i = x.findIndex((n, k) => n !== y[k]); return i >= 0 && x[i] > y[i]; };
 
 /** Whether a library version after `from` up to `to` has a Safety section. releases: [{ tag_name, body }] of ftms-treadmill.
- *  In doubt yes: no release for `to`, or no version to start from. */
+ *  In doubt yes: no release for `to`, no version to start from, or a step back (what it takes away is in no notes). */
 export function safetyRelease(releases, { from, to }) {
-  if (!from || !releases.some(r => r.tag_name === `v${parts(to).join('.')}`)) return true;
+  if (!from || !releases.some(r => r.tag_name === `v${parts(to).join('.')}`) || newer(from, to)) return true;
   const taken = releases.filter(r => /^v\d/.test(r.tag_name) && newer(r.tag_name, from) && !newer(r.tag_name, to));
   // Notes without the version heading of release-please (empty, or written by hand) say nothing: hold
   return taken.some(r => !/^#{2,3} \[?\d+\.\d+/m.test(r.body ?? '') || /^#{2,3}\s*Safety\b/m.test(r.body));

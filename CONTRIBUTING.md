@@ -122,7 +122,8 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
   is asked of the organisation (the app *walkflow-writer* needs the permission "Organization members: read"; the association GitHub
   shows says "contributor" for a member who keeps the membership private); anything but a clear yes counts as outside.
 - **The release gate:** a release is built only when every pull request since the last release that has `needs-hardware`, or
-  takes an `ftms-treadmill` version whose release notes have a *Safety* section (or cannot be read), has a comment that is
+  takes an `ftms-treadmill` version whose release notes have a *Safety* section (or cannot be read) or goes back to an older
+  one, has a comment that is
   only `/hardware-ok`, by an owner in `.github/CODEOWNERS` and written after its merge (or one on the release pull request
   after the last of them was merged), once the short check in HARDWARE-TESTS.md passed on a treadmill
   (`scripts/release-gate.mjs`, in `release.yml` and the `release` skill).
