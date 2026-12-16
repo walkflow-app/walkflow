@@ -12,7 +12,7 @@ import type { Treadmill } from 'ftms-treadmill';
 import { lang, t } from '../../i18n/i18n';
 import { bindText } from '../i18n-dom';
 import type { setupRoutes } from '../routes/route-ui';
-import { $, $button } from '../ui';
+import { $ } from '../ui';
 import { store } from '../store';
 import { createRunCounter, type Count } from './run-count';
 import type { setupInterval } from '../workouts/interval-ui';

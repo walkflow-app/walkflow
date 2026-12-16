@@ -456,12 +456,14 @@ html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead
   html[data-view="training"][data-stage="route"] .ring-wrap { text-align:center; width:100%; }
   html[data-view="training"][data-stage="route"] .hero-stats .stat { display:grid; gap:2px; padding:10px 6px; text-align:center; background:var(--card); border:1px solid var(--card-border); border-radius:14px; }
   html[data-view="training"][data-stage="route"] .hero-stats .stat:is([hidden], .stat-speed) { display:none; }
-  html[data-view="training"] :is(#routeMap, #routeShape) { align-self:stretch; width:auto; margin:8px -12px 0; border-radius:0; flex:none; height:clamp(200px, calc(100dvh - var(--bar-h, 220px) - 420px), 640px); }
+  html[data-view="training"] :is(#routeMap, #routeShape) { align-self:stretch; width:auto; margin:8px -12px 0; border-radius:0; flex:none; height:clamp(200px, calc(100dvh - var(--bar-h, 220px) - 440px), 640px); }
   html[data-view="training"] :is(#stageHead, #routeProgress, #stageInfo, #routeLive) { margin-top:8px; }
 
   /* The developer tools stand at the end of the page. No console here: its field is the only text field of the training view, and a
      phone's keyboard would lie over Stop */
   html[data-view="training"] #consoleCard { display:none; }
+  /* Side by side only where the longer label fits: else the page would be wider than the window */
+  html[data-view="training"] .dev-demo .row { grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
 
   html[data-view="training"]:not([data-conn="fresh"]) .dock {
     position:fixed; left:0; right:0; bottom:0; z-index:40;

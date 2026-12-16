@@ -101,8 +101,7 @@ export function setupRoutes(host: RoutesHost) {
     const live = $('routeLive');
     const shown = trainingRoute();
     live.hidden = $('routeProgress').hidden = !shown;
-    // With an elevation profile that is the progress line in the large layout (training-layout.css); without it the bar stays
-    // One line: what is left of the walk, at the right of the title
+    // With an elevation profile that is the progress line (training-layout.css); without it the bar stays
     live.dataset.elev = $('routeProgress').dataset.elev = shown?.stats.hasElevation ? '1' : '0';
     if (!shown) { stageView.mark(null); stageView.hideCard(); return; }
     const { route, stats } = shown;

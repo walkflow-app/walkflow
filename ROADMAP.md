@@ -10,9 +10,6 @@ a Sportstech sPad 500.
 
 ## Now
 
-- **One training view for every screen size** ([#195](https://github.com/walkflow-app/walkflow/issues/195)): the same figures,
-  drawings and behaviour on phones and large windows, two columns on large monitors, heart rate as a setting. For the next
-  release.
 - **Open questions about the treadmill** ([HARDWARE-TESTS.md](HARDWARE-TESTS.md)). Needs a real treadmill. `needs-hardware`
 
 ## Next
@@ -32,6 +29,9 @@ a Sportstech sPad 500.
 
 ## Done recently
 
+- 2026-12-16: one training view for every screen size ([#195](https://github.com/walkflow-app/walkflow/issues/195)): phones and tablets
+  show the same figures, drawings and behaviour as large windows, with a bar at the bottom for speed and Start, Pause, Stop;
+  two columns on large monitors; heart rate as a setting.
 - 2026-12-16: a lost connection and reconnecting, tried on the sPad 500: the belt keeps running when the connection is lost; reconnecting works, also while the belt runs ([HARDWARE-TESTS.md](HARDWARE-TESTS.md)).
 - 2026-12-15: free training and the workout on the new training screen ([#188](https://github.com/walkflow-app/walkflow/issues/188)): free training shows the speed in a ring with tiles and the walk drawn; a workout shows what is left of the step in a ring, the next step above it, and the steps as blocks that fill as you walk; the card that was read out every second is gone.
 - 2026-12-09: a new training screen ([#163](https://github.com/walkflow-app/walkflow/issues/163)): the route, workout or free training fills the window with the controls in one module at the right edge, Start continues after Pause and asks after Stop, the map loads only for a chosen route (setting *Load the map*); in the next release.

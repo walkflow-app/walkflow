@@ -2,7 +2,6 @@
 
 import type { Sample } from '../../core/history/export';
 import type { WalkPoint } from '../../core/history/walk';
-import { t } from '../../i18n/i18n';
 import { cssColor } from '../theme';
 import { toSpeed } from '../../i18n/units';
 

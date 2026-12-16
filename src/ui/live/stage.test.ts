@@ -46,7 +46,7 @@ describe('the usage count in the stage (wired into the runner status hook)', () 
       routes: {
         current: () => null, mapActive: () => false, refresh: () => undefined,
         restart: () => undefined, walkRequest: () => null, covered: () => 0, walkStarted: () => undefined,
-      } as never,
+      },
       interval: { render: () => undefined, renderPreview: () => undefined, reset: () => undefined },
       runner,
       recorder: { begin: () => 1, complete: () => undefined, settled: () => Promise.resolve() } as never,

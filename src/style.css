@@ -210,8 +210,6 @@ button.big { min-height:52px; font-size:1.05rem; }
 .banner.alarm button { background:#fff; border-color:transparent; color:var(--alarm-bg); font-weight:700; justify-self:start; }
 .banner.warn { background:var(--warn-bg); border:1px solid var(--warn-border); }
 .banner.info { background:var(--info-bg); border:1px solid var(--link); grid-template-columns:1fr auto; align-items:center; }
-.banner.demo { background:var(--demo-bg); border:1px dashed var(--link); grid-template-columns:minmax(0, 1fr) auto; align-items:center; }
-@media (min-width: 720px) { .banner.demo button { white-space:nowrap; } }
 .notice { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--notice-border); background:var(--notice-bg); padding:12px 16px; border-radius:12px; font-size:.9rem; }
 .notice .icon { width:20px; height:20px; color:var(--warn-border); margin-top:1px; }
 
@@ -520,7 +518,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
   .run summary { grid-template-columns:minmax(0, 1fr) auto; }
   .run-line { grid-row:2; margin-left:0; text-align:left; }
   .more { grid-template-columns:minmax(0, 1fr); }
-  .banner.demo { grid-template-columns:minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 
@@ -586,14 +583,10 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 html[data-quiet="1"] #safetyNotice { display:none; }
 /* The console, the drawer's title and the demo's buttons only in developer mode or with the demo treadmill (src/ui/live/dev-drawer.ts) */
 html:not([data-devtools="1"]) :is(#consoleCard, .dev-toggle, #devDemo) { display:none; }
-/* The drawer's folding title and the demo's buttons only exist in the large layout (training-layout.css) */
+/* The drawer's folding title is for large windows, the demo's buttons for the training view; training-layout.css shows them */
 .dev-toggle, .dev-demo { display:none; }
 .dev-body, .dev-side { display:contents; }
 
-/* The demo note sits in the controls panel (training view): one column, the buttons below the text */
-.control .banner.demo { grid-template-columns:minmax(0, 1fr); padding:12px 14px; font-size:.9rem; }
-.control .banner.demo .row { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; }
-.control .banner.demo button { white-space:normal; }
 
 /* Flag in front of a route's name */
 .flag { width:1.5em; height:1.125em; object-fit:cover; border-radius:2px; box-shadow:0 0 0 1px var(--line); vertical-align:-.2em; margin-right:.5em; }

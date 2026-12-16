@@ -30,11 +30,11 @@ src/
     components/         reusable parts: dialogs, the "⋯" menu, the speed chart, the ring and the colour of a speed (ring, pace-color), element builders (el, button, iconButton)
     settings/           settings dialog, header menus
     live/               the training view's live parts: what the treadmill reports as the app shows it (live-data), the
-                        texts for its codes (treadmill-text), which of its codes are counted as error kinds (error-kinds), the figures (in a large window the ring and, in free training, the drawing of the walk; the workout's own ring and blocks are in `ui/workouts/interval-ui.ts`, from the numbers of `core/training/interval`) and the banner (readout, belt-banner), connecting and
+                        texts for its codes (treadmill-text), which of its codes are counted as error kinds (error-kinds), the figures (the ring and, in free training, the drawing of the walk; the workout's own ring and blocks are in `ui/workouts/interval-ui.ts`, from the numbers of `core/training/interval`) and the banner (readout, belt-banner), connecting and
                         disconnecting, the buttons and keys, start/pause/stop for the rest of the page (belt), the speed
                         controls and the stored limits, incline card, stage, the module (control-module, the stored position in
                         core/safety/control-position), the message column (messages), and the layout of the page in one CSS
-                        file (training-layout.css, large windows only) that layout-contract.test.ts checks: controls exist once,
+                        file (training-layout.css: what a part looks like at every size, then where it stands in each arrangement) that layout-contract.test.ts and layout-arrangements.test.ts check: controls exist once,
                         inside the module, and no rule that names them hides, clips or covers them (the one exception: the whole module is hidden while data-conn is
                         "fresh", before any connection; conn-state says fresh, connected or lost, display only). The layout never touches the belt.
                         The stage (chosen workout or route, and starting it; what Start does after Pause or Stop is
