@@ -27,14 +27,15 @@ afterEach(() => setLanguage('en'));
 describe('detectLanguage', () => {
   it('falls back to English', () => {
     expect(detectLanguage({})).toBe('en');
-    expect(detectLanguage({ preferred: ['es-ES', 'it'] })).toBe('en');
+    expect(detectLanguage({ preferred: ['pl-PL', 'it'] })).toBe('en');
   });
 
   it('takes the first supported browser language by primary subtag', () => {
     expect(detectLanguage({ preferred: ['fr-CH', 'de-DE'] })).toBe('fr');
-    expect(detectLanguage({ preferred: ['es', 'de-AT', 'en'] })).toBe('de');
+    expect(detectLanguage({ preferred: ['it', 'de-AT', 'en'] })).toBe('de');
     expect(detectLanguage({ preferred: ['EN-us'] })).toBe('en');
     expect(detectLanguage({ preferred: ['uk-UA', 'en'] })).toBe('uk');
+    expect(detectLanguage({ preferred: ['es-MX', 'en'] })).toBe('es');
   });
 
   it('prefers the URL parameter, then the stored choice', () => {
@@ -64,8 +65,9 @@ describe('setLanguage', () => {
 describe('locale files', () => {
   const en = messagesFor('en');
 
-  it('are English, German, French and Ukrainian', () => {
-    expect(LANGS).toEqual(['en', 'de', 'fr', 'uk']);
+  it('are English, German, French, Ukrainian and Spanish', () => {
+    expect(LANGS).toEqual(['en', 'de', 'fr', 'uk', 'es']);
+    expect(messagesFor('es').name).toBe('Español');
     expect(messagesFor('uk').name).toBe('Українська');
   });
 
@@ -110,6 +112,7 @@ describe('number formatting', () => {
     expect(numberFormat('en')(2.5, 1)).toBe('2.5');
     expect(numberFormat('de')(2.5, 1)).toBe('2,5');
     expect(numberFormat('fr')(2.5, 1)).toBe('2,5');
+    expect(numberFormat('es')(2.5, 1)).toBe('2,5');
     expect(numberFormat('de')(1500)).toBe('1500');
     expect(numberFormat('en')(0.1 + 0.2)).toBe('0.3');
   });

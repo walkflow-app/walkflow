@@ -19,7 +19,7 @@ export const usageSwitchOn = (raw: string | null): boolean => raw !== '0';
 
 const PLATFORMS = ['web', 'win', 'mac', 'linux'] as const;
 type UsagePlatform = (typeof PLATFORMS)[number];
-const LANGUAGES = ['en', 'de', 'fr', 'uk'] as const;
+const LANGUAGES = ['en', 'de', 'fr', 'uk', 'es'] as const;
 
 const RUN_KINDS = ['free', 'workout', 'route'] as const;
 

@@ -40,7 +40,7 @@ Other FTMS treadmills may work but are not tested.
 - Log of sent/received bytes and the experiment console for the Control Point (raw commands, with the same checks): only in developer mode (Settings → General, switching it on asks first) or while the Demo treadmill is connected. In a window of 1024 × 600 px or more both show, with the demo's buttons, in one drawer at the bottom that its title folds down; in smaller windows the log and the demo's buttons are at the end of the page and the console is left out (its text field would bring up the keyboard over Stop); in the desktop app the developer tools are only available then, too (no menu entry, one opened another way is closed again). That keeps them out of the way, it is not a security boundary
 - Demo mode with a simulated treadmill, no hardware needed
 - Works offline and can be installed as an app (PWA): in Chrome or Edge with the button in *Settings → Info*, or the install icon in the address bar
-- English, German, French and Ukrainian; picked from the browser languages, switchable in the settings menu at the top right, or via `?lang=de|en|fr|uk` in the URL. Ukrainian has no legal pages of its own yet (they are in `public/legal/`): its links point to the English ones
+- English, German, French, Ukrainian and Spanish; picked from the browser languages, switchable in the settings menu at the top right, or via `?lang=de|en|fr|uk|es` in the URL. Ukrainian and Spanish have no legal pages of their own yet (they are in `public/legal/`): its links point to the English ones
 - Dark and light theme, or following the system (default), and a choice of colours on top of that: Standard, Lagoon (teal and violet) or Candy (each part of the app has its own colour: training green, routes blue, workouts violet, community pink, history yellow). Both are switchable in the settings dialog at the top right
 
 ### Safety features
@@ -146,7 +146,7 @@ Everything that drives the treadmill (FTMS protocol, Bluetooth, speed limit, ram
 
 ### Translations
 
-All texts live in `src/i18n/locales/en.ts`, `de.ts`, `fr.ts` and `uk.ts`. `en.ts` defines the structure; TypeScript and `src/i18n/i18n.test.ts` check that every language has every text and that every `data-i18n` key in `index.html` exists. Safety texts must keep the same meaning and strength in every language.
+All texts live in `src/i18n/locales/en.ts`, `de.ts`, `fr.ts`, `uk.ts` and `es.ts`. `en.ts` defines the structure; TypeScript and `src/i18n/i18n.test.ts` check that every language has every text and that every `data-i18n` key in `index.html` exists. Safety texts must keep the same meaning and strength in every language.
 
 Adding a language: copy `src/i18n/locales/en.ts`, translate it, register it in `src/i18n/i18n.ts` (`LANGS`, `MESSAGES`), add legal pages under `public/legal/<lang>/` and, for the macOS Bluetooth prompt, `build/lproj/<lang>.lproj/InfoPlist.strings`.
 

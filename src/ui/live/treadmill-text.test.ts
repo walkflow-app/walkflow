@@ -59,14 +59,14 @@ describe('noticeText', () => {
     const n = { code: 'console-bad-bytes' } as const;
     expect(noticeText(n)).toBe('A command needs 1 to 512 bytes, each from 0 to 255, blocked');
     const texts = new Set([noticeText(n)]);
-    for (const lang of ['de', 'fr', 'uk'] as const) {
+    for (const lang of ['de', 'fr', 'uk', 'es'] as const) {
       setLanguage(lang);
       const text = noticeText(n);
       expect(text).toEqual(expect.any(String));
       expect(text.length).toBeGreaterThan(0);
       texts.add(text);
     }
-    expect(texts.size).toBe(4);
+    expect(texts.size).toBe(5);
   });
 
   it('follows the language of the app', () => {

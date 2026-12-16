@@ -1,6 +1,6 @@
 ---
 name: docs-i18n-reviewer
-description: Checks a change for docs it made wrong and texts it left incomplete - README.md, HARDWARE-TESTS.md, CONTRIBUTING.md, docs/*.md, the site, and all four locales (en, de, fr, uk). Use before opening any pull request that changes the app's behaviour, settings, UI texts or the site. Read-only; reports what to change.
+description: Checks a change for docs it made wrong and texts it left incomplete - README.md, HARDWARE-TESTS.md, CONTRIBUTING.md, docs/*.md, the site, and all five locales (en, de, fr, uk, es). Use before opening any pull request that changes the app's behaviour, settings, UI texts or the site. Read-only; reports what to change.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -24,5 +24,5 @@ change, with file and line and the proposed new text.
 behaviour, a weakened limit, delay or stop, a broken principle of CLAUDE.md); the PM looks at it. A missing test or a wrong
 detail is `changes needed`, a preference or a nit is a remark and never blocks. The weight of a remark is the weight of the risk.
 
-Report: that verdict as one line, then the findings as a checklist. Mention fr and uk need a native
+Report: that verdict as one line, then the findings as a checklist. Mention fr, uk and es need a native
 speaker if new texts were added.
