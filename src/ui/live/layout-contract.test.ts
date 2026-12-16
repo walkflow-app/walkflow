@@ -20,6 +20,12 @@ describe('the parts of the checker', () => {
     expect(rules[3]!.decls.display).toBe('none');
     expect(expandIs('html :is(.a, .b) .c')).toEqual(['html .a .c', 'html .b .c']);
   });
+  it('reads the rules inside @container, @supports and @layer, each with its condition, and the rule after a statement', () => {
+    const rules = parseCss('@media (min-width: 1px) { @container (max-height: 2px) { .a { color: red; } } } @supports (display: grid) { .b { color: red; } } @layer x { .c { color: red; } } @layer y, z; .d { color: red; }');
+    expect(rules.map(r => [r.selector, r.media, r.condition])).toEqual([
+      ['.a', '(min-width: 1px)', '@container (max-height: 2px)'], ['.b', null, '@supports (display: grid)'], ['.c', null, '@layer x'], ['.d', null, null],
+    ]);
+  });
   it('reads the nesting of a document and matches a selector by its last compound', () => {
     const root = parseHtml('<body><div class="app"><div id="m" class="side box"><button id="stop" class="stop">x</button><input id="s"></div></div></body>');
     const stop = findAll(root, n => n.id === 'stop')[0]!;
@@ -220,6 +226,23 @@ describe('the stage layout (spec 0020)', () => {
     expect(add(`${FREE} .status-line { grid-row: 7; }`)).toMatch(/status line.*above the drawing/);
     // before a connection the banner is the connect panel over the whole column: not a row of text, so not this rule
     expect(run()).toBe('');
+  });
+
+  it('(h) a rule in @container, @supports or @layer holds only sometimes: it can break the contract, it cannot fulfil it', () => {
+    const inside = (at: string, rule: string) => add(`${at} { ${rule} }`);
+    for (const at of ['@container (max-height: 44px)', '@supports (display: grid)', '@layer late']) {
+      expect(inside(at, `${FREE} .status-line { display: none; }`), at).toMatch(/hides what warns/);
+      expect(inside(at, `${FREE} .belt-banner { display: none; }`), at).toMatch(/hides what warns/);
+      expect(inside(at, '#stop { display: none; }'), at).toMatch(/display: none on the module or a control/);
+      expect(inside(at, `${FREE} .belt-banner { grid-row: 1; }`), at).toMatch(/not be in the first row/);
+    }
+    // what is required has to hold without the condition
+    const only = SGOOD.replace('grid-row: 2; }', '}').replace(/\n}$/, `\n  @container (min-width: 1px) { ${FREE} .status-line { grid-row: 2; } }\n}`);
+    expect(run({ css: only })).toMatch(/status line.*grid-row/);
+    // two conditions: a good rule in one does not make up for a bad one in another
+    expect(add(`@container (max-height: 44px) { ${FREE} .belt-banner { grid-row: 1; } }\n  @container (min-height: 1px) { ${FREE} .belt-banner { grid-row: 3; } }`)).toMatch(/first row/);
+    // a rule that hides only the drawing is fine
+    expect(inside('@container (max-height: 44px)', `${FREE} #stageChart { display: none; }`)).toBe('');
   });
 
   // The workout is a screen of its own in the same column: its drawing is the blocks, its rows are its own

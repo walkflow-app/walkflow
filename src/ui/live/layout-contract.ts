@@ -3,10 +3,13 @@
 // layout-contract.test.ts reads the files and fails when a rule would hide, trap, cover or move out of reach Start, Pause, Stop,
 // the speed slider and the − and + buttons. Selectors are matched by their last compound only (a rule that names a control or
 // one of its containers is judged; `*` or `:nth-child` rules that reach it by position are not, which the treadmill session covers).
+// A rule in `@container`, `@supports` or `@layer` holds only sometimes: the contract is checked without any of them and once with
+// each condition's rules added, so such a rule can break it but cannot fulfil it.
 // It is a heuristic and does not catch what nobody writes by mistake: `font-size: 0` or `color: transparent` on the status line or a
 // banner text, `height: 0` on a text inside the banner, a `:not(...)` in front of the generic `.hint`.
 
-export interface Rule { media: string | null; selector: string; decls: Record<string, string>; file: string }
+/** `condition`: the `@container`, `@supports` or `@layer` blocks around the rule; null when it holds whenever its media query does */
+export interface Rule { media: string | null; condition: string | null; selector: string; decls: Record<string, string>; file: string }
 export interface Node { tag: string; id: string; classes: string[]; hidden: boolean; parent: Node | null; children: Node[] }
 
 /** The controls and what contains them in the module */
@@ -76,27 +79,30 @@ function parseDecls(body: string): Record<string, string> {
   return out;
 }
 
-/** The rules of a CSS text, with the `@media` condition they sit in. At-rules without style rules (keyframes, font-face) are left out. */
+/** The rules of a CSS text, with the `@media` query and the other conditions they sit in. At-rules without style rules (keyframes,
+ *  font-face) are left out. */
 export function parseCss(text: string, file = ''): Rule[] {
   const src = stripComments(text);
   const rules: Rule[] = [];
-  const walk = (s: string, media: string | null) => {
+  const walk = (s: string, media: string | null, condition: string | null) => {
     let i = 0;
     while (i < s.length) {
       const open = s.indexOf('{', i);
       if (open < 0) break;
-      const head = s.slice(i, open).trim();
+      // A statement in front of the block (`@layer a, b;`) is no part of its head: left there it would take the block with it
+      const head = s.slice(i, open).trim().replace(/^(?:@[\w-]+[^;]*;\s*)+/, '');
       let depth = 1;
       let j = open + 1;
       for (; j < s.length && depth > 0; j++) { if (s[j] === '{') depth++; else if (s[j] === '}') depth--; }
       const body = s.slice(open + 1, j - 1);
       i = j;
-      if (head.startsWith('@media')) walk(body, head.slice(6).trim());
+      if (head.startsWith('@media')) walk(body, head.slice(6).trim(), condition);
+      else if (/^@(container|supports|layer)\b/.test(head)) walk(body, media, condition === null ? head : `${condition} ${head}`);
       else if (head.startsWith('@')) continue;
-      else for (const sel of splitTop(head, ',').flatMap(expandIs)) rules.push({ media, selector: sel.replace(/\s+/g, ' '), decls: parseDecls(body), file });
+      else for (const sel of splitTop(head, ',').flatMap(expandIs)) rules.push({ media, condition, selector: sel.replace(/\s+/g, ' '), decls: parseDecls(body), file });
     }
   };
-  walk(src, null);
+  walk(src, null, null);
   return rules;
 }
 
@@ -303,11 +309,17 @@ export interface ContractInput {
   layoutFile: string;
 }
 
-/** The violations of the contract; empty when it holds */
+/** The violations of the contract; empty when it holds. What is required must hold without the conditional rules, and nothing may
+ *  break when the rules of one condition are added. (Two conditions that only break it together are not looked at.) */
 export function checkLayoutContract(input: ContractInput): string[] {
+  const all = input.css.flatMap(f => parseCss(f.text, f.name));
+  const conditions = new Set([null, ...all.map(r => r.condition)]);
+  return [...new Set([...conditions].flatMap(c => checkRules(input, all.filter(r => r.condition === null || r.condition === c))))];
+}
+
+function checkRules(input: ContractInput, rules: Rule[]): string[] {
   const bad: string[] = [];
   const root = parseHtml(input.html);
-  const rules = input.css.flatMap(f => parseCss(f.text, f.name));
   const module = findAll(root, n => n.id === 'controlModule');
 
   // 1. The controls exist once and lie inside the module
