@@ -7,6 +7,8 @@ import { MOVING_KMH, STANDING_KMH, START_MS, STOP_MAX_MS } from 'ftms-treadmill'
 
 export { START_MS } from 'ftms-treadmill';
 
+/** The start banner stays at least this long, also when the belt already reports a speed (about the countdown) */
+export const START_MIN_MS = 3000;
 /** How long the red stays after the belt stands */
 export const STOP_HOLD_MS = 3000;
 /** A stop that a hint started counts as a hint without a stop while the red is below this: the belt has not slowed down */
@@ -26,6 +28,8 @@ export class BeltBanner {
   private isConnected = false;
   private speedNow: number | undefined;
   private startAt: number | null = null;
+  /** The belt reported a speed during the start's minimum time */
+  private moving = false;
   private stop: { at: number; from: number; strongest: number; standingAt: number | null; byHint: boolean } | null = null;
 
   setConnected(connected: boolean): void {
@@ -37,6 +41,7 @@ export class BeltBanner {
   startRequested(nowMs: number): void {
     this.stop = null;
     this.startAt = nowMs;
+    this.moving = false;
   }
 
   /** A stop or pause was sent, or the treadmill says it stopped. Nothing to show if the belt does not move. */
@@ -59,11 +64,12 @@ export class BeltBanner {
    * The treadmill hints at a stop (Training Status "Post-Workout"). At the treadmill's own Stop it comes with the first
    * slowing, 4 to 8 s before the report that the belt stopped, and no phase changes by it (ftms-treadmill). The banner starts
    * without colour and gets red with the speed falling, so a hint with a belt that goes on shows nothing (and a stop that comes
-   * later starts it anew, see stopRequested). A start under way is left alone: if a hint comes during the countdown, the belt
-   * does not move yet.
+   * later starts it anew, see stopRequested). A start under way is left alone as long as the belt has not reported a speed: if a
+   * hint comes during the countdown, the belt does not move yet. Once it moves (the start banner only stays for its minimum
+   * time), the hint counts.
    */
   stopHinted(nowMs: number): void {
-    if (this.startAt !== null) return;
+    if (this.startAt !== null && !this.moving) return;
     const had = this.stop !== null;
     this.stopRequested(nowMs);
     if (!had && this.stop) this.stop.byHint = true;
@@ -72,7 +78,11 @@ export class BeltBanner {
   /** The measured speed of the belt in km/h */
   speed(kmh: number, nowMs: number): void {
     this.speedNow = kmh;
-    if (this.startAt !== null && kmh >= MOVING_KMH) this.startAt = null;
+    // A treadmill can report the start speed before its countdown is over: the banner stays for START_MIN_MS at least
+    if (this.startAt !== null && kmh >= MOVING_KMH) {
+      if (nowMs - this.startAt >= START_MIN_MS) this.startAt = null;
+      else this.moving = true;
+    }
     const s = this.stop;
     if (s) {
       s.strongest = Math.max(s.strongest, clamp01(1 - kmh / s.from));
@@ -83,6 +93,8 @@ export class BeltBanner {
   state(nowMs: number): BannerState {
     if (!this.isConnected) return { kind: 'offline', opacity: 1 };
     if (this.startAt !== null) {
+      // The belt moved earlier, while the minimum time was still running: end the banner when it is over
+      if (this.moving && nowMs - this.startAt >= START_MIN_MS) { this.startAt = null; return NONE; }
       const left = 1 - (nowMs - this.startAt) / START_MS;
       if (left <= 0) { this.startAt = null; return NONE; }
       return { kind: 'start', opacity: clamp01(left) };
