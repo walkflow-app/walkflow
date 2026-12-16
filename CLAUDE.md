@@ -33,7 +33,7 @@ pull request; when it drops one, remove it.
   a delay or a warning. Most of that logic lives in `ftms-treadmill`; change it there.
 - **You cannot test Bluetooth.** Cover what can be covered with a test against the simulated treadmill. Only what a treadmill
   alone can show goes to the maintainer: name it in the pull request, set `needs-hardware` and, if it is an open fact about the
-  treadmill, add it to [HARDWARE-TESTS.md](HARDWARE-TESTS.md). Not yet confirmed on a treadmill, so never treat as known: incline, heart rate, program transitions, reconnecting, the belt on a lost connection.
+  treadmill, add it to [HARDWARE-TESTS.md](HARDWARE-TESTS.md). Not yet confirmed on a treadmill, so never treat as known: incline, heart rate, program transitions.
 - **Every UI text in all four locales** (`src/i18n/locales/`: en, de, fr, uk). Say in the pull request that fr and uk are
   not proofread by a native speaker.
 - **Docs in the same pull request.** With every change, check README.md, HARDWARE-TESTS.md, CONTRIBUTING.md and `docs/*.md`

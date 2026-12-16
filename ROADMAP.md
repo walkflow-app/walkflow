@@ -3,15 +3,14 @@
 What is being done on the Walkflow app and its site, what comes next, and what may come later. The maintainer decides what
 moves into *Now*. Each line links to where the work is. The treadmill library and the route store have their own roadmaps:
 [ftms-treadmill](https://github.com/walkflow-app/ftms-treadmill/blob/main/ROADMAP.md),
-[route-store](https://github.com/walkflow-app/route-store/blob/main/ROADMAP.md). Last updated: 2026-12-15.
+[route-store](https://github.com/walkflow-app/route-store/blob/main/ROADMAP.md). Last updated: 2026-12-16.
 
 State: [0.8.1](https://github.com/walkflow-app/walkflow/releases/tag/v0.8.1) (2026-11-26), with ftms-treadmill 0.4.0, tested on
 a Sportstech sPad 500.
 
 ## Now
 
-- **Open questions about the treadmill** ([HARDWARE-TESTS.md](HARDWARE-TESTS.md)), above all **the belt on a lost
-  connection**. Needs a real treadmill. `needs-hardware`
+- **Open questions about the treadmill** ([HARDWARE-TESTS.md](HARDWARE-TESTS.md)). Needs a real treadmill. `needs-hardware`
 
 ## Next
 
@@ -30,6 +29,7 @@ a Sportstech sPad 500.
 
 ## Done recently
 
+- 2026-12-16: a lost connection and reconnecting, tried on the sPad 500: the belt keeps running when the connection is lost; reconnecting works, also while the belt runs ([HARDWARE-TESTS.md](HARDWARE-TESTS.md)).
 - 2026-12-15: free training and the workout on the new training screen ([#188](https://github.com/walkflow-app/walkflow/issues/188)): free training shows the speed in a ring with tiles and the walk drawn; a workout shows what is left of the step in a ring, the next step above it, and the steps as blocks that fill as you walk; the card that was read out every second is gone.
 - 2026-12-09: a new training screen ([#163](https://github.com/walkflow-app/walkflow/issues/163)): the route, workout or free training fills the window with the controls in one module at the right edge, Start continues after Pause and asks after Stop, the map loads only for a chosen route (setting *Load the map*); in the next release.
 - 2026-11-26: 0.8.1 (0.8.0 was never published: its Windows build stopped on a test that fails only on Windows), with the belt bugs ([#111](https://github.com/walkflow-app/walkflow/issues/111)): 15 defects of the ramp, Start, Stop, dialogs and routes and backups from outside, fixed in the app, in ftms-treadmill 0.4.0 and in the route store; two sessions on a sPad 500, what was measured in [HARDWARE-TESTS.md](HARDWARE-TESTS.md). Open from them: [ftms-treadmill#66](https://github.com/walkflow-app/ftms-treadmill/issues/66), [#62](https://github.com/walkflow-app/ftms-treadmill/issues/62), [#130](https://github.com/walkflow-app/walkflow/issues/130).

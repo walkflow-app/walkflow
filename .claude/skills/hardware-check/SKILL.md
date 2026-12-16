@@ -75,5 +75,7 @@ The desktop app is not covered yet.
 Known on the sPad 500: a stop from its button reports `02 01` after 4 to 8 s; the countdown after Start is about 3 s; it
 remembers the last Set Speed (hence `→ 02 64 00` before `→ 07`); incline is ignored while the belt stands.
 
-Still unconfirmed on any treadmill (never write them as known): heart rate, program transitions, reconnecting, what the belt
-does when the connection is lost.
+Reported by the maintainer for the sPad 500, without a log (2026-12-16): the belt keeps running when the connection is lost,
+and after reconnecting it can be controlled again, also while it runs.
+
+Still unconfirmed on any treadmill (never write them as known): heart rate, program transitions.
