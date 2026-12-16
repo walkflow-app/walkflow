@@ -82,21 +82,9 @@ export function keydownHandler(host: Pick<ControlsHost, 'connected' | 'belt' | '
 }
 
 export function setupControls(host: ControlsHost) {
-  $button('start').onclick = async () => {
-    // A program that is running is not started again; stop it first
-    if (host.runner.active) return;
-    const kind = host.stage.effectiveActive();
-    if (kind === 'workout') { await host.stage.runProgram(); return; }
-    if (kind === 'route') { await host.stage.runRoute(); return; }
-    if (!(await host.confirmStart())) return;
-    if (host.connected()) await startFree(() => host.belt.start(), host.count);
-  };
-  $button('shClear').onclick = () => host.stage.setActive(null);
+  // Stop first: a missing element throws ($ in ../ui), and what follows it then stays unbound. So the keys, which need no
+  // element, come before the Stop buttons, those before Pause, and Start last: there is no Start without a Stop.
   const h = controlHandlers(host);
-  $button('pause').onclick = h.pause;
-  $button('stop').onclick = h.stop;
-  $button('sbStop').onclick = h.sbStop;
-
   const onKey = keydownHandler(host, {
     dialogOpen: () => document.querySelector('dialog[open]') !== null,
     view: () => document.documentElement.dataset.view ?? 'training',
@@ -115,4 +103,18 @@ export function setupControls(host: ControlsHost) {
       },
     });
   });
+  $button('stop').onclick = h.stop;
+  $button('sbStop').onclick = h.sbStop;
+  $button('pause').onclick = h.pause;
+
+  $button('start').onclick = async () => {
+    // A program that is running is not started again; stop it first
+    if (host.runner.active) return;
+    const kind = host.stage.effectiveActive();
+    if (kind === 'workout') { await host.stage.runProgram(); return; }
+    if (kind === 'route') { await host.stage.runRoute(); return; }
+    if (!(await host.confirmStart())) return;
+    if (host.connected()) await startFree(() => host.belt.start(), host.count);
+  };
+  $button('shClear').onclick = () => host.stage.setActive(null);
 }
