@@ -29,11 +29,6 @@ export function stepBars(steps: readonly ProgramStep[]): StepBar[] {
   return steps.map((s, i) => ({ width: seconds[i]! / total, height: Math.max(MIN_HEIGHT, s.speed / fastest) }));
 }
 
-/** The steps after `index` (-1 = before the first), at most `count` */
-export function upcoming(steps: readonly ProgramStep[], index: number, count: number): ProgramStep[] {
-  return steps.slice(index + 1, index + 1 + count);
-}
-
 /** The count of a timed step is in its last seconds: the panel blinks it red */
 const ENDING_SOON_SECONDS = 10;
 

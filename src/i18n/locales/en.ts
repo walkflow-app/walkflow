@@ -194,7 +194,6 @@ export const en = {
     stopped: 'Belt stopped',
   },
   interval: {
-    get targetUnit() { return `${u.speedUnit()} target`; },
     total: 'in total',
     timeLeft: 'left',
     distanceLeft: 'to go',

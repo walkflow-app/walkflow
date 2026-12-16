@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { endingSoon, stepBars, stepLeft, traceX, upcoming, workoutPosition, workoutView } from './interval';
+import { endingSoon, stepBars, stepLeft, traceX, workoutPosition, workoutView } from './interval';
 import type { ProgramProgress, ProgramStep } from './program';
 
 describe('stepBars', () => {
@@ -28,20 +28,6 @@ describe('stepBars', () => {
     const bars = stepBars([{ sec: 10, speed: 0.5 }, { sec: 10, speed: 20 }]);
     expect(bars[0]!.height).toBeGreaterThanOrEqual(0.15);
     expect(bars[1]!.height).toBe(1);
-  });
-});
-
-describe('upcoming', () => {
-  const steps = [{ sec: 1, speed: 1 }, { sec: 2, speed: 2 }, { sec: 3, speed: 3 }, { sec: 4, speed: 4 }, { sec: 5, speed: 5 }];
-
-  it('lists the steps after the current one, at most the number asked for', () => {
-    expect(upcoming(steps, 0, 3).map(s => s.speed)).toEqual([2, 3, 4]);
-    expect(upcoming(steps, 3, 3).map(s => s.speed)).toEqual([5]);
-  });
-
-  it('is empty at the last step, and before the first one it starts from the beginning', () => {
-    expect(upcoming(steps, 4, 3)).toEqual([]);
-    expect(upcoming(steps, -1, 2).map(s => s.speed)).toEqual([1, 2]);
   });
 });
 

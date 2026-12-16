@@ -132,7 +132,7 @@
         <div class="belt-banner bb-offline" id="beltBanner" role="status">
           <div class="bb-text" id="bbText"></div>
           <button type="button" class="linkish bb-connect" id="openConn" data-i18n="connection.connectNow">Connect now</button>
-          <!-- Large layout, in the middle of the stage: the connection menu's content instead of the line above (same texts, same actions) -->
+          <!-- In the middle of the view: the connection menu's content instead of the line above (same texts, same actions) -->
           <div class="bb-panel" id="bbPanel">
             <strong class="menu-title" data-i18n="connection.title">Connect your treadmill</strong>
             <button id="bbConnect" type="button" class="primary big"><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"/></svg><span data-i18n="connection.connect">Connect</span></button>
@@ -142,7 +142,7 @@
         </div>
         <div class="hero">
           <div class="hero-speed">
-            <!-- Large layout, free training: the speed inside an open ring (src/ui/components/ring.ts); the ring is drawing only, the number
+            <!-- Free training: the speed inside an open ring (src/ui/components/ring.ts); the ring is drawing only, the number
                  and its label are read as before (no live region: they change every second) -->
             <div class="ring-wrap">
               <svg class="ring" id="ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
@@ -179,7 +179,7 @@
         <!-- What the Start button starts: a workout or a route chosen in its own view, or nothing (free training) -->
         <div class="stage-head" id="stageHead" hidden>
           <div class="sh-title"><span class="badge" id="shKind"></span><strong id="shName"></strong><span class="hint" id="shPlace"></span></div>
-          <!-- Large layout: what is left of the route, at the right of the title -->
+          <!-- What is left of the route, at the right of the title -->
           <div class="sh-left" id="shLeft"><strong id="shLeftMain"></strong><span class="hint" id="shLeftSub"></span></div>
         </div>
         <!-- Route progress sits above the map; the description and the length below it (order in style.css) -->
@@ -199,7 +199,7 @@
           <input type="range" id="mapBrightness" min="45" max="90" step="1" value="68" data-i18n-aria="routes.mapBrightness" aria-label="Map brightness">
         </label>
         <div id="stageInterval" class="interval" role="group" aria-label="Workout progress" data-i18n-aria="interval.label" hidden>
-          <!-- Large layout (spec 0020): above the ring what comes next (or first, or that this is the last step); a status that is set only
+          <!-- Above the ring (spec 0020): what comes next (or first, or that this is the last step); a status that is set only
                when it changes, so a step change is announced once. The ring and its numbers are drawing: the digits are hidden from screen
                readers and each has a hidden name; nothing that changes every second is a live region. -->
           <p class="iv-lead" id="ivLead" role="status"></p>
@@ -216,7 +216,7 @@
           </div>
           <div class="iv-blocks" aria-hidden="true">
             <div id="ivStrip" class="iv-strip"></div>
-            <!-- Large layout: the speed of each block above it, and a dot at the position, at the height of the actual speed -->
+            <!-- The speed of each block above it, and a dot at the position, at the height of the actual speed -->
             <div class="iv-labels" id="ivLabels"></div>
             <span class="iv-dot" id="ivDot" hidden></span>
           </div>
@@ -225,7 +225,7 @@
           <h2 id="chartTitle"><span data-i18n="chart.walkTitle">Speed in this run</span></h2>
           <canvas id="chart" width="560" height="150" role="img" aria-labelledby="chartTitle"></canvas>
         </div>
-        <!-- Free training: with today's suggestion above the button it is the bar under the drawing (large layout) -->
+        <!-- Free training: with today's suggestion above the button it is the bar under the drawing (large windows) -->
         <p class="hint" id="stageFreeHint" data-i18n="stage.freeHint">Free training.</p>
         <div class="grid" id="routeLive" hidden>
           <div class="hint" id="routeDetail"></div>

@@ -1,7 +1,7 @@
 /* The training view in a window of at least 1024 × 600 px (spec 0017): the stage fills the window and the page does not scroll,
    the figures are written on it at the left, the control module sits at the right edge, the messages in one column at the top
-   middle, the belt banner in the middle of the stage area. Every other window keeps the layout of style.css, with the bar at the
-   bottom edge (the last block here).
+   middle, the belt banner in the middle of the stage area. Every other window is one column that
+   scrolls, with the bar at the bottom edge. What a part looks like at every size comes first, then the arrangements.
    Belt code by path (src/ui/live/): layout-contract.ts, layout-arrangements.ts and their tests read this file, so the controls
    cannot be hidden, trapped or moved out of reach by a rule here or in style.css. */
 
@@ -277,7 +277,7 @@ html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead
     pointer-events:auto; position:relative;
   }
   /* One card instead of three: the control section, the incline card and the dock lend their children to the box, in the order of
-     the spec: − target +, slider, presets, incline, the demo's note, Start / Pause / Stop, ramp, notice, keys. */
+     the spec: − target +, slider, presets, incline, Start / Pause / Stop, ramp, notice, keys. */
   html[data-view="training"] :is(.module-box > .control, .module-box > #inclCard, .dock) { display:contents; }
   html[data-view="training"] .module-box > #inclCard[hidden] { display:none; }
   html[data-view="training"] .control > h2, html[data-view="training"] #inclCard > h2 { display:none; }

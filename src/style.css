@@ -420,7 +420,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 
 /* Routes */
 #rtFile[hidden] { display:none; }
-.route-text { font-weight:600; font-variant-numeric:tabular-nums; }
 #routeBar { width:100%; height:10px; accent-color:var(--accent); }
 .profile { width:100%; }
 .profile[hidden] { display:none; }

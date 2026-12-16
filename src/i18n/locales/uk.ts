@@ -201,7 +201,6 @@ export const uk = {
     stopped: 'Полотно зупинилося',
   },
   interval: {
-    get targetUnit() { return `${u.speedUnit()} ціль`; },
     total: 'усього',
     timeLeft: 'лишилося',
     distanceLeft: 'до кінця',

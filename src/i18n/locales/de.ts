@@ -193,7 +193,6 @@ export const de: Messages = {
     stopped: 'Band steht',
   },
   interval: {
-    get targetUnit() { return `${u.speedUnit()} Ziel`; },
     total: 'insgesamt',
     timeLeft: 'noch',
     distanceLeft: 'noch',

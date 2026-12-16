@@ -196,7 +196,6 @@ export const fr: Messages = {
     stopped: 'Le tapis est à l’arrêt',
   },
   interval: {
-    get targetUnit() { return `${u.speedUnit()} visés`; },
     total: 'au total',
     timeLeft: 'restant',
     distanceLeft: 'restant',
