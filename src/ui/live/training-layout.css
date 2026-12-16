@@ -1,8 +1,9 @@
 /* The training view in a window of at least 1024 × 600 px (spec 0017): the stage fills the window and the page does not scroll,
    the figures are written on it at the left, the control module sits at the right edge, the messages in one column at the top
-   middle, the belt banner in the middle of the stage area. Below that size none of this applies and today's layout stays.
-   Belt code by path (src/ui/live/): layout-contract.ts and its test read this file, so the controls cannot be hidden, trapped
-   or moved out of reach by a rule here or in style.css. */
+   middle, the belt banner in the middle of the stage area. Every other window keeps the layout of style.css, with the bar at the
+   bottom edge (the last block here).
+   Belt code by path (src/ui/live/): layout-contract.ts, layout-arrangements.ts and their tests read this file, so the controls
+   cannot be hidden, trapped or moved out of reach by a rule here or in style.css. */
 
 /* The module's copy of the safety notice and its grip exist only in the large layout */
 .module-notice, .module-grip, .mode-card { display:none; }
@@ -365,4 +366,18 @@
   /* Before the first connection only the connect panel is on the column. These come last: they must win over the rules above that show the same parts */
   html[data-view="training"][data-stage="free"][data-conn="fresh"] :is(.ring-wrap, .hero-stats, #stageChart, #stageFreeHint) { display:none; }
   html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead, .iv-ring-wrap, .hero-stats, .iv-blocks) { display:none; }
+}
+
+/* Every window that is not large (spec 0021): from the first connection on, also after it broke, the dock is fixed to the bottom
+   edge, so Stop is always reachable, above the header menus. Before that there is nothing to stop and it stays in the page. */
+@media not all and (min-width: 1024px) and (min-height: 600px) {
+  /* A sticky side column would be a layer of its own and keep the bar under what comes after it */
+  html .side { position:static; }
+  html[data-view="training"]:not([data-conn="fresh"]) .app { padding-bottom:150px; }
+  html[data-view="training"]:not([data-conn="fresh"]) .dock {
+    position:fixed; left:0; right:0; bottom:0; z-index:40;
+    background:var(--card); border-top:1px solid var(--card-border); box-shadow:0 -6px 20px var(--shadow);
+    padding:10px max(16px, calc((100% - 720px) / 2)) calc(10px + env(safe-area-inset-bottom));
+  }
+  html[data-view="training"]:not([data-conn="fresh"]) .dock .actions { order:0; }
 }

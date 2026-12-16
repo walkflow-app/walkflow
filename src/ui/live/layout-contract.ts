@@ -25,7 +25,7 @@ const ALLOWED_ANCESTOR_HIDING = /^html:not\(\.i18n-ready\) body$/;
  *  whole module container may be hidden then, and only it, and only in that state. Not for a lost connection, where its safety notice stays. */
 const HIDDEN_BEFORE_CONNECTION = /^html\[data-view="training"\]\[data-conn="fresh"\] #controlModule$/;
 /** Properties that make an element the containing block of its fixed descendants, and so trap the module */
-const TRAPPING: Record<string, (v: string) => boolean> = {
+export const TRAPPING: Record<string, (v: string) => boolean> = {
   transform: v => v !== 'none', translate: v => v !== 'none', rotate: v => v !== 'none', scale: v => v !== 'none',
   filter: v => v !== 'none', 'backdrop-filter': v => v !== 'none', perspective: v => v !== 'none',
   contain: v => /\b(layout|paint|strict|content)\b/.test(v), 'content-visibility': v => v !== 'visible',
@@ -98,7 +98,8 @@ export function parseCss(text: string, file = ''): Rule[] {
       for (; j < s.length && depth > 0; j++) { if (s[j] === '{') depth++; else if (s[j] === '}') depth--; }
       const body = s.slice(open + 1, j - 1);
       i = j;
-      if (head.startsWith('@media')) walk(body, head.slice(6).trim(), condition);
+      // A query inside a query: both have to hold
+      if (head.startsWith('@media')) walk(body, media === null ? head.slice(6).trim() : `${media} >> ${head.slice(6).trim()}`, condition);
       else if (/^@(?:-\w+-)?(keyframes|font-face|page|property|counter-style)\b/.test(head)) continue;
       else if (head.startsWith('@')) walk(body, media, condition === null ? head : `${condition} ${head}`);
       else for (const sel of splitTop(head, ',').flatMap(expandIs)) rules.push({ media, condition, selector: sel.replace(/\s+/g, ' '), decls: parseDecls(body), file, ...(body.includes('{') && { nested: true as const }) });
@@ -441,14 +442,15 @@ function checkRules(input: ContractInput, rules: Rule[]): string[] {
     if (/\[data-dev(tools)?=/.test(r.selector) && r.decls.display === 'none' && !/#consoleCard|#logCard|\.dev-toggle|#devDemo|\.more\b(?![-_])/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" hides more than the console in developer mode`);
   }
 
-  // 6. The layout file touches nothing of the stop bar, and every rule of it except its two fallbacks sits behind the large media query
+  // 6. The layout file touches nothing of the stop bar, and every rule of it except its fallbacks sits behind one of the two
+  // arrangement queries (the large layout and everything else); what they do at which size is checked in layout-arrangements.ts
   for (const r of rules.filter(x => x.file === input.layoutFile)) {
     if (/stopbar|sbStop|stopBar/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" must not touch the stop bar`);
-    if (!isLarge(r) && !/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && !/^:root$/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" is outside the large layout's media query`);
+    const arranged = r.media !== null && [LARGE_MEDIA, `not all and ${LARGE_MEDIA}`].includes(r.media.replace(/\s+/g, ' '));
+    if (!arranged && !/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && !/^:root$/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" is outside the arrangements' media queries`);
   }
 
-  // 7. Below the large layout the old rules stand: the dock is fixed to the bottom edge under 1024 px
-  if (!rules.some(r => /\.dock\b/.test(r.selector) && r.decls.position === 'fixed' && /max-width:\s*1023px/.test(r.media ?? ''))) bad.push('the dock must stay position: fixed under 1024 px (style.css)');
+  // 7. (the dock's place under the large size is part of layout-arrangements.ts)
 
   // 8. Only belt code refers to the controls' ids and the dock
   const touch = new RegExp(String.raw`(?:\$\w*|getElementById|querySelector)\(\s*['"](?:#|\.)?(?:${[...CONTROL_IDS, 'controlModule', 'dock'].join('|')})['"]\s*\)`);
