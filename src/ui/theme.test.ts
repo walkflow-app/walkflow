@@ -145,6 +145,12 @@ describe('palettes', () => {
         for (const name of ['pace-slow', 'pace-mid', 'pace-run']) expect(contrast(v(name), v('bg')), name).toBeGreaterThanOrEqual(3);
       });
 
+      // The edge of a workout's block (training-layout.css): 75 % of the speed's colour, the rest the text colour
+      it(`${palette}, ${theme}: the edge of a block of every speed colour, the gold too, keeps 3:1 against the background`, () => {
+        const edge = (hex: string) => '#' + [1, 3, 5].map(i => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.75 + parseInt(v('fg').slice(i, i + 2), 16) * 0.25).toString(16).padStart(2, '0')).join('');
+        for (const name of ['pace-slow', 'pace-mid', 'pace-between', 'pace-run']) expect(contrast(edge(v(name)), v('bg')), name).toBeGreaterThanOrEqual(3);
+      });
+
       // The third button's orange is as it was (it sits next to Stop in the module); the blends never go beyond it (pace-color.test.ts) and
       // the gold, new here, keeps its distance from the reds
       it(`${palette}, ${theme}: the gold is not near the red of Stop and the alarms`, () => {

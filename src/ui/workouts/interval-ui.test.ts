@@ -55,8 +55,10 @@ const PRESETS = { slow: 2.5, mid: 3.5, run: 5 };
 const progress = (steps: ProgramStep[], index: number, left: ProgramProgress['left'], phase: ProgramProgress['phase'] = 'running'): ProgramProgress => ({ phase, steps, index, fraction: 0, left });
 const timed: ProgramStep[] = [{ sec: 300, speed: 3 }, { sec: 60, speed: 5 }, { sec: 120, speed: 4 }];
 const mixed: ProgramStep[] = [{ sec: 300, speed: 3 }, { meters: 200, speed: 4 }];
-const fills = (get: (id: string) => Fake) => get('ivStrip').children.filter(r => r.className.includes('iv-fill'));
-const bases = (get: (id: string) => Fake) => get('ivStrip').children.filter(r => !r.className.includes('iv-fill'));
+const bases = (get: (id: string) => Fake) => get('ivStrip').children;
+const fills = (get: (id: string) => Fake) => bases(get).map(blockEl => blockEl.children[0]!);
+/** How much of each block is filled as walked, 0..1 */
+const shares = (get: (id: string) => Fake) => fills(get).map(f => Number(f.props['--share']));
 
 describe('the ring of a workout', () => {
   it('shows the time left of the step large, the ring empties with it in the colour of the step, and the total is smaller under it, without words', () => {
@@ -124,7 +126,7 @@ describe('the ring of a workout', () => {
     expect(get('ivRing').querySelector('.ring-fill').attrs['stroke-dasharray']).toBe('75.00 100');
     expect(get('ivSub').textContent).toBe('in total');
     expect(get('ivBig').classList.contains('iv-ending')).toBe(false);
-    expect(fills(get).every(r => r.attrs.width === '0.00')).toBe(true);
+    expect(shares(get).every(v => v === 0)).toBe(true);
     const lead = get('ivLead');
     expect(lead.children[0]!.textContent).toBe('First');
     expect(lead.children[1]!.textContent).toContain('5:00');
@@ -201,18 +203,35 @@ describe('the small layout: the time left of the whole workout stays in the info
   });
 });
 
-describe('a long time in the ring (the app writes minutes and seconds, so from 100 minutes on it has six characters)', () => {
-  it('is drawn smaller, so it fits the ring at its smallest size; up to 99:59 it keeps the large size', () => {
+describe('a time of an hour or more is written with hours, smaller, so it fits the ring', () => {
+  it('under an hour minutes and seconds at the large size; from an hour on hours, at the smaller size', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
-    iv.renderPreview([{ sec: 6135, speed: 3 }], null);
-    expect(get('ivBig').textContent).toBe('102:15');
-    expect(get('ivBig').classList.contains('iv-wide')).toBe(true);
-    iv.renderPreview([{ sec: 3735, speed: 3 }], null);
-    expect(get('ivBig').textContent).toBe('62:15');
+    iv.renderPreview([{ sec: 3599, speed: 3 }], null);
+    expect(get('ivBig').textContent).toBe('59:59');
     expect(get('ivBig').classList.contains('iv-wide')).toBe(false);
+    iv.renderPreview([{ sec: 7860, speed: 3 }], null);
+    expect(get('ivBig').textContent).toBe('2:11:00');
+    expect(get('ivBig').classList.contains('iv-wide')).toBe(true);
     iv.renderPreview(timed, null);
     expect(get('ivBig').classList.contains('iv-wide')).toBe(false);
+  });
+
+  it('the step\'s time left, the total under it and the line above the ring have hours too', () => {
+    const get = page();
+    const iv = setupInterval({ presets: () => PRESETS });
+    const long: ProgramStep[] = [{ sec: 3700, speed: 3 }, { sec: 3600, speed: 4 }];
+    iv.reset(long, null);
+    iv.render(progress(long, 0, { sec: 3661 }), 3, 3);
+    expect(get('ivBig').textContent).toBe('1:01:01');
+    expect(get('ivSub').textContent).toBe('2:01:01');
+    expect(get('ivLead').children[1]!.textContent).toBe(`1:00:00 · ${t.control.speed(4)}`);
+  });
+
+  it('a workout with a distance step and more than an hour shows the time with hours and the distance', () => {
+    const get = page();
+    setupInterval({ presets: () => PRESETS }).renderPreview([{ sec: 3600, speed: 3 }, { meters: 200, speed: 4 }], null);
+    expect(get('ivBig').textContent).toContain('1:00:00 + 200');
   });
 });
 
@@ -222,13 +241,12 @@ describe('the blocks of a workout', () => {
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
     iv.render(progress(timed, 1, { sec: 30 }), 5, 5);
-    const [a, b, c] = fills(get);
-    const widths = bases(get).map(r => Number(r.attrs.width));
-    expect(Number(a!.attrs.width)).toBeCloseTo(widths[0]!);
-    expect(Number(b!.attrs.width)).toBeCloseTo(widths[1]! / 2);
-    expect(c!.attrs.width).toBe('0.00');
+    expect(shares(get)).toEqual([1, 0.5, 0]);
+    expect(bases(get).map(r => r.className)).toEqual(['iv-block iv-done', 'iv-block iv-now-bar', 'iv-block iv-todo']);
     expect(bases(get).map(r => r.props['--pace'])).toEqual(timed.map(s => paceColor(s.speed, PRESETS)));
-    expect(fills(get).map(r => r.props['--pace'])).toEqual(timed.map(s => paceColor(s.speed, PRESETS)));
+    // width = length, height = speed
+    expect(bases(get).map(r => Number(r.props['--w']))).toEqual([0.625, 0.125, 0.25]);
+    expect(bases(get).map(r => Number(r.props['--h']))).toEqual([0.51, 0.85, 0.68]);
   });
 
   it('write the speed of each block above it, in the units of the settings', () => {
@@ -262,7 +280,9 @@ describe('the blocks of a workout', () => {
   it('are not narrower than a sliver, and a block too narrow for its label gets its label from the CSS container, not from here', () => {
     const get = page();
     setupInterval({ presets: () => PRESETS }).renderPreview([{ sec: 1, speed: 3 }, { sec: 3000, speed: 4 }], null);
-    expect(Number(bases(get)[0]!.attrs.width)).toBeGreaterThanOrEqual(1);
+    // the least width is the stylesheet's (in px, whatever the window), so no block vanishes
+    expect(styleCss).toMatch(/\.iv-block \{[^}]*width:max\(2px,/);
+    expect(bases(get)).toHaveLength(2);
     expect(get('ivLabels').children).toHaveLength(2);
   });
 });
@@ -302,7 +322,7 @@ describe('after Pause or Stop, and after Continue', () => {
     iv.renderPreview(timed, from);
     expect(get('ivBig').textContent).toBe('3:20');
     expect(get('ivBig').classList.contains('iv-ending')).toBe(false);
-    expect(Number(fills(get)[0]!.attrs.width)).toBeCloseTo(Number(bases(get)[0]!.attrs.width) / 3);
+    expect(shares(get)[0]).toBeCloseTo(1 / 3, 3);
     expect(get('ivDot').hidden).toBe(false);
     expect(get('ivLead').children[0]!.textContent).toBe('Next');
     expect(get('ivSub').textContent).toBe('6:20');
@@ -345,11 +365,18 @@ describe('after Pause or Stop, and after Continue', () => {
     iv.render(progress(timed, 1, { sec: 30 }), 5, 5);
     iv.renderPreview(mixed, null);
     expect(get('ivDot').hidden).toBe(true);
-    expect(fills(get).every(r => r.attrs.width === '0.00')).toBe(true);
+    expect(shares(get).every(v => v === 0)).toBe(true);
   });
 });
 
 describe('the markup and the styles', () => {
+  it('the blocks are boxes with corners in px, not a stretched drawing: they stay round at every size', () => {
+    expect(indexHtml).toMatch(/<div id="ivStrip" class="iv-strip"><\/div>/);
+    expect(styleCss).toMatch(/\.iv-block \{[^}]*border-radius:\d+px/);
+    // large windows: clearly visible before they are walked, with an edge in their own colour
+    expect(layoutCss).toMatch(/\.iv-block \{[^}]*border:2px solid color-mix\(in srgb, var\(--pace\) 75%, var\(--fg\)\)/);
+  });
+
   it('the ring and its digits are no live region: the digits are hidden from screen readers and have a hidden name; the line above is the one status', () => {
     const ring = /<div class="iv-ring-wrap">[\s\S]*?<\/div>\s*<div class="iv-now">/.exec(indexHtml)![0];
     expect(ring).not.toMatch(/aria-live|role="status"|role="alert"/);

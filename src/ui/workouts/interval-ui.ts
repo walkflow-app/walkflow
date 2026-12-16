@@ -6,17 +6,14 @@
 
 import { t } from '../../i18n/i18n';
 import { stepBars, traceX, upcoming, workoutView, type WorkoutView } from '../../core/training/interval';
-import { fmtDistance, fmtLength, fmtTime, programLength, type ProgramProgress, type ProgramStep } from '../../core/training/program';
+import { fmtDistance, programLength, type ProgramProgress, type ProgramStep } from '../../core/training/program';
+import { viewLength, viewTime } from '../view-time';
 import type { ResumeFrom } from '../../core/training/resume';
 import type { SpeedPresets } from '../../core/safety/speed-presets';
 import { paceColor } from '../components/pace-color';
 import { drawRing } from '../components/ring';
 import { $ } from '../ui';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-const STRIP_W = 400;
-const STRIP_H = 60;
-const STRIP_GAP = 1;
 /** The blocks use this much of the height; the rest is room for the speed written above the fastest one */
 const BLOCKS_SHARE = 0.85;
 const NEXT_COUNT = 3;
@@ -29,10 +26,10 @@ export interface IntervalHost {
   presets(): SpeedPresets;
 }
 
-interface Block { base: SVGRectElement; fill: SVGRectElement; width: number }
+interface Block { box: HTMLElement; fill: HTMLElement }
 
 export function setupInterval(host: IntervalHost) {
-  const strip = $('ivStrip') as unknown as SVGSVGElement;
+  const strip = $('ivStrip');
   let drawn: readonly ProgramStep[] | null = null;
   let drawnPresets = '';
   let blocks: Block[] = [];
@@ -45,9 +42,10 @@ export function setupInterval(host: IntervalHost) {
   let fastest = 0.1;
   let leadKey = '';
 
-  const leftText = (left: { sec: number } | { meters: number }) => ('sec' in left ? fmtTime(left.sec) : fmtDistance(left.meters));
-  const describe = (s: ProgramStep) => `${fmtLength({ sec: s.sec ?? 0, meters: s.meters ?? 0 })} · ${t.control.speed(s.speed)}`;
-  const fixed = (v: number) => v.toFixed(2);
+  const leftText = (left: { sec: number } | { meters: number }) => ('sec' in left ? viewTime(left.sec) : fmtDistance(left.meters));
+  const describe = (s: ProgramStep) => `${viewLength({ sec: s.sec ?? 0, meters: s.meters ?? 0 })} · ${t.control.speed(s.speed)}`;
+  /** A share of the drawing, for the stylesheet */
+  const ratio = (v: number) => String(Math.round(v * 10000) / 10000);
 
   function drawStrip(steps: readonly ProgramStep[]) {
     const presets = host.presets();
@@ -56,24 +54,25 @@ export function setupInterval(host: IntervalHost) {
     drawn = steps;
     drawnPresets = key;
     fastest = Math.max(...steps.map(s => s.speed), 0.1);
+    // Boxes placed by shares of the drawing (width = length, height = speed): the stylesheet gives them their corners and
+    // edge in px, so they look the same in a drawing of any shape
     let x = 0;
     const bars = stepBars(steps);
     blocks = bars.map((b, i) => {
-      const step = steps[i]!;
-      const w = Math.max(1, b.width * STRIP_W - STRIP_GAP), h = b.height * STRIP_H * BLOCKS_SHARE;
-      const make = (cls: string) => {
-        const r = document.createElementNS(SVG_NS, 'rect');
-        r.setAttribute('x', fixed(x)); r.setAttribute('y', fixed(STRIP_H - h));
-        r.setAttribute('width', fixed(cls === 'iv-fill' ? 0 : w)); r.setAttribute('height', fixed(h));
-        r.setAttribute('rx', '2'); r.setAttribute('class', cls);
-        r.style.setProperty('--pace', paceColor(step.speed, presets));
-        return r;
-      };
-      const block = { base: make('iv-todo'), fill: make('iv-fill'), width: w };
-      x += b.width * STRIP_W;
-      return block;
+      const box = document.createElement('div');
+      box.className = 'iv-block iv-todo';
+      box.style.setProperty('--x', ratio(x));
+      box.style.setProperty('--w', ratio(b.width));
+      box.style.setProperty('--h', ratio(b.height * BLOCKS_SHARE));
+      box.style.setProperty('--pace', paceColor(steps[i]!.speed, presets));
+      const fill = document.createElement('div');
+      fill.className = 'iv-fill';
+      fill.style.setProperty('--share', '0');
+      box.append(fill);
+      x += b.width;
+      return { box, fill };
     });
-    strip.replaceChildren(...blocks.flatMap(b => [b.base, b.fill]));
+    strip.replaceChildren(...blocks.map(b => b.box));
     // The speed of each block above it; the CSS shows it where the block is wide enough (a container query on the label)
     let at = 0;
     labelTexts = [];
@@ -96,9 +95,9 @@ export function setupInterval(host: IntervalHost) {
     // Written on every paint: the unit or the language may have changed since the blocks were drawn
     labelTexts.forEach((text, i) => { text.textContent = t.u.speedValue(steps[i]!.speed, 1); });
     blocks.forEach((b, i) => {
-      b.base.setAttribute('class', i < view.pos.index ? 'iv-done' : i === view.pos.index ? 'iv-now-bar' : 'iv-todo');
+      b.box.className = `iv-block ${i < view.pos.index ? 'iv-done' : i === view.pos.index ? 'iv-now-bar' : 'iv-todo'}`;
       const share = i < view.pos.index ? 1 : i === view.pos.index ? view.pos.share : 0;
-      b.fill.setAttribute('width', fixed(b.width * share));
+      b.fill.style.setProperty('--share', ratio(share));
     });
   }
 
@@ -134,16 +133,16 @@ export function setupInterval(host: IntervalHost) {
     const { left } = view;
     // Before the start: the whole workout, as a time when every step is timed (it fits the ring), else as time and distance, smaller
     const whole = programLength(steps);
-    const wholeText = whole.meters === 0 ? fmtTime(whole.sec) : fmtLength(whole);
+    const wholeText = whole.meters === 0 ? viewTime(whole.sec) : viewLength(whole);
     $('ivBig').textContent = left ? leftText(left) : wholeText;
     const long = !left && whole.meters !== 0;
     $('ivBig').classList.toggle('iv-long', long);
-    // 100 minutes and more, or a long distance with its unit: smaller, so it stays inside the ring at its smallest size
+    // With hours, or a long distance with its unit: smaller, so it stays inside the ring
     $('ivBig').classList.toggle('iv-wide', !long && $('ivBig').textContent.length >= 6);
     $('ivBigName').textContent = left ? ('sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
     $('ivBig').classList.toggle('iv-ending', view.ending);
     // Before the start the second line says what the number is; while it runs it is the time left of the whole workout, without words
-    const total = view.totalSec !== null && left ? fmtTime(view.totalSec) : '';
+    const total = view.totalSec !== null && left ? viewTime(view.totalSec) : '';
     $('ivSub').textContent = left ? total : t.interval.total;
     $('ivSubName').textContent = total ? t.interval.totalLeft(total) : '';
     const reduced = matchMedia(REDUCED_MOTION).matches;
@@ -156,10 +155,10 @@ export function setupInterval(host: IntervalHost) {
     const step = p && p.index >= 0 ? p.steps[p.index] : undefined;
     const left = p ? p.left : view.left;
     $('ivSpeed').textContent = step ? t.u.speedValue(target ?? step.speed, 1) : steps[0] && !p ? t.u.speedValue(steps[0].speed, 1) : '–';
-    $('ivLeft').textContent = p ? (!left ? '–' : leftText(left)) : fmtLength(programLength(steps));
+    $('ivLeft').textContent = p ? (!left ? '–' : leftText(left)) : viewLength(programLength(steps));
     $('ivLeftLabel').textContent = p ? (!left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
     // The time left of the whole workout (only when every step is timed) ends the info line; the large layout has it under the ring
-    $('shTotal').textContent = p && view.totalSec !== null ? ` · ${t.interval.totalLeft(fmtTime(view.totalSec))}` : '';
+    $('shTotal').textContent = p && view.totalSec !== null ? ` · ${t.interval.totalLeft(viewTime(view.totalSec))}` : '';
     $('ivLeft').classList.toggle('iv-ending', view.ending);
     $<HTMLProgressElement>('ivBar').value = p ? Math.round(p.fraction * 1000) : 0;
     const next = upcoming(steps, p ? view.pos.index : -1, NEXT_COUNT);
