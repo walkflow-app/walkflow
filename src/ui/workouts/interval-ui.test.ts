@@ -65,7 +65,7 @@ describe('the ring of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 240 }), 3);
     expect(get('ivBig').textContent).toBe('4:00');
     const fill = get('ivRing').querySelector('.ring-fill');
     expect(fill.attrs['stroke-dasharray']).toBe('60.00 100');
@@ -78,7 +78,7 @@ describe('the ring of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(mixed, null);
-    iv.render(progress(mixed, 1, { meters: 50 }), 4, 4);
+    iv.render(progress(mixed, 1, { meters: 50 }), 4);
     expect(get('ivBig').textContent).toBe('50 m');
     expect(get('ivRing').querySelector('.ring-fill').attrs['stroke-dasharray']).toBe('18.75 100');
     expect(get('ivSub').textContent).toBe('');
@@ -89,12 +89,12 @@ describe('the ring of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 11 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 11 }), 3);
     expect(get('ivBig').classList.contains('iv-ending')).toBe(false);
-    iv.render(progress(timed, 0, { sec: 10 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 10 }), 3);
     expect(get('ivBig').classList.contains('iv-ending')).toBe(true);
     iv.reset(mixed, null);
-    iv.render(progress(mixed, 1, { meters: 5 }), 4, 4);
+    iv.render(progress(mixed, 1, { meters: 5 }), 4);
     expect(get('ivBig').classList.contains('iv-ending')).toBe(false);
   });
 
@@ -102,7 +102,7 @@ describe('the ring of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 10 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 10 }), 3);
     expect(get('ivRing').querySelector('.ring-fill').style.stroke).toBe(paceColor(3, PRESETS));
   });
 
@@ -111,7 +111,7 @@ describe('the ring of a workout', () => {
       const get = page(reduced);
       const iv = setupInterval({ presets: () => PRESETS });
       iv.reset(timed, null);
-      iv.render(progress(timed, 0, { sec: 9 }), 3, 3);
+      iv.render(progress(timed, 0, { sec: 9 }), 3);
       const dash = get('ivRing').querySelector('.ring-fill').attrs['stroke-dasharray'];
       expect(dash).toBe(reduced ? ringDashes(9 / 300) : '2.25 100');
     }
@@ -146,9 +146,9 @@ describe('the ring of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 1, { sec: 30 }), 5, 5);
+    iv.render(progress(timed, 1, { sec: 30 }), 5);
     expect(get('ivLead').children[0]!.textContent).toBe('Next');
-    iv.render(progress(timed, 2, { sec: 100 }), 4, 4);
+    iv.render(progress(timed, 2, { sec: 100 }), 4);
     expect(get('ivLead').children.map(c => c.textContent)).toEqual(['This is the last step']);
   });
 
@@ -156,11 +156,11 @@ describe('the ring of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 2, { sec: 100 }), 4, 4);
+    iv.render(progress(timed, 2, { sec: 100 }), 4);
     expect(get('ivLead').children[0]!.textContent).toBe('This is the last step');
     setLanguage('de');
     try {
-      iv.render(progress(timed, 2, { sec: 99 }), 4, 4);
+      iv.render(progress(timed, 2, { sec: 99 }), 4);
       expect(get('ivLead').children[0]!.textContent).toBe(t.interval.lastStep);
       expect(t.interval.lastStep).not.toBe('This is the last step');
     } finally { setLanguage('en'); }
@@ -170,36 +170,13 @@ describe('the ring of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 240 }), 3);
     const after = get('ivLead').replaced;
-    iv.render(progress(timed, 0, { sec: 239 }), 3, 3);
-    iv.render(progress(timed, 0, { sec: 238 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 239 }), 3);
+    iv.render(progress(timed, 0, { sec: 238 }), 3);
     expect(get('ivLead').replaced).toBe(after);
-    iv.render(progress(timed, 1, { sec: 60 }), 5, 5);
+    iv.render(progress(timed, 1, { sec: 60 }), 5);
     expect(get('ivLead').replaced).toBe(after + 1);
-  });
-});
-
-describe('the small layout: the time left of the whole workout stays in the info line', () => {
-  it('is written into the line while a workout runs and every step is timed, and the label of the step\'s time stays as it was', () => {
-    const get = page();
-    const iv = setupInterval({ presets: () => PRESETS });
-    iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
-    expect(get('shTotal').textContent).toBe(' · 7:00 left in total');
-    expect(get('ivLeftLabel').textContent).toBe('left');
-    iv.reset(mixed, null);
-    iv.render(progress(mixed, 0, { sec: 240 }), 3, 3);
-    expect(get('shTotal').textContent).toBe('');
-  });
-
-  it('is gone when the workout is not running', () => {
-    const get = page();
-    const iv = setupInterval({ presets: () => PRESETS });
-    iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
-    iv.renderPreview(timed, { index: 0, done: { sec: 60 } });
-    expect(get('shTotal').textContent).toBe('');
   });
 });
 
@@ -222,7 +199,7 @@ describe('a time of an hour or more is written with hours, smaller, so it fits t
     const iv = setupInterval({ presets: () => PRESETS });
     const long: ProgramStep[] = [{ sec: 3700, speed: 3 }, { sec: 3600, speed: 4 }];
     iv.reset(long, null);
-    iv.render(progress(long, 0, { sec: 3661 }), 3, 3);
+    iv.render(progress(long, 0, { sec: 3661 }), 3);
     expect(get('ivBig').textContent).toBe('1:01:01');
     expect(get('ivSub').textContent).toBe('2:01:01');
     expect(get('ivLead').children[1]!.textContent).toBe(`1:00:00 · ${t.control.speed(4)}`);
@@ -240,7 +217,7 @@ describe('the blocks of a workout', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 1, { sec: 30 }), 5, 5);
+    iv.render(progress(timed, 1, { sec: 30 }), 5);
     expect(shares(get)).toEqual([1, 0.5, 0]);
     expect(bases(get).map(r => r.className)).toEqual(['iv-block iv-done', 'iv-block iv-now-bar', 'iv-block iv-todo']);
     expect(bases(get).map(r => r.props['--pace'])).toEqual(timed.map(s => paceColor(s.speed, PRESETS)));
@@ -292,11 +269,11 @@ describe('the dot', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 1, { sec: 30 }), 5, 5);
+    iv.render(progress(timed, 1, { sec: 30 }), 5);
     const dot = get('ivDot');
     expect(dot.hidden).toBe(false);
     const top = dot.props['--y'];
-    iv.render(progress(timed, 1, { sec: 29 }), 5, 0);
+    iv.render(progress(timed, 1, { sec: 29 }), 0);
     expect(dot.hidden).toBe(false);
     expect(dot.props['--y']).toBe(top);
     expect(Number(dot.props['--x'])).toBeGreaterThan(0);
@@ -306,7 +283,7 @@ describe('the dot', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, -1, null, 'countdown'), 3, 0);
+    iv.render(progress(timed, -1, null, 'countdown'), 0);
     expect(get('ivDot').hidden).toBe(true);
   });
 });
@@ -318,7 +295,7 @@ describe('after Pause or Stop, and after Continue', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 200 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 200 }), 3);
     iv.renderPreview(timed, from);
     expect(get('ivBig').textContent).toBe('3:20');
     expect(get('ivBig').classList.contains('iv-ending')).toBe(false);
@@ -332,7 +309,7 @@ describe('after Pause or Stop, and after Continue', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 5 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 5 }), 3);
     expect(get('ivBig').classList.contains('iv-ending')).toBe(true);
     iv.renderPreview(timed, { index: 0, done: { sec: 295 } });
     expect(get('ivBig').classList.contains('iv-ending')).toBe(false);
@@ -343,7 +320,7 @@ describe('after Pause or Stop, and after Continue', () => {
     const iv = setupInterval({ presets: () => PRESETS });
     iv.renderPreview(timed, from);
     iv.reset(timed, null);
-    iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
+    iv.render(progress(timed, 0, { sec: 240 }), 3);
     expect(get('ivRing').querySelector('.ring-fill').attrs['stroke-dasharray']).toBe('60.00 100');
     expect(get('ivBig').textContent).toBe('4:00');
   });
@@ -353,7 +330,7 @@ describe('after Pause or Stop, and after Continue', () => {
     const iv = setupInterval({ presets: () => PRESETS });
     const rest: ProgramStep[] = [{ sec: 200, speed: 3 }, timed[1]!, timed[2]!];
     iv.reset(timed, from);
-    iv.render(progress(rest, 0, { sec: 150 }), 3, 3);
+    iv.render(progress(rest, 0, { sec: 150 }), 3);
     expect(get('ivBig').textContent).toBe('2:30');
     expect(get('ivRing').querySelector('.ring-fill').attrs['stroke-dasharray']).toBe('37.50 100');
   });
@@ -362,7 +339,7 @@ describe('after Pause or Stop, and after Continue', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
-    iv.render(progress(timed, 1, { sec: 30 }), 5, 5);
+    iv.render(progress(timed, 1, { sec: 30 }), 5);
     iv.renderPreview(mixed, null);
     expect(get('ivDot').hidden).toBe(true);
     expect(shares(get).every(v => v === 0)).toBe(true);
@@ -378,7 +355,7 @@ describe('the markup and the styles', () => {
   });
 
   it('the ring and its digits are no live region: the digits are hidden from screen readers and have a hidden name; the line above is the one status', () => {
-    const ring = /<div class="iv-ring-wrap">[\s\S]*?<\/div>\s*<div class="iv-now">/.exec(indexHtml)![0];
+    const ring = /<div class="iv-ring-wrap">[\s\S]*?<\/div>\s*<div class="iv-blocks"/.exec(indexHtml)![0];
     expect(ring).not.toMatch(/aria-live|role="status"|role="alert"/);
     expect(ring).toMatch(/id="ivBig" aria-hidden="true"/);
     expect(ring).toMatch(/id="ivSub" aria-hidden="true"/);

@@ -68,24 +68,21 @@ export function setupTrainingStage(host: TrainingStageHost) {
     $('mapBrightnessBox').hidden = !chosen || !wanted || !!failed || !mapStyles || !mapDimmed(mapStyles, isDark());
   }
 
-  /** The card: the waypoint the person is at, else the next one; a waypoint that was clicked shows with its text. The old
-   *  layout has the same in the stage (#routeWaypoint), the large one in the message column (#routeCard). */
+  /** The card: the waypoint the person is at, else the next one; a waypoint that was clicked shows with its text */
   function renderCard(route: Route, stats: RouteStats, covered: number, done: boolean) {
     if (placedFor?.route !== route) { placedFor = { route, placed: placeWaypoints(route, stats) }; pinned = null; }
     const view = waypointView(placedFor.placed, covered, pinned, done);
     pinned = view?.pinned ?? null;
-    const boxes = [$('routeWaypoint'), $('routeCard')];
-    for (const box of boxes) box.hidden = !view;
+    const box = $('routeCard');
+    box.hidden = !view;
     if (!view) return;
     const name = waypointText(view.item.waypoint.name, lang) ?? '';
     const head = view.kind === 'here' ? t.routes.waypointHere(name) : view.kind === 'passed' ? t.routes.waypointPassed(name) : t.routes.waypointNext(name, fmtDistance(view.ahead));
     const text = view.showText ? waypointText(view.item.waypoint.text, lang) : undefined;
-    for (const box of boxes) {
-      box.replaceChildren(
-        el('div', { className: 'rw-next', textContent: head }),
-        ...(text ? [el('div', { className: 'hint', textContent: text })] : []),
-      );
-    }
+    box.replaceChildren(
+      el('div', { className: 'rw-next', textContent: head }),
+      ...(text ? [el('div', { className: 'hint', textContent: text })] : []),
+    );
   }
 
   return {

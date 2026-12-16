@@ -29,19 +29,14 @@ import {
   analyzeRoute, DistanceTracker, gradeAhead, minutesLeft, pointAt,
   ROUTE_SPEED_MAX, ROUTE_SPEED_MIN, routeSpeed, walkSeconds, walkSteps, type Route, type RouteStats,
 } from '../../core/routes/routes';
-import { getRunStore } from '../../data/run-store';
 import { COMMUNITY_ENABLED } from '../../platform/features';
 import { $, $button, download } from '../ui';
 import { el, iconButton } from '../components/elements';
 import { store } from '../store';
 import { featureName } from '../../core/usage/events';
 import { count } from '../usage';
-import { getWorkoutStore } from '../../data/workout-store';
-import { todayGoal, type DayGoal } from '../../core/training/workouts';
 
 const SELECTED_STORAGE_KEY = 'walkflow.route';
-/** How often the standing against today's goal is read again while data keeps coming in */
-const GOAL_REFRESH_MS = 60_000;
 
 export interface RoutesHost {
   /** Effective speed limit in km/h: the estimate is made at the speed the belt will really run */
@@ -68,8 +63,6 @@ export function setupRoutes(host: RoutesHost) {
   let selectedId = store.get(SELECTED_STORAGE_KEY) ?? '';
   /** Analysed once per selection, not on every update from the treadmill */
   let analysed: { route: Route; stats: RouteStats } | null = null;
-  let goal: DayGoal | null = null;
-  let goalAt = 0;
 
   const selectedRoute = () => routes.find(r => r.id === selectedId) ?? null;
   /** The chosen route, but only while the training view is about a route */
@@ -97,30 +90,11 @@ export function setupRoutes(host: RoutesHost) {
     return { min: Math.max(1, Math.round(walkSeconds(stats.total, kmh) / 60)), kmh };
   }
 
-  /** What the route means for today's goal, and a note when the limit caps the speed */
-  function renderEstimate() {
+  /** A note when the limit caps the speed */
+  function renderCapNote() {
     const shown = trainingRoute();
-    if (!shown) { $('routeEstimate').textContent = ''; $('routeCapNote').textContent = ''; return; }
-    const { route, stats } = shown;
     const max = host.maxSpeed();
-    // The info bar of the large layout says only that the limit caps the speed; the goal is for the routes view and the old layout
-    $('routeCapNote').textContent = routeSpeed(route) > max ? t.program.capped(max) : '';
-    const sec = walkSeconds(stats.total, Math.min(routeSpeed(route), max));
-    const left = goal?.leftMin ?? 0;
-    $('routeEstimate').textContent = [
-      ...(routeSpeed(route) > max ? [t.program.capped(max)] : []),
-      ...(!goal ? [] : left === 0 ? [t.routes.goalDone] : sec / 60 >= left ? [t.routes.goalCompletes(left)] : [t.routes.goalLeft(left)]),
-    ].join(' ');
-  }
-
-  /** Reads the plan and the saved runs again. Display only, so a failure just leaves the old text. */
-  async function refreshGoal() {
-    goalAt = Date.now();
-    try {
-      const plan = await (await getWorkoutStore()).plan();
-      goal = plan ? todayGoal(plan, await (await getRunStore()).list(), Date.now()) : null;
-    } catch { goal = null; }
-    renderEstimate();
+    $('routeCapNote').textContent = shown && routeSpeed(shown.route) > max ? t.program.capped(max) : '';
   }
 
   function renderProgress() {
@@ -128,7 +102,7 @@ export function setupRoutes(host: RoutesHost) {
     const shown = trainingRoute();
     live.hidden = $('routeProgress').hidden = !shown;
     // With an elevation profile that is the progress line in the large layout (training-layout.css); without it the bar stays
-    // The large layout's one line: what is left of the walk, at the right of the title (the old layout has routeText)
+    // One line: what is left of the walk, at the right of the title
     live.dataset.elev = $('routeProgress').dataset.elev = shown?.stats.hasElevation ? '1' : '0';
     if (!shown) { stageView.mark(null); stageView.hideCard(); return; }
     const { route, stats } = shown;
@@ -138,9 +112,6 @@ export function setupRoutes(host: RoutesHost) {
     bar.setAttribute('aria-label', t.routes.progressLabel);
     $('shLeftMain').textContent = pos.done ? t.routes.finished : t.routes.remaining(fmtDistance(stats.total - pos.meters));
     $('shLeftSub').textContent = pos.done ? '' : t.routes.timeLeft(minutesLeft(stats.total - pos.meters, Math.min(routeSpeed(route), host.maxSpeed())));
-    $('routeText').textContent = pos.done
-      ? t.routes.finished
-      : [t.routes.progress(pos.meters, stats.total), t.routes.remaining(fmtDistance(stats.total - pos.meters)), t.routes.timeLeft(minutesLeft(stats.total - pos.meters, Math.min(routeSpeed(route), host.maxSpeed())))].join(' · ');
     const grade = pos.done ? undefined : gradeAhead(route, stats, pos.meters);
     $('routeDetail').textContent = pos.ele === undefined
       ? t.routes.noElevation
@@ -156,7 +127,6 @@ export function setupRoutes(host: RoutesHost) {
     try {
       tracker.update(distance);
       if (trainingRoute()) renderProgress();
-      if (trainingRoute() && Date.now() - goalAt >= GOAL_REFRESH_MS) void refreshGoal();
     } catch { /* display only */ }
   }
 
@@ -301,7 +271,7 @@ export function setupRoutes(host: RoutesHost) {
 
   function renderAll() {
     renderList();
-    renderEstimate();
+    renderCapNote();
     if (statusText) $('rtStatus').textContent = statusText();
     trainingProfile.draw(analysed);
     renderProgress();
@@ -324,7 +294,6 @@ export function setupRoutes(host: RoutesHost) {
   onThemeChange(rebuildMaps);
 
   void reload();
-  void refreshGoal();
 
   return {
     update,
@@ -357,8 +326,6 @@ export function setupRoutes(host: RoutesHost) {
     restart() { tracker.reset(); renderProgress(); },
     /** How far along the route the walk is, in m; a walk that is continued does not reset it */
     covered: () => tracker.covered,
-    /** A run was saved: today's goal may have moved */
-    refreshGoal,
     setVisible(on: boolean) {
       const was = visible;
       visible = on;

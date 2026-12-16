@@ -1,6 +1,7 @@
-// The control module of the training view in a large window: dragged up and down by its grip, never sideways. It writes only
-// one number, its share of the free height (src/core/safety/control-position.ts); the CSS keeps the module inside the window.
-// It never touches the buttons, only the position. Belt code by path: it sits where Stop is.
+// The control module of the training view. In a large window it is dragged up and down by its grip, never sideways: it writes its
+// share of the free height (src/core/safety/control-position.ts), and the CSS keeps the module inside the window. In a small window
+// its dock is the bar at the bottom edge, whose height it tells the stylesheet so the page keeps that much room under it.
+// It never touches the buttons. Belt code by path: it sits where Stop is.
 
 import {
   CONTROL_POS_DEFAULT, CONTROL_POS_STORAGE_KEY, dragContinues, formatPos, posAfterDrag, readControlPos,
@@ -15,6 +16,11 @@ export function setupControlModule() {
   let pos = readControlPos(store.get(CONTROL_POS_STORAGE_KEY));
   const show = () => { module.style.setProperty('--pos', String(pos)); };
   show();
+  const dock = module.querySelector<HTMLElement>('.dock');
+  // Where the dock lends its children to the module's box (large) it has no size; the stylesheet asks only in small windows
+  if (dock && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => document.documentElement.style.setProperty('--bar-h', `${dock.offsetHeight}px`)).observe(dock);
+  }
 
   const freeHeight = () => {
     if (!box) return 0;

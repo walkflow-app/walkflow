@@ -98,7 +98,6 @@ export function setupConnection(host: ConnectionHost) {
       setUi(true);
       $('alarm').hidden = true;
       $('stopAlarm').hidden = true;
-      $('demoBanner').hidden = kind !== 'demo';
       host.demo(kind === 'demo');
       const name = info.deviceName;
       bindText($('deviceName'), () => name ?? t.connection.defaultDeviceName);
@@ -139,7 +138,6 @@ export function setupConnection(host: ConnectionHost) {
     step(() => desktop?.connectionChanged(false));
     step(() => setStatus(() => t.connection.notConnected));
     step(() => host.renderStats());
-    step(() => { $('demoBanner').hidden = true; });
     step(() => host.demo(false));
     // Without a connection there is nothing left to stop from here: the connection alarm below takes over
     step(() => { $('stopAlarm').hidden = true; });

@@ -130,10 +130,18 @@ describe('the checker finds a layout that breaks the contract', () => {
     expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) .layout { display: none; }' })).join()).toMatch(/developer mode/);
     expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) :is(#consoleCard, #logCard, .dev-toggle, #devDemo) { display: none; }' })).join()).not.toMatch(/developer mode/);
   });
-  it('a rule of the layout file outside the two arrangements, or one that touches the stop bar', () => {
-    expect(checkLayoutContract(input({ css: GOOD + '.live { position: fixed; }' })).join()).toMatch(/outside the arrangements/);
-    expect(checkLayoutContract(input({ css: GOOD + '@media (max-width: 1023px) { .live { position: fixed; } }' })).join()).toMatch(/outside the arrangements/);
-    expect(checkLayoutContract(input({ css: GOOD + '@media not all and (min-width: 1024px) and (min-height: 600px) { .live { position: fixed; } }' }))).toEqual([]);
+  it('a rule of the layout file outside the arrangements that could place something, or one that touches the stop bar', () => {
+    const with_ = (rule: string) => checkLayoutContract(input({ css: GOOD + rule })).join();
+    // Outside every query a rule holds at every size: it says how a part of the training view looks, not where it stands
+    expect(with_('html[data-view="training"] .live { color: red; position: relative; }')).toBe('');
+    expect(with_('.live { color: red; }')).toMatch(/must be scoped to the training view/);
+    expect(with_('html[data-view="training"] .live, .dock { color: red; }')).toMatch(/must be scoped to the training view/);
+    expect(with_('html[data-view="training"] .live { position: fixed; }')).toMatch(/must not place/);
+    expect(with_('html[data-view="training"] .live { position: sticky; }')).toMatch(/must not place/);
+    expect(with_('html[data-view="training"] .live { z-index: 3; }')).toMatch(/must not place/);
+    expect(with_('@media (max-width: 1023px) { .live { position: fixed; } }')).toMatch(/outside the arrangements/);
+    expect(with_('@media not all and (min-width: 1024px) and (min-height: 600px) { .live { position: fixed; } }')).toBe('');
+    expect(with_('@media (max-height: 499px) { .live { color: red; } }')).toBe('');
     expect(checkLayoutContract(input({ css: GOOD.replace(/\}$/, '.stopbar { top: 0; } }') })).join()).toMatch(/stop bar/);
   });
   it('a source outside the belt code that reaches a control, and a CSS import nobody checked', () => {

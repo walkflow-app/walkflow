@@ -19,6 +19,8 @@ const CONTROL_IDS = ['start', 'pause', 'stop', 'slider', 'minus', 'plus'] as con
 const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
 /** Inside the large size: free training and the workout in two columns (spec 0021) */
 const TWO_COLUMN_MEDIA = '(min-width: 1440px) and (min-height: 700px)';
+/** A window too low for the speed buttons in the bar (spec 0021) */
+const LOW_MEDIA = '(max-height: 499px)';
 /** The rules that may hide the module's container: the view gating (the controls exist in the training view only) */
 const ALLOWED_HIDING = [/^html:not\(\[data-stop="controls"\]\) \.side$/];
 /** The one rule that hides an ancestor: the page stays invisible until the texts are loaded (no flash of untranslated text) */
@@ -228,7 +230,7 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
   const col = findAll(root, n => n.classes.includes('main-col'))[0];
   if (!col) return;
   const vars: Record<string, string> = {};
-  for (const r of rules.filter(x => x.selector === ':root')) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith('--')) vars[k] = v;
+  for (const r of rules.filter(x => x.selector === ':root' && (x.media === null || isLarge(x) || isMedia(x, TWO_COLUMN_MEDIA)))) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith('--')) vars[k] = v;
   const resolve = (v: string) => { let out = v; for (let i = 0; i < 5; i++) out = out.replace(/var\((--[\w-]+)\)/g, (all, name: string) => (KEEP_VARS.has(name) || vars[name] === undefined ? all : vars[name])); return out; };
   const one = (cls: string) => findAll(root, n => n.classes.includes(cls))[0];
   const drawer = one('more');
@@ -471,12 +473,17 @@ function checkRules(input: ContractInput, rules: Rule[]): string[] {
     if (/\[data-dev(tools)?=/.test(r.selector) && r.decls.display === 'none' && !/#consoleCard|#logCard|\.dev-toggle|#devDemo|\.more\b(?![-_])/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" hides more than the console in developer mode`);
   }
 
-  // 6. The layout file touches nothing of the stop bar, and every rule of it except its fallbacks sits behind one of the two
-  // arrangement queries (the large layout and everything else); what they do at which size is checked in layout-arrangements.ts
+  // 6. The layout file touches nothing of the stop bar. A rule of it sits behind one of the arrangement queries, or it is shared by
+  // every size: then it is scoped to the training view and only says how a part looks, never where it stands (no fixed or sticky
+  // position, no layer). What all of them do at which size is checked in layout-arrangements.ts
   for (const r of rules.filter(x => x.file === input.layoutFile)) {
     if (/stopbar|sbStop|stopBar/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" must not touch the stop bar`);
-    const arranged = r.media !== null && [LARGE_MEDIA, TWO_COLUMN_MEDIA, `not all and ${LARGE_MEDIA}`].includes(r.media.replace(/\s+/g, ' '));
-    if (!arranged && !/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && !/^:root$/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" is outside the arrangements' media queries`);
+    if (r.media !== null) {
+      if (![LARGE_MEDIA, TWO_COLUMN_MEDIA, `not all and ${LARGE_MEDIA}`, LOW_MEDIA].includes(r.media.replace(/\s+/g, ' '))) bad.push(`${r.file}: "${r.selector}" is outside the arrangements' media queries`);
+    } else if (!/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && r.selector !== ':root') {
+      if (!r.selector.startsWith('html[data-view="training"]')) bad.push(`${r.file}: "${r.selector}" holds at every size, so it must be scoped to the training view`);
+      if (/^(fixed|sticky)$/.test(r.decls.position ?? '') || r.decls['z-index'] !== undefined) bad.push(`${r.file}: "${r.selector}" holds at every size, so it must not place anything (fixed, sticky or a layer)`);
+    }
   }
 
   // 7. (the dock's place under the large size is part of layout-arrangements.ts)

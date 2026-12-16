@@ -171,10 +171,7 @@ export const en = {
     endedBy: (reason: string) => `Program ended: ${reason}`,
   },
   chart: {
-    title: 'Speed over the last 5 minutes',
     walkTitle: 'Speed in this run',
-    start: '−5 min',
-    now: 'now',
   },
   views: {
     label: 'Views',
@@ -404,7 +401,6 @@ export const en = {
     manage: 'Manage routes',
     trainingHint: 'Progress follows the treadmill’s own distance counter. The elevation of a route never changes speed or incline.',
     progressLabel: 'Route progress',
-    progress: (done: number, total: number) => `${u.distValue(done)} of ${u.dist(total)}`,
     waypoints: 'Waypoints',
     waypointNext: (name: string, distance: string) => `Next: ${name} · in ${distance}`,
     waypointHere: (name: string) => `You are here: ${name}`,
@@ -442,9 +438,6 @@ export const en = {
     walk: 'Walk this route',
     walkHint: 'A route is walked as a workout: one distance step over the whole route at this speed, with the usual speed steps and limit. Elevation is never sent to the treadmill.',
     estimate: (min: number, kmh: number) => `About ${n(min)} min at ${u.speed(kmh, 1)}.`,
-    goalDone: 'Today’s goal is already reached.',
-    goalCompletes: (left: number) => `Reaches today’s goal (${n(left)} min to go).`,
-    goalLeft: (left: number) => `Today’s goal: ${n(left)} min to go, this route covers part of it.`,
     walkConfirm: (name: string, length: string, kmh: number) => `Walk “${name}” (${length}) at ${u.speed(kmh, 1)}?`,
     cannotWalk: 'This route can not be walked as a workout.',
   },

@@ -3,6 +3,7 @@ import indexHtml from '../../../index.html?raw';
 import styleCss from '../../style.css?raw';
 import layoutCss from './training-layout.css?raw';
 import { checkArrangements, LARGE, mediaApplies, NARROW, SIZES, specificity } from './layout-arrangements';
+import { findAll, parseHtml, type Node } from './layout-contract';
 
 // The contract at fixed window sizes (spec 0021 → Safety): in every arrangement Start, Pause and Stop can be reached, a small
 // window has its bar at the bottom edge also after a lost connection, one safety notice shows and the stop bar of the other
@@ -130,6 +131,14 @@ describe('the check at fixed sizes finds', () => {
 
   it('a page whose end the bar would cover', () => {
     expect(check(CSS.replace('.app { padding-bottom: 150px; }', '.app { padding-bottom: 0; }')).join('\n')).toMatch(/room under the page/);
+    // the measured height of the bar is room too, anything else that is no length is not
+    expect(check(CSS.replace('padding-bottom: 150px', 'padding-bottom: calc(var(--bar-h, 220px) + 12px)'))).toEqual([]);
+    expect(check(CSS.replace('padding-bottom: 150px', 'padding-bottom: var(--gap)')).join('\n')).toMatch(/room under the page/);
+  });
+
+  it('a module that is hidden before the first connection at every size is no lost control; after one it is', () => {
+    expect(found(`@media ${NARROW} { html[data-view="training"][data-conn="fresh"] #controlModule { display: none; } }`)).toBe('');
+    expect(found(`@media ${NARROW} { html[data-view="training"][data-conn="connected"] #controlModule { display: none; } }`)).toMatch(/#stop is not shown/);
   });
 
   it('no safety notice, or two of them', () => {
@@ -151,5 +160,54 @@ describe('the check at fixed sizes finds', () => {
 describe('the real layout at every size', () => {
   it('keeps the controls, the bar, one safety notice and the stop bar', () => {
     expect(checkArrangements({ html: indexHtml, css: [{ name: 'style.css', text: styleCss }, { name: 'training-layout.css', text: layoutCss }] })).toEqual([]);
+  });
+});
+
+const page = parseHtml(indexHtml);
+const byIdIn = (id: string) => findAll(page, n => n.id === id);
+const byClass = (c: string) => findAll(page, n => n.classes.includes(c));
+
+describe('one view', () => {
+  it('has no element for one size only', () => {
+    for (const id of ['routeWaypoint', 'demoBanner', 'simLoss', 'simKey', 'shTotal', 'shClear', 'ivBar', 'ivSpeed', 'ivLeft', 'ivLeftLabel', 'ivNext', 'routeText', 'routeEstimate']) {
+      expect(byIdIn(id), id).toHaveLength(0);
+    }
+    for (const c of ['iv-now', 'iv-next', 't-5min', 't-walk']) expect(byClass(c), c).toHaveLength(0);
+  });
+
+  it('keeps the speed buttons in the dock, between − + and Start / Pause / Stop', () => {
+    const dock = byClass('dock')[0]!;
+    const parts = dock.parent ? findAll(page, n => n.parent === dock).map((n: Node) => n.classes.join(' ')) : [];
+    expect(parts).toEqual(['adjust', 'row presets', 'dock-foot']);
+  });
+
+  it('asks no TypeScript about the size of the window', () => {
+    const files = import.meta.glob<string>(['/src/ui/live/**/*.ts', '/src/ui/workouts/**/*.ts', '!/src/ui/**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
+    expect(Object.keys(files).length).toBeGreaterThan(20);
+    for (const [path, text] of Object.entries(files)) {
+      // the arrangement check reads the queries of the CSS: it is the one place that knows them
+      if (path.endsWith('layout-arrangements.ts') || path.endsWith('layout-contract.ts')) continue;
+      expect(text, path).not.toMatch(/(min|max)-(width|height)/);
+    }
+  });
+
+  const block = (query: string) => {
+    const at = layoutCss.indexOf(`@media ${query} {`);
+    expect(at, query).toBeGreaterThan(0);
+    return layoutCss.slice(at, layoutCss.indexOf('\n}', at));
+  };
+
+  it('in a small window the bar holds speed buttons, − +, Start / Pause / Stop from top to bottom, and the page has room under it', () => {
+    const narrow = block('not all and (min-width: 1024px) and (min-height: 600px)');
+    expect(narrow).toMatch(/\.dock \.presets \{[^}]*order:-1/);
+    expect(narrow).toMatch(/\.dock \.actions \{[^}]*order:0/);
+    expect(narrow).toMatch(/\.app \{[^}]*padding-bottom:calc\(var\(--bar-h, ?\d+px\)/);
+    expect(narrow).toMatch(/scroll-padding-bottom:calc\(var\(--bar-h/);
+    // no text field in the training view of a small window: a phone's keyboard would lie over Stop
+    expect(narrow).toMatch(/#consoleCard \{[^}]*display:none/);
+  });
+
+  it('under 500 px of height the speed buttons leave the bar', () => {
+    expect(block('(max-height: 499px)')).toMatch(/\.dock \.presets \{ display:none; \}/);
   });
 });

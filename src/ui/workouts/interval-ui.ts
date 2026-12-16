@@ -1,11 +1,11 @@
-// The workout panel of the training view. In a large window (spec 0020) it is the ring with what is left of the step (and of the whole
+// The workout panel of the training view, the same at every size (spec 0021): the ring with what is left of the step (and of the whole
 // workout, smaller), the line above it ("Next", "First" or that this is the last step), and the steps as blocks (width = length, height =
-// speed) that fill up, with the speed written above each block and a dot at the position at the height of the actual speed. In the small
-// layout the panel keeps its current step, progress bar and list of the next steps (style.css). The numbers come from `workoutView`
-// (core/training/interval.ts); this only paints them. Display only: it reads the runner's progress and changes nothing.
+// speed) that fill up, with the speed written above each block and a dot at the position at the height of the actual speed. The numbers
+// come from `workoutView` (core/training/interval.ts); this only paints them. Display only: it reads the runner's progress and changes
+// nothing.
 
 import { t } from '../../i18n/i18n';
-import { stepBars, traceX, upcoming, workoutView, type WorkoutView } from '../../core/training/interval';
+import { stepBars, traceX, workoutView, type WorkoutView } from '../../core/training/interval';
 import { fmtDistance, programLength, type ProgramProgress, type ProgramStep } from '../../core/training/program';
 import { viewLength, viewTime } from '../view-time';
 import type { ResumeFrom } from '../../core/training/resume';
@@ -16,7 +16,6 @@ import { $ } from '../ui';
 
 /** The blocks use this much of the height; the rest is room for the speed written above the fastest one */
 const BLOCKS_SHARE = 0.85;
-const NEXT_COUNT = 3;
 /** Below this speed the belt counts as standing: the dot stays where it was */
 const STANDING_KMH = 0.5;
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
@@ -150,22 +149,6 @@ export function setupInterval(host: IntervalHost) {
     drawRing($('ivRing'), { fraction: view.fraction, color: paceColor(view.stepSpeed ?? 0, host.presets()), dashed: view.ending && reduced });
   }
 
-  /** The small layout's panel: the current step, the bar and the list of the next steps */
-  function paintSmall(steps: readonly ProgramStep[], view: WorkoutView, p: ProgramProgress | null, target: number | null) {
-    const step = p && p.index >= 0 ? p.steps[p.index] : undefined;
-    const left = p ? p.left : view.left;
-    $('ivSpeed').textContent = step ? t.u.speedValue(target ?? step.speed, 1) : steps[0] && !p ? t.u.speedValue(steps[0].speed, 1) : '–';
-    $('ivLeft').textContent = p ? (!left ? '–' : leftText(left)) : viewLength(programLength(steps));
-    $('ivLeftLabel').textContent = p ? (!left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
-    // The time left of the whole workout (only when every step is timed) ends the info line; the large layout has it under the ring
-    $('shTotal').textContent = p && view.totalSec !== null ? ` · ${t.interval.totalLeft(viewTime(view.totalSec))}` : '';
-    $('ivLeft').classList.toggle('iv-ending', view.ending);
-    $<HTMLProgressElement>('ivBar').value = p ? Math.round(p.fraction * 1000) : 0;
-    const next = upcoming(steps, p ? view.pos.index : -1, NEXT_COUNT);
-    $('ivNext').replaceChildren(...next.map(s => Object.assign(document.createElement('li'), { textContent: describe(s) })));
-    if (p && !next.length && step) $('ivNext').replaceChildren(Object.assign(document.createElement('li'), { textContent: t.interval.lastStep, className: 'none' }));
-  }
-
   return {
     /**
      * A chosen workout that is not running: not started (the ring is full with the whole workout), or ended by Pause or Stop, then `from`
@@ -174,22 +157,19 @@ export function setupInterval(host: IntervalHost) {
      */
     renderPreview(steps: readonly ProgramStep[], from: ResumeFrom | null) {
       const view = workoutView(steps, from, null);
-      paintSmall(steps, view, null, null);
       paintBlocks(steps, view);
       paintDot(steps, view);
       paintLead(view);
       paintRing(steps, view);
     },
     /**
-     * @param target the speed the belt is asked for now (capped to the limit), null if there is none yet
      * @param actual the speed the belt reports now, null if there is none
      */
-    render(p: ProgramProgress, target: number | null, actual: number | null) {
+    render(p: ProgramProgress, actual: number | null) {
       // The panel counts in the steps as they were chosen; a run that was not started through reset() counts in its own
       const steps = original ?? p.steps;
       const view = workoutView(steps, original ? base : null, p);
       if (actual !== null && actual >= STANDING_KMH && view.pos.index >= 0) dotSpeed = actual;
-      paintSmall(steps, view, p, target);
       paintBlocks(steps, view);
       paintDot(steps, view);
       paintLead(view);

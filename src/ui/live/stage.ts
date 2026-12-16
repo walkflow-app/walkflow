@@ -32,7 +32,7 @@ type Chosen = ReturnType<typeof loadChosen>;
 export interface StageHost {
   chosen: Chosen;
   workouts: Pick<ReturnType<typeof setupWorkouts>, 'selectedInfo' | 'refresh' | 'refreshToday'>;
-  routes: Pick<ReturnType<typeof setupRoutes>, 'current' | 'mapActive' | 'refresh' | 'refreshGoal' | 'restart' | 'walkRequest' | 'covered' | 'walkStarted'>;
+  routes: Pick<ReturnType<typeof setupRoutes>, 'current' | 'mapActive' | 'refresh' | 'restart' | 'walkRequest' | 'covered' | 'walkStarted'>;
   interval: Pick<ReturnType<typeof setupInterval>, 'render' | 'renderPreview' | 'reset'>;
   runner: ProgramRunner;
   recorder: RunRecorder;
@@ -117,19 +117,14 @@ export function setupStage(host: StageHost) {
     $('shKind').textContent = kind === 'workout' ? t.history.tagWorkout : t.history.tagRoute;
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
     $('shPlace').textContent = route ? routePlace(route.route, lang) ?? '' : '';
-    // (The time left of the whole workout is under the ring; in small windows interval-ui writes it into this line, after shInfo)
     $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, viewLength(programLength(workout.steps))) : route?.info ?? '';
-    if (!workout) $('shTotal').textContent = '';
     const desc = route ? routeDescription(route.route, lang) : workout?.description ?? null;
     $('shDesc').textContent = desc?.text ?? '';
     $('shDesc').hidden = !desc;
     if (desc?.lang) $('shDesc').lang = desc.lang; else $('shDesc').removeAttribute('lang');
-    const clear = $button('shClear');
-    clear.textContent = t.stage.clear;
-    clear.disabled = runner.active;
 
     $('stageInterval').hidden = mode !== 'interval';
-    if (runningSteps) interval.render(p, host.tm.state.target, host.actualSpeed());
+    if (runningSteps) interval.render(p, host.actualSpeed());
     else if (workout) {
       // Not running: not started, or ended by Pause or Stop. With Start about to continue or ask, the blocks and the ring stay where the walk ended
       const memory = host.resume.memory();
@@ -200,8 +195,6 @@ export function setupStage(host: StageHost) {
     try { render(); } catch { /* display only */ }
     recorder.complete(token, result === 'finished');
     if (!runner.active) host.tm.setProgramActive(false);
-    // The run is saved by now (or has failed): today's goal in the route card may have moved
-    void recorder.settled().then(() => routes.refreshGoal());
   }
 
   async function runProgram() {

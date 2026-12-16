@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { drawChart, drawWalkChart } from '../components/chart';
+import { drawWalkChart } from '../components/chart';
 import { paceColor } from '../components/pace-color';
 import { setupReadout, type ReadoutHost } from './readout';
 
-vi.mock('../components/chart', () => ({ drawChart: vi.fn(), drawWalkChart: vi.fn() }));
+vi.mock('../components/chart', () => ({ drawWalkChart: vi.fn() }));
 
 // No DOM in the tests: a page without the elements the figures write to is the case that matters here. The figures are drawn from
 // the treadmill's data handler, in front of the recording of the second's sample; a drawing that fails must not end the handler.
-afterEach(() => { vi.unstubAllGlobals(); vi.mocked(drawChart).mockClear(); vi.mocked(drawWalkChart).mockClear(); });
+afterEach(() => { vi.unstubAllGlobals(); vi.mocked(drawWalkChart).mockClear(); });
 
 const PRESETS = { slow: 2.5, mid: 3.5, run: 5 };
 
@@ -137,27 +137,22 @@ describe('the ring of free training', () => {
 
 describe('the chart of the training view', () => {
   const sample = (sec: number, speed: number) => ({ ts: 1_000_000 + sec * 1000, speed });
-  function large(stage: string, matches = true) {
+  function large(stage: string) {
     const els = page();
     const doc = (globalThis as unknown as { document: { getElementById: (id: string) => unknown } }).document;
     vi.stubGlobal('document', { ...doc, documentElement: { dataset: { stage } } });
-    vi.stubGlobal('matchMedia', () => ({ matches }));
     return els;
   }
 
-  it('is the walk in free training in a large window, and the last five minutes everywhere else', () => {
+  it('is the walk under way, at every size and for every screen (spec 0021)', () => {
     const h = host();
     (h.figures as unknown as { samples: unknown[] }).samples = [sample(0, 3), sample(1, 4)];
     (h.tm as unknown as { state: object }).state = { connected: true, lastMeasured: 1, effectiveMax: 8, target: 4 };
-    large('free');
-    setupReadout(h).redrawChart();
-    expect(drawWalkChart).toHaveBeenCalledTimes(1);
-    expect(drawChart).not.toHaveBeenCalled();
-    for (const [stage, matches] of [['route', true], ['workout', true], ['free', false]] as const) {
-      vi.mocked(drawChart).mockClear();
-      large(stage, matches);
+    for (const stage of ['free', 'route', 'workout']) {
+      vi.mocked(drawWalkChart).mockClear();
+      large(stage);
       setupReadout(h).redrawChart();
-      expect(drawChart, `${stage} ${matches}`).toHaveBeenCalledTimes(1);
+      expect(drawWalkChart, stage).toHaveBeenCalledTimes(1);
     }
   });
 

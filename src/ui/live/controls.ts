@@ -16,7 +16,6 @@ export interface ControlsHost {
     effectiveActive(): Active;
     runProgram(): Promise<void>;
     runRoute(): Promise<void>;
-    setActive(kind: Active): void;
   };
   belt: { start(): Promise<boolean>; stop(): Promise<boolean>; pause(): Promise<boolean> };
   speed: { step(direction: 1 | -1): void };
@@ -116,5 +115,4 @@ export function setupControls(host: ControlsHost) {
     if (!(await host.confirmStart())) return;
     if (host.connected()) await startFree(() => host.belt.start(), host.count);
   };
-  $button('shClear').onclick = () => host.stage.setActive(null);
 }

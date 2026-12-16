@@ -173,10 +173,7 @@ export const fr: Messages = {
     endedBy: (reason: string) => `Programme terminé : ${reason}`,
   },
   chart: {
-    title: 'Vitesse des 5 dernières minutes',
     walkTitle: 'Vitesse pendant cette séance',
-    start: '−5 min',
-    now: 'maintenant',
   },
   views: {
     label: 'Vues',
@@ -406,7 +403,6 @@ export const fr: Messages = {
     manage: 'Gérer les parcours',
     trainingHint: 'La progression suit le compteur de distance du tapis. L’altitude d’un parcours ne modifie jamais la vitesse ni l’inclinaison.',
     progressLabel: 'Progression sur le parcours',
-    progress: (done: number, total: number) => `${u.distValue(done)} sur ${u.dist(total)}`,
     waypoints: 'Points de passage',
     waypointNext: (name: string, distance: string) => `Prochain point : ${name} · dans ${distance}`,
     waypointHere: (name: string) => `Vous êtes ici : ${name}`,
@@ -444,9 +440,6 @@ export const fr: Messages = {
     walk: 'Marcher ce parcours',
     walkHint: 'Un parcours se marche comme un entraînement : une étape de distance sur tout le parcours à cette vitesse, avec les paliers de vitesse habituels et la limite. L’altitude n’est jamais envoyée au tapis.',
     estimate: (min: number, kmh: number) => `Environ ${n(min)} min à ${u.speed(kmh, 1)}.`,
-    goalDone: 'L’objectif du jour est déjà atteint.',
-    goalCompletes: (left: number) => `Atteint l’objectif du jour (encore ${n(left)} min).`,
-    goalLeft: (left: number) => `Objectif du jour : encore ${n(left)} min, ce parcours en couvre une partie.`,
     walkConfirm: (name: string, length: string, kmh: number) => `Marcher « ${name} » (${length}) à ${u.speed(kmh, 1)} ?`,
     cannotWalk: 'Ce parcours ne peut pas être marché comme un entraînement.',
   },

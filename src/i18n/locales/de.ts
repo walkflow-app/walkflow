@@ -170,10 +170,7 @@ export const de: Messages = {
     endedBy: (reason: string) => `Programm beendet: ${reason}`,
   },
   chart: {
-    title: 'Geschwindigkeit der letzten 5 Minuten',
     walkTitle: 'Tempo in diesem Lauf',
-    start: '−5 min',
-    now: 'jetzt',
   },
   views: {
     label: 'Ansichten',
@@ -403,7 +400,6 @@ export const de: Messages = {
     manage: 'Strecken verwalten',
     trainingHint: 'Der Fortschritt folgt dem Distanzzähler des Laufbands. Die Höhe einer Strecke ändert nie Geschwindigkeit oder Steigung.',
     progressLabel: 'Fortschritt auf der Strecke',
-    progress: (done: number, total: number) => `${u.distValue(done)} von ${u.dist(total)}`,
     waypoints: 'Wegpunkte',
     waypointNext: (name: string, distance: string) => `Als Nächstes: ${name} · in ${distance}`,
     waypointHere: (name: string) => `Du bist hier: ${name}`,
@@ -441,9 +437,6 @@ export const de: Messages = {
     walk: 'Strecke gehen',
     walkHint: 'Eine Strecke läuft als Workout: ein Distanzschritt über die ganze Strecke mit diesem Tempo, mit den üblichen Tempo-Stufen und dem Limit. Die Höhe wird nie ans Laufband gesendet.',
     estimate: (min: number, kmh: number) => `Etwa ${n(min)} min bei ${u.speed(kmh, 1)}.`,
-    goalDone: 'Das Tagesziel ist schon erreicht.',
-    goalCompletes: (left: number) => `Erreicht das Tagesziel (noch ${n(left)} min).`,
-    goalLeft: (left: number) => `Tagesziel: noch ${n(left)} min, diese Strecke deckt einen Teil ab.`,
     walkConfirm: (name: string, length: string, kmh: number) => `„${name}“ (${length}) mit ${u.speed(kmh, 1)} gehen?`,
     cannotWalk: 'Diese Strecke lässt sich nicht als Workout gehen.',
   },

@@ -411,7 +411,7 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .today-plan { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
 .plan-progress { grid-area:progress; color:var(--mute); font-size:.9rem; font-variant-numeric:tabular-nums; }
 .plan-mark { font-weight:700; }
-.ring, .ring-unit, .t-walk, .stat-speed, .iv-lead, .iv-ring-wrap, .iv-labels, .iv-dot { display:none; }
+.ring, .ring-unit, .stat-speed, .iv-lead, .iv-ring-wrap, .iv-labels, .iv-dot { display:none; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 /* Editor step rows on narrow screens: amount, unit and speed on one line, the move/remove buttons below */
@@ -437,9 +437,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .route-map.big { height:340px; }
 .route-map[hidden], .map-note[hidden] { display:none; }
 .map-wp { width:14px; height:14px; border-radius:3px; transform:rotate(45deg); background:#2563eb; border:2px solid #fff; box-shadow:0 1px 4px rgba(0, 0, 0, .4); }
-.route-waypoint { display:grid; gap:2px; }
-.route-waypoint[hidden] { display:none; }
-.route-waypoint .hint { margin:0; }
 .rt-waypoints { margin:0; padding:0; list-style:none; display:grid; gap:6px; }
 .rt-waypoints li { display:grid; gap:1px; }
 .rt-waypoints .rt-wp-text { color:var(--mute); font-size:.85rem; }
@@ -467,7 +464,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 /* Used by src/ui/theme.ts to resolve a token to a colour (e.g. for the chart canvas) */
 .color-probe { position:absolute; width:0; height:0; overflow:hidden; pointer-events:none; }
 
-@media (min-width: 1280px) { .hero-stats { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 1280px) { .st-long { display:inline-block; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; } }
 /* The header menus open next to their buttons and stay left of the controls column (src/ui/settings/menus.ts moves them
    if not): below 1280 px the short status */
@@ -523,10 +519,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
   .views a { flex:1 1 auto; }
   .run summary { grid-template-columns:minmax(0, 1fr) auto; }
   .run-line { grid-row:2; margin-left:0; text-align:left; }
-  .hero { grid-template-columns:minmax(0, 1fr); gap:16px; text-align:center; }
-  .hero-stats { gap:14px 8px; }
-  #chart { height:160px; }
-  .stage-map { height:clamp(260px, 52vh, 420px); }
   .more { grid-template-columns:minmax(0, 1fr); }
   .banner.demo { grid-template-columns:minmax(0, 1fr); }
 }
@@ -538,31 +530,17 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 
 /* ---------- Stage: the main element of the training view (data-mode: map | interval | chart, src/main.ts) ---------- */
 .stage { display:grid; gap:16px; }
-.stage-map { height:clamp(320px, 56vh, 640px); }
-.stage[data-mode="interval"] .stage-map, .stage[data-mode="interval"] :is(#routeLive, #routeProgress) { display:none; }
-/* A route: its progress comes first, then the map (or the chart); its length and description follow below */
-.stage[data-kind="route"] > #stageInfo { order:2; }
-.stage[data-kind="route"] > #routeLive { order:3; }
 .interval { display:grid; gap:16px; }
-.iv-now { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; }
-.iv-right { text-align:right; }
 /* Last 10 seconds of a timed step: red and blinking (steady red when motion is reduced) */
-.iv-v.iv-ending, .iv-big.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
+.iv-big.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
 @keyframes iv-blink { 50% { opacity:.25; } }
-@media (prefers-reduced-motion: reduce) { .iv-v.iv-ending, .iv-big.iv-ending { animation:none; } }
-.iv-v { font-size:clamp(3rem, 6vw, 5.5rem); font-weight:650; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-.iv-now .l, .iv-next .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
-#ivBar { width:100%; height:10px; accent-color:var(--accent); }
+@media (prefers-reduced-motion: reduce) { .iv-big.iv-ending { animation:none; } }
 .iv-strip { position:relative; width:100%; height:72px; }
 .iv-blocks { position:relative; }
-/* One box per step, placed by interval-ui.ts in shares of the drawing (width = length, height = speed). The small layout's
-   colours; the large layout colours them by speed and fills them as they are walked (training-layout.css) */
+/* One box per step, placed by interval-ui.ts in shares of the drawing (width = length, height = speed); coloured by speed and
+   filled as they are walked in training-layout.css */
 .iv-block { position:absolute; bottom:0; left:calc(var(--x, 0) * 100%); width:max(2px, calc(var(--w, 0) * 100% - 3px)); height:calc(var(--h, 0) * 100%); box-sizing:border-box; overflow:hidden; border-radius:6px; background:var(--line); }
 .iv-fill { display:none; position:absolute; top:0; bottom:0; left:0; width:calc(var(--share, 0) * 100%); }
-.iv-block.iv-done { background:color-mix(in srgb, var(--accent) 35%, transparent); }
-.iv-block.iv-now-bar { background:var(--accent); }
-.iv-next ol { margin:6px 0 0; padding:0; list-style:none; display:grid; gap:4px; font-variant-numeric:tabular-nums; }
-.iv-next li.none { color:var(--mute); }
 
 /* ---------- Settings dialog (src/ui/settings/settings-ui.ts) ---------- */
 .settings-dlg {

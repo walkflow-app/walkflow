@@ -115,7 +115,7 @@
     <span id="hiddenText"></span>
     <button id="hiddenAck" type="button" data-i18n="common.ok">OK</button>
   </div>
-  <!-- The route's card (the next waypoint, or the one the person is at) in the large layout; the old layout has it in the stage -->
+  <!-- The route's card: the next waypoint, or the one the person is at -->
   <div id="routeCard" class="banner mode-card" role="status" hidden></div>
   </div>
 
@@ -181,18 +181,14 @@
           <div class="sh-title"><span class="badge" id="shKind"></span><strong id="shName"></strong><span class="hint" id="shPlace"></span></div>
           <!-- Large layout: what is left of the route, at the right of the title -->
           <div class="sh-left" id="shLeft"><strong id="shLeftMain"></strong><span class="hint" id="shLeftSub"></span></div>
-          <button id="shClear" type="button" class="linkish"></button>
         </div>
         <!-- Route progress sits above the map; the description and the length below it (order in style.css) -->
         <div class="grid" id="routeProgress" hidden>
           <progress id="routeBar" max="1000" value="0"></progress>
-          <div id="routeText" class="route-text"></div>
-          <div id="routeWaypoint" class="route-waypoint" hidden></div>
         </div>
         <div class="stage-info" id="stageInfo" hidden>
-          <div id="shLine"><span id="shInfo"></span><span id="shTotal"></span></div>
+          <div id="shLine"><span id="shInfo"></span></div>
           <div class="hint" id="shDesc"></div>
-          <div class="hint" id="routeEstimate"></div>
           <div class="hint cap-note" id="routeCapNote"></div>
         </div>
         <div id="routeMap" class="route-map stage-map" role="region" hidden></div>
@@ -218,21 +214,15 @@
             <div class="iv-sub" id="ivSub" aria-hidden="true"></div>
             <span class="sr-only" id="ivSubName"></span>
           </div>
-          <div class="iv-now">
-            <div><div class="iv-v" id="ivSpeed">–</div><div class="l" data-i18n="interval.targetUnit">km/h target</div></div>
-            <div class="iv-right"><div class="iv-v" id="ivLeft">–</div><div class="l" id="ivLeftLabel"></div></div>
-          </div>
-          <progress id="ivBar" max="1000" value="0"></progress>
           <div class="iv-blocks" aria-hidden="true">
             <div id="ivStrip" class="iv-strip"></div>
             <!-- Large layout: the speed of each block above it, and a dot at the position, at the height of the actual speed -->
             <div class="iv-labels" id="ivLabels"></div>
             <span class="iv-dot" id="ivDot" hidden></span>
           </div>
-          <div class="iv-next"><span class="l" data-i18n="interval.next">Next</span><ol id="ivNext"></ol></div>
         </div>
         <div id="stageChart">
-          <h2 id="chartTitle"><span class="t-5min" data-i18n="chart.title">Speed over the last 5 minutes</span><span class="t-walk" data-i18n="chart.walkTitle">Speed in this run</span></h2>
+          <h2 id="chartTitle"><span data-i18n="chart.walkTitle">Speed in this run</span></h2>
           <canvas id="chart" width="560" height="150" role="img" aria-labelledby="chartTitle"></canvas>
         </div>
         <!-- Free training: with today's suggestion above the button it is the bar under the drawing (large layout) -->
@@ -427,18 +417,16 @@
       <button type="button" class="module-grip" id="moduleGrip" aria-label="Move the controls up or down" data-i18n-aria="module.grip"><span aria-hidden="true"></span></button>
       <section class="card control">
         <h2 data-i18n="control.title">Controls</h2>
-        <div id="demoBanner" class="banner demo" hidden>
-          <span data-i18n-rich="demo.banner">Demo: simulated treadmill, no real hardware, all values are simulated.</span>
-          <div class="row">
-            <button id="simLoss" type="button" data-i18n="demo.simLoss">Simulate connection loss</button>
-            <button id="simKey" type="button" data-i18n="demo.simKey">Pull safety key</button>
-          </div>
-        </div>
         <div class="dock">
           <div class="adjust">
             <button id="minus" class="needs-conn step-btn" disabled aria-label="Decrease speed by 0.5 km/h"><span class="sign" aria-hidden="true">−</span><span class="step-val" aria-hidden="true">0.5</span></button>
             <div class="target"><div class="l" data-i18n="control.target">Target</div><div id="target">–</div></div>
             <button id="plus" class="needs-conn step-btn" disabled aria-label="Increase speed by 0.5 km/h"><span class="sign" aria-hidden="true">+</span><span class="step-val" aria-hidden="true">0.5</span></button>
+          </div>
+          <div class="row presets">
+            <button type="button" class="preset" data-preset="slow" disabled><svg class="icon pace-slow" aria-hidden="true"><use href="#i-pace-slow"/></svg><span class="pv"></span></button>
+            <button type="button" class="preset" data-preset="mid" disabled><svg class="icon pace-mid" aria-hidden="true"><use href="#i-pace-mid"/></svg><span class="pv"></span></button>
+            <button type="button" class="preset" data-preset="run" disabled><svg class="icon pace-run" aria-hidden="true"><use href="#i-pace-run"/></svg><span class="pv"></span></button>
           </div>
           <!-- Start / Pause / Stop and the safety notice stay in view when the module scrolls (large layout); elsewhere this wrapper is invisible -->
           <div class="dock-foot">
@@ -452,11 +440,6 @@
         </div>
         <input type="range" id="slider" class="needs-conn" min="1" max="6" step="0.1" value="3" disabled aria-label="Target speed" data-i18n-aria="control.sliderLabel">
         <div class="hint center" id="rampInfo">&nbsp;</div>
-        <div class="row presets">
-          <button type="button" class="preset" data-preset="slow" disabled><svg class="icon pace-slow" aria-hidden="true"><use href="#i-pace-slow"/></svg><span class="pv"></span></button>
-          <button type="button" class="preset" data-preset="mid" disabled><svg class="icon pace-mid" aria-hidden="true"><use href="#i-pace-mid"/></svg><span class="pv"></span></button>
-          <button type="button" class="preset" data-preset="run" disabled><svg class="icon pace-run" aria-hidden="true"><use href="#i-pace-run"/></svg><span class="pv"></span></button>
-        </div>
         <div class="hint"><span data-i18n-rich="control.keys">Keyboard: Space or Esc = stop, ↑ / ↓ = speed ±0.5 (training view only, not in the slider or a text field).</span> <span id="globalStopHint"></span></div>
         <div class="hint" data-i18n="control.rampHint">The app approaches larger jumps in steps (see settings). Stop always takes effect immediately.</div>
       </section>

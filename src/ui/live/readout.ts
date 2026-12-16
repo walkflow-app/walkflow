@@ -2,7 +2,7 @@
 // of Start and Pause are available, and the speed chart. Display only: nothing here sends anything, and nothing here may get in
 // the way of a stop (the drawing of banner and buttons swallows its own errors).
 
-import { drawChart, drawWalkChart } from '../components/chart';
+import { drawWalkChart } from '../components/chart';
 import { currentWalk } from '../../core/history/walk';
 import type { Treadmill } from 'ftms-treadmill';
 import { t } from '../../i18n/i18n';
@@ -31,8 +31,6 @@ export interface ReadoutHost {
   /** The speeds of the three speed buttons (km/h): the ring and the blocks take their colours */
   presets(): SpeedPresets;
 }
-
-const LARGE = '(min-width: 1024px) and (min-height: 600px)';
 
 export function setupReadout(host: ReadoutHost) {
   const { tm, banner } = host;
@@ -66,7 +64,7 @@ export function setupReadout(host: ReadoutHost) {
     } catch { /* display only */ }
   }
 
-  /** The ring of the large layout: the speed relative to the highest allowed one, in the colour of that speed, a mark for the target */
+  /** The ring of free training: the speed relative to the highest allowed one, in the colour of that speed, a mark for the target */
   function renderRing() {
     try {
       const { connected, effectiveMax, target } = tm.state;
@@ -116,11 +114,8 @@ export function setupReadout(host: ReadoutHost) {
 
   function redrawChart() {
     try {
-      const { effectiveMax, target } = tm.state;
-      const canvas = $<HTMLCanvasElement>('chart');
-      // Free training in a large window draws the walk under way; everything else the last five minutes
-      if (document.documentElement.dataset.stage === 'free' && matchMedia(LARGE).matches) drawWalkChart(canvas, currentWalk(samples, walkSince), { limit: effectiveMax });
-      else drawChart(canvas, samples, { now: Date.now(), limit: effectiveMax, target: target ?? 0 });
+      // The walk under way, at every size (spec 0021)
+      drawWalkChart($<HTMLCanvasElement>('chart'), currentWalk(samples, walkSince), { limit: tm.state.effectiveMax });
     } catch { /* display only: it is drawn in front of the recording of the sample */ }
   }
 
