@@ -476,8 +476,7 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
   .st-short { display:inline-block; max-width:40vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; }
 }
 
-/* One column below 1024 px. While connected, the dock is fixed to the bottom edge so Stop is always reachable,
-   above the header menus. */
+/* One column below 1024 px. The dock's fixed place at the bottom edge is in src/ui/live/training-layout.css. */
 @media (max-width: 1023px) {
   .layout, .main-col, .side, .module-box { display:contents; }
   #safetyNotice { order:2; }
@@ -503,13 +502,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
   .sb-controls .icon { display:inline; width:22px; height:22px; }
   .stopbar .stop { grid-area:stop; min-height:52px; padding:10px 22px; }
   footer { order:8; }
-  .connected .app { padding-bottom:150px; }
-  .connected .dock {
-    position:fixed; left:0; right:0; bottom:0; z-index:40;
-    background:var(--card); border-top:1px solid var(--card-border); box-shadow:0 -6px 20px var(--shadow);
-    padding:10px max(16px, calc((100% - 720px) / 2)) calc(10px + env(safe-area-inset-bottom));
-  }
-  .connected .dock .actions { order:0; }
 }
 @media (max-width: 719px) {
   body { padding:12px; }

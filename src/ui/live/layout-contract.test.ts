@@ -130,10 +130,11 @@ describe('the checker finds a layout that breaks the contract', () => {
     expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) .layout { display: none; }' })).join()).toMatch(/developer mode/);
     expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) :is(#consoleCard, #logCard, .dev-toggle, #devDemo) { display: none; }' })).join()).not.toMatch(/developer mode/);
   });
-  it('a rule of the layout file outside its media query, one that touches the stop bar, a dock that is no longer fixed', () => {
-    expect(checkLayoutContract(input({ css: GOOD + '.live { position: fixed; }' })).join()).toMatch(/outside the large layout/);
+  it('a rule of the layout file outside the two arrangements, or one that touches the stop bar', () => {
+    expect(checkLayoutContract(input({ css: GOOD + '.live { position: fixed; }' })).join()).toMatch(/outside the arrangements/);
+    expect(checkLayoutContract(input({ css: GOOD + '@media (max-width: 1023px) { .live { position: fixed; } }' })).join()).toMatch(/outside the arrangements/);
+    expect(checkLayoutContract(input({ css: GOOD + '@media not all and (min-width: 1024px) and (min-height: 600px) { .live { position: fixed; } }' }))).toEqual([]);
     expect(checkLayoutContract(input({ css: GOOD.replace(/\}$/, '.stopbar { top: 0; } }') })).join()).toMatch(/stop bar/);
-    expect(checkLayoutContract(input({ style: STYLE.replace('position: fixed; bottom: 0;', 'position: static;') })).join()).toMatch(/dock must stay/);
   });
   it('a source outside the belt code that reaches a control, and a CSS import nobody checked', () => {
     const touching = [{ path: 'src/ui/other.ts', text: "$button('stop').click();" }, { path: 'src/ui/live/ok.ts', text: "$button('stop').click();" }];

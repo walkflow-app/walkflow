@@ -196,7 +196,7 @@ export function setupConnection(host: ConnectionHost) {
   }
 
   function setUi(isConnected: boolean) {
-    // Layout switch (style.css): connection menu content, fixed control dock on narrow screens, stop bar
+    // Layout switch (style.css): connection menu content, stop bar. The narrow windows' fixed dock follows data-conn (conn() below)
     uiConnected = isConnected;
     if (isConnected) conn('connect');
     banner.setConnected(isConnected);
