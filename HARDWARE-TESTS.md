@@ -40,9 +40,6 @@ Facts nobody has seen yet. They block no release; look at one when there is a ch
 - [ ] **Training status.** Does `0f` (Post-Workout) ever come without a stop
   ([ftms-treadmill#39](https://github.com/walkflow-app/ftms-treadmill/issues/39))? Does `0e` (Pre-Workout) come in the middle
   of a run? Does `ff` (control lost) ever come?
-- [ ] **Countdown after a start from the app.** With the fix for ftms-treadmill#66: does any `→ 02` still go out between
-  `0e` and `0d`?
-- [ ] **Pause.** Does `0f` come on a Pause too, or only on a Stop?
 - [ ] **Program transitions.** A workout with three short steps: does the belt change at the right time, and does the
   workout end when you stop at the treadmill?
 - [ ] **Incline levels.** Which real slope does each level of the sPad 500 have?
@@ -50,7 +47,7 @@ Facts nobody has seen yet. They block no release; look at one when there is a ch
 
 ## What we know: Sportstech sPad 500
 
-A walking pad without a safety key (BLE module FITHOME JJ-BT2-DL, HW 2.0, FW 1.023), measured from 2026-11-09 to 2026-12-09; rows
+A walking pad without a safety key (BLE module FITHOME JJ-BT2-DL, HW 2.0, FW 1.023), measured from 2026-11-09 to 2026-12-16; rows
 reported later without a log say so.
 The simulated treadmill behaves like this as `SPAD500` in `ftms-treadmill/sim`; add a new finding here and there.
 
@@ -61,10 +58,11 @@ The simulated treadmill behaves like this as `SPAD500` in `ftms-treadmill/sim`; 
 | Start | Countdown of about 3 s (`0e`, then `0d`). |
 | Start speed | It remembers the last `Set Speed` and runs up to it by itself, so the lowest speed is sent before `Start`. |
 | Stop, from the app or its button | `0f` (Post-Workout) within about a second; Machine Status `02 01` only 4 to 11 s later, the higher the speed the later. |
-| Countdown and speed | On 2026-11-22 a speed sent during the countdown was ignored and the belt stayed at 1.0 km/h; on 2026-11-25 speeds went out during `0e` after every start from the app and the belt reached the target anyway. Suspected, not seen in a log: a reading of the start speed arrives before `0e`. The library is fixed since ([ftms-treadmill#66](https://github.com/walkflow-app/ftms-treadmill/issues/66)). |
+| Countdown and speed | On 2026-11-22 a speed sent during the countdown was ignored and the belt stayed at 1.0 km/h; on 2026-11-25 speeds went out during `0e` after every start from the app and the belt reached the target anyway. Suspected, not seen in a log: a reading of the start speed arrives before `0e`. The library is fixed since ([ftms-treadmill#66](https://github.com/walkflow-app/ftms-treadmill/issues/66)): with 0.5.0 (2026-12-16) no speed went out between `07` and `0d` in seven starts from the app that ran through the countdown. |
+| Stop during the countdown | Machine Status `02 01` within about a second, no `0f` (2026-12-16). |
 | Speed changed on the treadmill | Seen only in the live values; no `05` status comes. |
 | Incline | Levels 0 to 5, sent as percent; ignored while the belt stands; follows after about 5 s. |
-| Pause | Can be pressed again and again ([ftms-treadmill#85](https://github.com/walkflow-app/ftms-treadmill/issues/85)). |
+| Pause | Machine Status `02 02` within about a second and no `0f` (2026-12-16, once, from 2 km/h). Can be pressed again and again ([ftms-treadmill#85](https://github.com/walkflow-app/ftms-treadmill/issues/85)). |
 | Distance | Keeps counting through Pause; about 0.01 km off the app after 100 m (rounding). |
 
 ## Bytes
