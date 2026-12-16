@@ -10,6 +10,9 @@ a Sportstech sPad 500.
 
 ## Now
 
+- **One training view for every screen size** ([#195](https://github.com/walkflow-app/walkflow/issues/195)): the same figures,
+  drawings and behaviour on phones and large windows, two columns on large monitors, heart rate as a setting. For the next
+  release.
 - **Open questions about the treadmill** ([HARDWARE-TESTS.md](HARDWARE-TESTS.md)). Needs a real treadmill. `needs-hardware`
 
 ## Next

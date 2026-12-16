@@ -4,13 +4,13 @@
 
 import { drawChart, drawWalkChart } from '../components/chart';
 import { currentWalk } from '../../core/history/walk';
-import { fmtTime } from '../../core/training/program';
 import type { Treadmill } from 'ftms-treadmill';
 import { t } from '../../i18n/i18n';
 import { speedUnit, toDist, toSpeed } from '../../i18n/units';
 import { paceColor } from '../components/pace-color';
 import { drawRing } from '../components/ring';
 import type { SpeedPresets } from '../../core/safety/speed-presets';
+import { viewTime } from '../view-time';
 import { $, $button } from '../ui';
 import type { BeltBanner } from './belt-banner';
 import type { Figures } from './live-data';
@@ -89,7 +89,10 @@ export function setupReadout(host: ReadoutHost) {
       const f = (v: number | undefined, digits: number) => (v === undefined ? '–' : t.number(v, digits));
       const { connected, lastMeasured } = tm.state;
       // Without a connection the current speed is unknown; do not leave the last value standing
-      $('vSpeed').textContent = connected ? f(cur.speed === undefined ? undefined : toSpeed(cur.speed), 1) : '–';
+      const speed = connected ? f(cur.speed === undefined ? undefined : toSpeed(cur.speed), 1) : '–';
+      $('vSpeed').textContent = speed;
+      // From 10.0 on: smaller, so it keeps its room inside the ring
+      $('vSpeed').classList.toggle('wide', speed.length >= 4);
       $('vDist').textContent = f(cur.dist === undefined ? undefined : toDist(cur.dist), 2);
       const levels = host.inclineShowsLevels();
       const level = levels ? host.inclineLevel(cur.incl) : null;
@@ -98,12 +101,12 @@ export function setupReadout(host: ReadoutHost) {
       const key = levels ? 'stats.inclineLevel' : 'stats.incline';
       if (label.dataset.i18n !== key) { label.dataset.i18n = key; label.textContent = levels ? t.stats.inclineLevel : t.stats.incline; }
       $('statIncl').hidden = !host.inclineWanted() || (!host.inclineReported() && cur.incl === undefined);
-      $('vTime').textContent = cur.time === undefined ? '–' : fmtTime(cur.time);
+      $('vTime').textContent = cur.time === undefined ? '–' : viewTime(cur.time);
       $('vHr').textContent = cur.hr === undefined ? '–' : String(cur.hr);
       $('vKcal').textContent = cur.kcal === undefined ? '–' : String(cur.kcal);
       // Stop bar (views other than training)
       $('sbSpeed').textContent = connected && cur.speed !== undefined ? t.control.speed(cur.speed) : '–';
-      $('sbMore').textContent = connected && cur.time !== undefined ? t.stopBar.more(fmtTime(cur.time), cur.dist ?? 0) : '';
+      $('sbMore').textContent = connected && cur.time !== undefined ? t.stopBar.more(viewTime(cur.time), cur.dist ?? 0) : '';
       $('sbState').textContent = (lastMeasured ?? 0) > 0 ? t.stopBar.running : t.stopBar.idle;
       // The workout's first tile; last, so that nothing before it depends on it
       $('vSpeedTile').textContent = $('vSpeed').textContent;

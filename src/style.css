@@ -561,13 +561,14 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 .iv-v { font-size:clamp(3rem, 6vw, 5.5rem); font-weight:650; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 .iv-now .l, .iv-next .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
 #ivBar { width:100%; height:10px; accent-color:var(--accent); }
-.iv-strip { width:100%; height:72px; display:block; }
+.iv-strip { position:relative; width:100%; height:72px; }
 .iv-blocks { position:relative; }
-/* The small layout's blocks; the large layout colours them by speed and fills them as they are walked (training-layout.css) */
-.iv-strip .iv-fill { fill:none; }
-.iv-strip .iv-todo { fill:var(--line); }
-.iv-strip .iv-done { fill:var(--accent); fill-opacity:.35; }
-.iv-strip .iv-now-bar { fill:var(--accent); }
+/* One box per step, placed by interval-ui.ts in shares of the drawing (width = length, height = speed). The small layout's
+   colours; the large layout colours them by speed and fills them as they are walked (training-layout.css) */
+.iv-block { position:absolute; bottom:0; left:calc(var(--x, 0) * 100%); width:max(2px, calc(var(--w, 0) * 100% - 3px)); height:calc(var(--h, 0) * 100%); box-sizing:border-box; overflow:hidden; border-radius:6px; background:var(--line); }
+.iv-fill { display:none; position:absolute; top:0; bottom:0; left:0; width:calc(var(--share, 0) * 100%); }
+.iv-block.iv-done { background:color-mix(in srgb, var(--accent) 35%, transparent); }
+.iv-block.iv-now-bar { background:var(--accent); }
 .iv-next ol { margin:6px 0 0; padding:0; list-style:none; display:grid; gap:4px; font-variant-numeric:tabular-nums; }
 .iv-next li.none { color:var(--mute); }
 

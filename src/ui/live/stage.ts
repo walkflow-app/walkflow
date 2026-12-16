@@ -4,6 +4,7 @@
 
 import type { RunRecorder, RunTag } from '../../core/history/runs';
 import { routeDescription, routeName, routePlace } from '../../core/routes/route-text';
+import { viewLength } from '../view-time';
 import { fmtDistance, fmtLength, programLength, type ProgramRunner, type ProgramStep } from '../../core/training/program';
 import { progressToFrom, resumeChoice, resumeSteps, type ResumeFrom, type ResumeState } from '../../core/training/resume';
 import { ACTIVE_STORAGE_KEY, readActive, type Active } from '../../core/training/selection';
@@ -117,7 +118,7 @@ export function setupStage(host: StageHost) {
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
     $('shPlace').textContent = route ? routePlace(route.route, lang) ?? '' : '';
     // (The time left of the whole workout is under the ring; in small windows interval-ui writes it into this line, after shInfo)
-    $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) : route?.info ?? '';
+    $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, viewLength(programLength(workout.steps))) : route?.info ?? '';
     if (!workout) $('shTotal').textContent = '';
     const desc = route ? routeDescription(route.route, lang) : workout?.description ?? null;
     $('shDesc').textContent = desc?.text ?? '';

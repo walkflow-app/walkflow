@@ -68,6 +68,25 @@ const withState = (h: ReadoutHost, state: object, cur: object) => {
   return h;
 };
 
+describe('the walk\'s time', () => {
+  it('is written with hours from an hour on, in the tile and in the stop bar of the other views', () => {
+    const els = page();
+    setupReadout(withState(host(), { connected: true, lastMeasured: 1, effectiveMax: 8, target: 5 }, { speed: 4, time: 7860 })).renderStats();
+    expect(els.get('vTime')!.textContent).toBe('2:11:00');
+    expect(els.get('sbMore')!.textContent).toContain('2:11:00');
+  });
+
+  it('a speed of four characters is drawn smaller in the ring', () => {
+    const els = page();
+    const h = withState(host(), { connected: true, lastMeasured: 1, effectiveMax: 16, target: 12 }, { speed: 12, time: 60 });
+    setupReadout(h).renderStats();
+    expect(els.get('vSpeed')!.classes.has('wide')).toBe(true);
+    (h.figures as unknown as { cur: object }).cur = { speed: 8, time: 61 };
+    setupReadout(h).renderStats();
+    expect(els.get('vSpeed')!.classes.has('wide')).toBe(false);
+  });
+});
+
 describe('the ring of free training', () => {
   it('fills with the speed relative to the highest allowed speed, takes the colour of that speed and marks the target', () => {
     const els = page();
