@@ -1,113 +1,185 @@
-// The workout panel of the training view: the steps as blocks (width = length, height = speed) with the speed that was walked
-// drawn over them, and the card (step i of n, what is left, the next step). In the small layout the panel keeps its current
-// step, progress bar and list of the next steps (style.css); the large layout shows blocks and card (training-layout.css).
-// Display only; it reads the runner's progress and changes nothing.
+// The workout panel of the training view. In a large window (spec 0020) it is the ring with what is left of the step (and of the whole
+// workout, smaller), the line above it ("Next", "First" or that this is the last step), and the steps as blocks (width = length, height =
+// speed) that fill up, with the speed written above each block and a dot at the position at the height of the actual speed. In the small
+// layout the panel keeps its current step, progress bar and list of the next steps (style.css). The numbers come from `workoutView`
+// (core/training/interval.ts); this only paints them. Display only: it reads the runner's progress and changes nothing.
 
 import { t } from '../../i18n/i18n';
-import { endingSoon, stepBars, tracePath, traceX, upcoming, workoutPosition, type TracePoint, type WorkoutPosition } from '../../core/training/interval';
+import { stepBars, traceX, upcoming, workoutView, type WorkoutView } from '../../core/training/interval';
 import { fmtDistance, fmtLength, fmtTime, programLength, type ProgramProgress, type ProgramStep } from '../../core/training/program';
 import type { ResumeFrom } from '../../core/training/resume';
-import { el } from '../components/elements';
+import type { SpeedPresets } from '../../core/safety/speed-presets';
+import { paceColor } from '../components/pace-color';
+import { drawRing } from '../components/ring';
 import { $ } from '../ui';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const STRIP_W = 400;
 const STRIP_H = 60;
 const STRIP_GAP = 1;
-/** The blocks use this much of the height; the rest is room for a walked speed above the fastest step */
+/** The blocks use this much of the height; the rest is room for the speed written above the fastest one */
 const BLOCKS_SHARE = 0.85;
 const NEXT_COUNT = 3;
-/** A walked point is added when the position moved this far along the width, or after this many ms */
-const TRACE_STEP = 0.002;
-const TRACE_EVERY_MS = 1000;
-const TRACE_MAX = 3000;
-/** Below this speed the belt counts as standing and the walked line is not drawn */
-const TRACE_MIN_KMH = 0.5;
+/** Below this speed the belt counts as standing: the dot stays where it was */
+const STANDING_KMH = 0.5;
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
-export function setupInterval() {
+export interface IntervalHost {
+  /** The speeds of the three speed buttons (km/h): the blocks and the ring take their colours */
+  presets(): SpeedPresets;
+}
+
+interface Block { base: SVGRectElement; fill: SVGRectElement; width: number }
+
+export function setupInterval(host: IntervalHost) {
   const strip = $('ivStrip') as unknown as SVGSVGElement;
-  const trace = $('ivTrace') as unknown as SVGSVGElement;
-  const walked = document.createElementNS(SVG_NS, 'path');
-  walked.setAttribute('class', 'iv-walked');
-  walked.setAttribute('fill', 'none');
-  trace.replaceChildren(walked);
   let drawn: readonly ProgramStep[] | null = null;
-  let rects: SVGRectElement[] = [];
-  /** The steps as chosen and where the run before this one ended (resumed runs); the panel counts in these */
+  let drawnPresets = '';
+  let blocks: Block[] = [];
+  let labelTexts: HTMLElement[] = [];
+  /** The steps as chosen and where the run before this one ended (resumed runs); a run counts in these */
   let original: readonly ProgramStep[] | null = null;
   let base: ResumeFrom | null = null;
-  let points: TracePoint[] = [];
-  /** The belt stood (a pause, a stop): the next point starts a new stretch of the line */
-  let standing = false;
-  let lastAt = 0;
+  /** The speed the dot is drawn at: the last one walked, so it stays while the belt stands */
+  let dotSpeed: number | null = null;
   let fastest = 0.1;
+  let leadKey = '';
+
+  const leftText = (left: { sec: number } | { meters: number }) => ('sec' in left ? fmtTime(left.sec) : fmtDistance(left.meters));
+  const describe = (s: ProgramStep) => `${fmtLength({ sec: s.sec ?? 0, meters: s.meters ?? 0 })} · ${t.control.speed(s.speed)}`;
+  const fixed = (v: number) => v.toFixed(2);
 
   function drawStrip(steps: readonly ProgramStep[]) {
-    if (drawn === steps) return;
+    const presets = host.presets();
+    const key = JSON.stringify(presets);
+    if (drawn === steps && drawnPresets === key) return;
     drawn = steps;
+    drawnPresets = key;
     fastest = Math.max(...steps.map(s => s.speed), 0.1);
     let x = 0;
-    rects = stepBars(steps).map(b => {
-      const r = document.createElementNS(SVG_NS, 'rect');
+    const bars = stepBars(steps);
+    blocks = bars.map((b, i) => {
+      const step = steps[i]!;
       const w = Math.max(1, b.width * STRIP_W - STRIP_GAP), h = b.height * STRIP_H * BLOCKS_SHARE;
-      r.setAttribute('x', x.toFixed(2)); r.setAttribute('y', (STRIP_H - h).toFixed(2));
-      r.setAttribute('width', w.toFixed(2)); r.setAttribute('height', h.toFixed(2));
-      r.setAttribute('rx', '2');
+      const make = (cls: string) => {
+        const r = document.createElementNS(SVG_NS, 'rect');
+        r.setAttribute('x', fixed(x)); r.setAttribute('y', fixed(STRIP_H - h));
+        r.setAttribute('width', fixed(cls === 'iv-fill' ? 0 : w)); r.setAttribute('height', fixed(h));
+        r.setAttribute('rx', '2'); r.setAttribute('class', cls);
+        r.style.setProperty('--pace', paceColor(step.speed, presets));
+        return r;
+      };
+      const block = { base: make('iv-todo'), fill: make('iv-fill'), width: w };
       x += b.width * STRIP_W;
-      return r;
+      return block;
     });
-    strip.replaceChildren(...rects);
+    strip.replaceChildren(...blocks.flatMap(b => [b.base, b.fill]));
+    // The speed of each block above it; the CSS shows it where the block is wide enough (a container query on the label)
+    let at = 0;
+    labelTexts = [];
+    $('ivLabels').replaceChildren(...bars.map(b => {
+      const label = document.createElement('div');
+      label.className = 'iv-label';
+      label.style.setProperty('--x', String(Math.round(at * 10000) / 10000));
+      label.style.setProperty('--w', String(Math.round(b.width * 10000) / 10000));
+      label.style.setProperty('--y', String(Math.round((1 - b.height * BLOCKS_SHARE) * 10000) / 10000));
+      const text = document.createElement('span');
+      labelTexts.push(text);
+      label.append(text);
+      at += b.width;
+      return label;
+    }));
   }
 
-  const describe = (s: ProgramStep) => `${fmtLength({ sec: s.sec ?? 0, meters: s.meters ?? 0 })} · ${t.control.speed(s.speed)}`;
-
-  function drawWalked() {
-    walked.setAttribute('d', tracePath(points, STRIP_W));
+  function paintBlocks(steps: readonly ProgramStep[], view: WorkoutView) {
+    drawStrip(steps);
+    // Written on every paint: the unit or the language may have changed since the blocks were drawn
+    labelTexts.forEach((text, i) => { text.textContent = t.u.speedValue(steps[i]!.speed, 1); });
+    blocks.forEach((b, i) => {
+      b.base.setAttribute('class', i < view.pos.index ? 'iv-done' : i === view.pos.index ? 'iv-now-bar' : 'iv-todo');
+      const share = i < view.pos.index ? 1 : i === view.pos.index ? view.pos.share : 0;
+      b.fill.setAttribute('width', fixed(b.width * share));
+    });
   }
 
-  /** The walked speed at the position, drawn over the blocks: by step and share of the step, so it fits time and distance steps */
-  function addPoint(steps: readonly ProgramStep[], pos: WorkoutPosition, actual: number | null) {
-    if (actual === null || pos.index < 0) return;
-    // A standing belt draws nothing: the pause is no drop to zero and back, the line goes on where the belt runs again
-    if (actual < TRACE_MIN_KMH) { standing = true; return; }
-    const x = traceX(steps, pos);
-    const y = STRIP_H - Math.min(1.2, Math.max(0, actual) / fastest) * STRIP_H * BLOCKS_SHARE;
-    const now = Date.now();
-    const last = points.at(-1);
-    if (last && Math.abs(last.x - x) < TRACE_STEP && now - lastAt < TRACE_EVERY_MS) { last.y = y; drawWalked(); return; }
-    // (A resumed run starts again at the step it was cut in; its line joins the one from before)
-    points.push(standing && points.length ? { x, y, gap: true } : { x, y });
-    standing = false;
-    if (points.length > TRACE_MAX) points = points.filter((p, i) => i % 2 === 0 || p.gap);
-    lastAt = now;
-    drawWalked();
+  /** The dot: where the walk is, at the height of the speed walked last (it stays there while the belt stands) */
+  function paintDot(steps: readonly ProgramStep[], view: WorkoutView) {
+    const dot = $('ivDot');
+    dot.hidden = view.pos.index < 0 || dotSpeed === null;
+    if (dot.hidden) return;
+    dot.style.setProperty('--x', String(Math.round(traceX(steps, view.pos) * 10000) / 10000));
+    dot.style.setProperty('--y', String(Math.round((1 - Math.min(1.2, Math.max(0, dotSpeed!) / fastest) * BLOCKS_SHARE) * 10000) / 10000));
   }
 
-  function card(head: string, big: string, bigLabel: string, ending: boolean, next: string) {
-    const box = $('workoutCard');
-    box.hidden = false;
-    box.replaceChildren(
-      el('div', { className: 'rw-next', textContent: head }),
-      ...(big ? [el('div', { className: `iv-card-left${ending ? ' iv-ending' : ''}` }, big, ' ', el('span', { className: 'hint', textContent: bigLabel }))] : []),
-      el('div', { className: 'hint', textContent: next }),
-    );
+  /** The line above the ring: set only when it changes, it is a status and a step change is announced once */
+  function paintLead(view: WorkoutView) {
+    const { kind, step } = view.lead;
+    const label = kind === 'last' ? t.interval.lastStep : kind === 'first' ? t.interval.first : kind === 'next' ? t.interval.next : '';
+    // The words are part of the key: after a change of language the line is written again
+    const key = `${kind}|${label}|${step ? describe(step) : ''}`;
+    if (key === leadKey) return;
+    leadKey = key;
+    const lead = $('ivLead');
+    if (kind === 'none') { lead.replaceChildren(); return; }
+    const strong = document.createElement('strong');
+    strong.textContent = kind === 'last' ? t.interval.lastStep : describe(step!);
+    if (kind === 'last') { lead.replaceChildren(strong); return; }
+    const word = document.createElement('span');
+    word.className = 'l';
+    word.textContent = label;
+    lead.replaceChildren(word, strong);
+  }
+
+  function paintRing(steps: readonly ProgramStep[], view: WorkoutView) {
+    const { left } = view;
+    // Before the start: the whole workout, as a time when every step is timed (it fits the ring), else as time and distance, smaller
+    const whole = programLength(steps);
+    const wholeText = whole.meters === 0 ? fmtTime(whole.sec) : fmtLength(whole);
+    $('ivBig').textContent = left ? leftText(left) : wholeText;
+    const long = !left && whole.meters !== 0;
+    $('ivBig').classList.toggle('iv-long', long);
+    // 100 minutes and more, or a long distance with its unit: smaller, so it stays inside the ring at its smallest size
+    $('ivBig').classList.toggle('iv-wide', !long && $('ivBig').textContent.length >= 6);
+    $('ivBigName').textContent = left ? ('sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
+    $('ivBig').classList.toggle('iv-ending', view.ending);
+    // Before the start the second line says what the number is; while it runs it is the time left of the whole workout, without words
+    const total = view.totalSec !== null && left ? fmtTime(view.totalSec) : '';
+    $('ivSub').textContent = left ? total : t.interval.total;
+    $('ivSubName').textContent = total ? t.interval.totalLeft(total) : '';
+    const reduced = matchMedia(REDUCED_MOTION).matches;
+    // Always the colour of the step's speed, never the red of Stop and the alarms (spec 0020): the number carries the warning
+    drawRing($('ivRing'), { fraction: view.fraction, color: paceColor(view.stepSpeed ?? 0, host.presets()), dashed: view.ending && reduced });
+  }
+
+  /** The small layout's panel: the current step, the bar and the list of the next steps */
+  function paintSmall(steps: readonly ProgramStep[], view: WorkoutView, p: ProgramProgress | null, target: number | null) {
+    const step = p && p.index >= 0 ? p.steps[p.index] : undefined;
+    const left = p ? p.left : view.left;
+    $('ivSpeed').textContent = step ? t.u.speedValue(target ?? step.speed, 1) : steps[0] && !p ? t.u.speedValue(steps[0].speed, 1) : '–';
+    $('ivLeft').textContent = p ? (!left ? '–' : leftText(left)) : fmtLength(programLength(steps));
+    $('ivLeftLabel').textContent = p ? (!left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
+    // The time left of the whole workout (only when every step is timed) ends the info line; the large layout has it under the ring
+    $('shTotal').textContent = p && view.totalSec !== null ? ` · ${t.interval.totalLeft(fmtTime(view.totalSec))}` : '';
+    $('ivLeft').classList.toggle('iv-ending', view.ending);
+    $<HTMLProgressElement>('ivBar').value = p ? Math.round(p.fraction * 1000) : 0;
+    const next = upcoming(steps, p ? view.pos.index : -1, NEXT_COUNT);
+    $('ivNext').replaceChildren(...next.map(s => Object.assign(document.createElement('li'), { textContent: describe(s) })));
+    if (p && !next.length && step) $('ivNext').replaceChildren(Object.assign(document.createElement('li'), { textContent: t.interval.lastStep, className: 'none' }));
   }
 
   return {
-    /** A chosen workout that has not started: its steps and total length */
-    renderPreview(steps: readonly ProgramStep[]) {
-      // The name and the summary are in the stage's heading already
-      $('ivSpeed').textContent = steps[0] ? t.u.speedValue(steps[0].speed, 1) : '–';
-      $('ivLeft').textContent = fmtLength(programLength(steps));
-      $('ivLeftLabel').textContent = t.interval.total;
-      $('ivLeft').classList.remove('iv-ending');
-      $<HTMLProgressElement>('ivBar').value = 0;
-      drawStrip(steps);
-      // Another workout than the last run's: what was walked does not belong to it
-      if (original && JSON.stringify(original) !== JSON.stringify(steps)) { original = null; base = null; points = []; standing = false; drawWalked(); }
-      rects.forEach(r => r.setAttribute('class', 'iv-todo'));
-      $('ivNext').replaceChildren(...upcoming(steps, -1, NEXT_COUNT).map(s => Object.assign(document.createElement('li'), { textContent: describe(s) })));
-      card(t.interval.startTotal(fmtLength(programLength(steps))), '', '', false, steps[0] ? t.interval.firstStep(describe(steps[0])) : '');
+    /**
+     * A chosen workout that is not running: not started (the ring is full with the whole workout), or ended by Pause or Stop, then `from`
+     * is the memory: the blocks stay filled up to where the walk ended and the ring shows what is left of that step. It does not change
+     * what a run counts in (`reset` does).
+     */
+    renderPreview(steps: readonly ProgramStep[], from: ResumeFrom | null) {
+      const view = workoutView(steps, from, null);
+      paintSmall(steps, view, null, null);
+      paintBlocks(steps, view);
+      paintDot(steps, view);
+      paintLead(view);
+      paintRing(steps, view);
     },
     /**
      * @param target the speed the belt is asked for now (capped to the limit), null if there is none yet
@@ -116,40 +188,23 @@ export function setupInterval() {
     render(p: ProgramProgress, target: number | null, actual: number | null) {
       // The panel counts in the steps as they were chosen; a run that was not started through reset() counts in its own
       const steps = original ?? p.steps;
-      const pos = workoutPosition(steps, original ? base : null, p);
-      const step = p.index >= 0 ? p.steps[p.index] : undefined;
-      $('ivSpeed').textContent = step ? t.u.speedValue(target ?? step.speed, 1) : '–';
-      const left = p.left;
-      const leftText = !left ? '–' : 'sec' in left ? fmtTime(left.sec) : fmtDistance(left.meters);
-      const leftLabel = !left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft;
-      const ending = step !== undefined && endingSoon(left);
-      $('ivLeft').textContent = leftText;
-      $('ivLeftLabel').textContent = leftLabel;
-      $<HTMLProgressElement>('ivBar').value = Math.round(p.fraction * 1000);
-      $('ivLeft').classList.toggle('iv-ending', ending);
-
-      drawStrip(steps);
-      rects.forEach((r, i) => r.setAttribute('class', i < pos.index ? 'iv-done' : i === pos.index ? 'iv-now-bar' : 'iv-todo'));
-      addPoint(steps, pos, actual);
-
-      const next = upcoming(steps, pos.index, NEXT_COUNT);
-      $('ivNext').replaceChildren(...next.map(s => Object.assign(document.createElement('li'), { textContent: describe(s) })));
-      if (!next.length && step) $('ivNext').replaceChildren(Object.assign(document.createElement('li'), { textContent: t.interval.lastStep, className: 'none' }));
-      card(
-        step ? t.interval.stepOf(pos.index + 1, steps.length) : t.interval.startTotal(fmtLength(programLength(steps))),
-        step ? leftText : '', step ? leftLabel : '', ending,
-        next[0] ? (step ? t.interval.nextStep : t.interval.firstStep)(describe(next[0])) : step ? t.interval.lastStep : '',
-      );
+      const view = workoutView(steps, original ? base : null, p);
+      if (actual !== null && actual >= STANDING_KMH && view.pos.index >= 0) dotSpeed = actual;
+      paintSmall(steps, view, p, target);
+      paintBlocks(steps, view);
+      paintDot(steps, view);
+      paintLead(view);
+      paintRing(steps, view);
     },
     /**
      * A workout starts: its blocks are those of the steps as chosen. A resumed run (`base` says where the run before it ended)
-     * keeps the speed that was walked before; a new start draws it again.
+     * keeps the dot of the run before; a new start draws it again.
      */
     reset(steps: readonly ProgramStep[], from: ResumeFrom | null) {
       original = steps;
       base = from;
       drawn = null;
-      if (!from) { points = []; standing = false; drawWalked(); }
+      if (!from) dotSpeed = null;
     },
   };
 }

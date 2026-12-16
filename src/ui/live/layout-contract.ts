@@ -3,8 +3,15 @@
 // layout-contract.test.ts reads the files and fails when a rule would hide, trap, cover or move out of reach Start, Pause, Stop,
 // the speed slider and the − and + buttons. Selectors are matched by their last compound only (a rule that names a control or
 // one of its containers is judged; `*` or `:nth-child` rules that reach it by position are not, which the treadmill session covers).
+// A rule in any other at-rule block (`@container`, `@supports`, `@layer`, `@scope`) may or may not win: the contract is checked
+// without any of them, with each block's rules added and with all of them, so such a rule can break it but cannot fulfil it.
+// It is a heuristic and does not catch what nobody writes by mistake: `font-size: 0` or `color: transparent` on the status line or a
+// banner text, `height: 0` on a text inside the banner, a `:not(...)` in front of the generic `.hint`, `!important` (which changes
+// which rule wins).
 
-export interface Rule { media: string | null; selector: string; decls: Record<string, string>; file: string }
+/** `condition`: the at-rule blocks around the rule other than `@media`; null when there are none. `nested`: the rule holds rules of its
+ *  own, which are not read */
+export interface Rule { nested?: true; media: string | null; condition: string | null; selector: string; decls: Record<string, string>; file: string }
 export interface Node { tag: string; id: string; classes: string[]; hidden: boolean; parent: Node | null; children: Node[] }
 
 /** The controls and what contains them in the module */
@@ -74,27 +81,30 @@ function parseDecls(body: string): Record<string, string> {
   return out;
 }
 
-/** The rules of a CSS text, with the `@media` condition they sit in. At-rules without style rules (keyframes, font-face) are left out. */
+/** The rules of a CSS text, with the `@media` query and the other conditions they sit in. At-rules without style rules (keyframes,
+ *  font-face and the like) are left out. */
 export function parseCss(text: string, file = ''): Rule[] {
   const src = stripComments(text);
   const rules: Rule[] = [];
-  const walk = (s: string, media: string | null) => {
+  const walk = (s: string, media: string | null, condition: string | null) => {
     let i = 0;
     while (i < s.length) {
       const open = s.indexOf('{', i);
       if (open < 0) break;
-      const head = s.slice(i, open).trim();
+      // A statement in front of the block (`@layer a, b;`) is no part of its head: left there it would take the block with it
+      const head = s.slice(i, open).trim().replace(/^(?:@[\w-]+[^;]*;\s*)+/, '');
       let depth = 1;
       let j = open + 1;
       for (; j < s.length && depth > 0; j++) { if (s[j] === '{') depth++; else if (s[j] === '}') depth--; }
       const body = s.slice(open + 1, j - 1);
       i = j;
-      if (head.startsWith('@media')) walk(body, head.slice(6).trim());
-      else if (head.startsWith('@')) continue;
-      else for (const sel of splitTop(head, ',').flatMap(expandIs)) rules.push({ media, selector: sel.replace(/\s+/g, ' '), decls: parseDecls(body), file });
+      if (head.startsWith('@media')) walk(body, head.slice(6).trim(), condition);
+      else if (/^@(?:-\w+-)?(keyframes|font-face|page|property|counter-style)\b/.test(head)) continue;
+      else if (head.startsWith('@')) walk(body, media, condition === null ? head : `${condition} ${head}`);
+      else for (const sel of splitTop(head, ',').flatMap(expandIs)) rules.push({ media, condition, selector: sel.replace(/\s+/g, ' '), decls: parseDecls(body), file, ...(body.includes('{') && { nested: true as const }) });
     }
   };
-  walk(src, null);
+  walk(src, null, null);
   return rules;
 }
 
@@ -166,9 +176,129 @@ export function matches(n: Node, sel: string): boolean {
 }
 
 const rulesFor = (rules: Rule[], n: Node) => rules.filter(r => matches(n, r.selector));
+
+/** Which screen (`html[data-stage]`: free, workout, route) and which mode a rule is looked at in */
+export interface Context { stage?: string; devtools?: boolean; conn?: string }
+
+/** Whether a rule's selector can apply in a context: a `[data-stage="x"]` of another screen, or a developer-mode condition that
+ *  does not hold, makes it not apply. Conditions the checker cannot know are assumed true. */
+export function ruleApplies(selector: string, ctx: Context): boolean {
+  for (const m of selector.matchAll(/(:not\()?\[data-stage="([\w-]+)"\]/g)) {
+    const same = ctx.stage === m[2];
+    if (m[1] ? same : !same) return false;
+  }
+  for (const m of selector.matchAll(/(:not\()?\[data-conn="([\w-]+)"\]/g)) {
+    if (ctx.conn === undefined) continue;
+    const same = ctx.conn === m[2];
+    if (m[1] ? same : !same) return false;
+  }
+  for (const m of selector.matchAll(/(:not\()?\[data-devtools="1"\]/g)) {
+    if (ctx.devtools === undefined) continue;
+    if (m[1] ? ctx.devtools : !ctx.devtools) return false;
+  }
+  return true;
+}
 const isLarge = (r: Rule) => r.media !== null && r.media.replace(/\s+/g, ' ') === LARGE_MEDIA;
 
 // ---------- the contract ----------
+
+const STAGES = ['free', 'workout', 'route'];
+/** What the column's size must name, so it leaves room for the module and the developer drawer */
+const KEEP_VARS = new Set(['--module-w', '--dev-gap']);
+
+/** The decls that apply to a node in a screen: rules without a media query and the large ones, in source order */
+function appliedIn(rules: Rule[], n: Node, ctx: Context): Record<string, string> {
+  const m: Record<string, string> = {};
+  for (const r of rulesFor(rules, n).filter(x => (x.media === null || isLarge(x)) && ruleApplies(x.selector, ctx))) Object.assign(m, r.decls);
+  return m;
+}
+
+function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Record<string, string>) {
+  const col = findAll(root, n => n.classes.includes('main-col'))[0];
+  if (!col) return;
+  const vars: Record<string, string> = {};
+  for (const r of rules.filter(x => x.selector === ':root')) for (const [k, v] of Object.entries(r.decls)) if (k.startsWith('--')) vars[k] = v;
+  const resolve = (v: string) => { let out = v; for (let i = 0; i < 5; i++) out = out.replace(/var\((--[\w-]+)\)/g, (all, name: string) => (KEEP_VARS.has(name) || vars[name] === undefined ? all : vars[name])); return out; };
+  const one = (cls: string) => findAll(root, n => n.classes.includes(cls))[0];
+  const drawer = one('more');
+  const messages = findAll(root, n => n.id === 'messages')[0];
+  const banner = findAll(root, n => n.id === 'beltBanner')[0];
+  const status = one('status-line');
+
+  // What holds the banner or the status line, up to the column
+  const holders = new Set<Node>([col]);
+  for (const part of [banner, status]) if (part) for (const a of ancestors(part)) if (a === col || ancestors(a).includes(col)) holders.add(a);
+  // What must stay visible: the status line, the banner, the alarms, what holds them and the texts in them
+  const warners = new Set<Node>();
+  const ownWarners = new Set<Node>();
+  for (const w of [status, banner, ...['alarm', 'stopAlarm', 'unsupported', 'hiddenBanner'].map(id => findAll(root, n => n.id === id)[0])]) if (w) { ownWarners.add(w); warners.add(w); for (const d of findAll(w, x => ['strong', 'p', 'span'].includes(x.tag) || x.classes.includes('bb-text'))) warners.add(d); for (const a of ancestors(w)) warners.add(a); }
+
+  for (const stage of STAGES) {
+    // Looked at with a live connection: before one the banner is the connect panel over the whole column
+    const ctx: Context = { stage, devtools: false, conn: 'connected' };
+    const mine = appliedIn(rules, col, ctx);
+    const forThisScreen = rulesFor(rules, col).some(r => ruleApplies(r.selector, ctx) && r.selector.includes(`[data-stage="${stage}"]`));
+    if (!forThisScreen && mine.position !== 'fixed') continue;
+    const where = `the column (.main-col) in ${stage} training`;
+    if (mine.position !== 'fixed') bad.push(`${where} must be position: fixed in the large layout (the banner and the status line lie in it)`);
+    // The layer of the column is the layer of the banner in it
+    const z = Number(mine['z-index']);
+    const drawerZ = drawer ? Number(appliedIn(rules, drawer, ctx)['z-index'] ?? 0) : 0;
+    const messagesZ = messages ? Number(appliedIn(rules, messages, ctx)['z-index'] ?? 0) : 0;
+    const moduleZ = Number(moduleDecls['z-index']);
+    // The drawer is a child of the column (index.html): its layer is inside the column's, above the rows. So the column scrolls, and its
+    // rows never sink under the drawer; a drawer outside the column has to lie below the column's layer instead.
+    if (drawer && (drawer === col || ancestors(drawer).includes(col))) {
+      if (!/^(auto|scroll)$/.test(mine['overflow-y'] ?? '')) bad.push(`${where} must scroll (overflow-y: auto): the developer drawer lies in it, above its rows, so a row that does not fit would sink under the drawer`);
+    } else if (!(z > drawerZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be above the developer drawer (${drawerZ})`);
+    if (!(z < messagesZ && z < moduleZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be below the messages and the module (${messagesZ}, ${moduleZ})`);
+    // The banner and the status line are rows of their own, not the first (the message column lies over it, with its notices) and
+    // before the drawing, which is the row that gives way and scrolls first: they never are
+    const rowOf = (n: Node | undefined) => { const v = n ? /^(\d+)/.exec(appliedIn(rules, n, ctx)['grid-row'] ?? '') : null; return v ? Number(v[1]) : null; };
+    // The drawing: the walk's chart in free training, the blocks in a workout
+    const drawingRows = [findAll(root, n => n.id === 'stageChart')[0], one('iv-blocks')].map(rowOf).filter((v): v is number => v !== null);
+    const chartRow = drawingRows.length ? Math.min(...drawingRows) : null;
+    for (const [part, name] of [[banner, 'the belt banner'], [status, 'the status line']] as const) {
+      if (!part) continue;
+      const row = rowOf(part);
+      if (row === null) bad.push(`${name} in ${where} needs its own grid-row`);
+      else if (row < 2) bad.push(`${name} in ${where} must not be in the first row: the message column starts there, over the column, and would cover it`);
+      else if (chartRow !== null && row >= chartRow) bad.push(`${name} in ${where} must lie above the drawing: it is the row that gives way and scrolls first`);
+    }
+    // Room for the module and the developer drawer
+    for (const p of ['width', 'left']) if (!/var\(--module-w\)/.test(resolve(mine[p] ?? ''))) bad.push(`${where} must keep room for the module: its ${p} must name var(--module-w)`);
+    if (!/var\(--dev-gap\)/.test(resolve(mine.bottom ?? ''))) bad.push(`${where} must keep room for the developer drawer: its bottom must name var(--dev-gap)`);
+  }
+
+  // Nothing traps or clips the column or what holds the banner and the status line (the document and the body may clip to the window)
+  for (const n of holders) for (const r of rulesFor(rules, n)) {
+    for (const [p, test] of Object.entries(TRAPPING)) if (p !== 'will-change' || n !== col) { const v = r.decls[p]; if (v !== undefined && test(v)) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${v} on the column or what holds the banner (it traps or clips what warns)`); }
+    for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the column or what holds the banner or the status line (it clips what warns)`);
+  }
+  // The status line cannot shrink away
+  if (status) for (const r of rulesFor(rules, status)) {
+    for (const p of ['height', 'max-height']) if (/^0(px|%|em|rem)?$/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the status line`);
+    for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the status line, so it can be cut off`);
+  }
+  // Nothing that warns is hidden: not the status line, the banner, the alarms, what holds them or what is in them. Allowed: another view
+  // than training, an empty line (nothing to say), what the hidden attribute does anyway, and the connect panel taking the place of the
+  // banner's line of text before a connection (`.bb-offline`)
+  // `.hint` is a class of many small texts: a rule that ends in a plain `.hint` counts only where its own ancestors can reach the node
+  const reaches = (n: Node, sel: string) => {
+    const last = lastCompound(sel) ?? '';
+    if (last.replace(/\[[^\]]*\]|:[\w-]+(\([^)]*\))?/g, '') !== '.hint') return true;
+    const tokens = [...sel.slice(0, sel.lastIndexOf(last)).replace(/\[[^\]]*\]/g, '').matchAll(/[#.]([\w-]+)/g)].map(m => m[1]!);
+    return tokens.length === 0 || tokens.some(k => ancestors(n).some(a => a.id === k || a.classes.includes(k)));
+  };
+  for (const n of warners) for (const r of rulesFor(rules, n)) {
+    if (ALLOWED_ANCESTOR_HIDING.test(r.selector) || /\[data-view="(?!training")/.test(r.selector) || /:empty\b/.test(r.selector) || /\[hidden\]/.test(r.selector) || /\.bb-offline/.test(r.selector) || !reaches(n, r.selector)) continue;
+    const nothing = r.decls.display === 'none' || r.decls.visibility === 'hidden' || (r.decls.opacity !== undefined && Number(r.decls.opacity) === 0)
+      || (ownWarners.has(n) && (/^0(px|%|em|rem)?$/.test(r.decls.height ?? '') || /^0(px|%|em|rem)?$/.test(r.decls['max-height'] ?? '') || (r.decls['clip-path'] !== undefined && r.decls['clip-path'] !== 'none')));
+    if (nothing) bad.push(`${r.file}: "${r.selector}" hides what warns (the status line, the banner or an alarm, what holds them or what is in them)`);
+  }
+  // A rule of a screen names the training view too, so it cannot leak into another view
+  for (const r of rules) if (/\[data-stage=/.test(r.selector) && !/\[data-view="training"\]/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" names data-stage without [data-view="training"]`);
+}
 
 export interface ContractInput {
   html: string;
@@ -181,11 +311,18 @@ export interface ContractInput {
   layoutFile: string;
 }
 
-/** The violations of the contract; empty when it holds */
+/** The violations of the contract; empty when it holds. What is required must hold without the conditional rules, and nothing may
+ *  break when the rules of one condition, or of all of them, are added. */
 export function checkLayoutContract(input: ContractInput): string[] {
+  const all = input.css.flatMap(f => parseCss(f.text, f.name));
+  const sets = [...new Set([null, ...all.map(r => r.condition)])].map(c => all.filter(r => r.condition === null || r.condition === c));
+  return [...new Set([...sets, all].flatMap(rules => checkRules(input, rules)))];
+}
+
+function checkRules(input: ContractInput, rules: Rule[]): string[] {
   const bad: string[] = [];
   const root = parseHtml(input.html);
-  const rules = input.css.flatMap(f => parseCss(f.text, f.name));
+  for (const r of rules) if (r.nested) bad.push(`${r.file}: "${r.selector}" has nested rules, which the contract does not read: write them out`);
   const module = findAll(root, n => n.id === 'controlModule');
 
   // 1. The controls exist once and lie inside the module
@@ -282,10 +419,21 @@ export function checkLayoutContract(input: ContractInput): string[] {
   }
   const banner = findAll(root, n => n.id === 'beltBanner')[0];
   if (banner) {
-    const m: Record<string, string> = {};
-    for (const r of rulesFor(rules, banner).filter(isLarge)) Object.assign(m, r.decls);
-    if (!/var\(--module-w\)/.test(m.right ?? '')) bad.push('the belt banner must keep right: var(--module-w)');
+    // A banner that lies in the column (position: relative) takes its width from it; any other must keep clear of the module itself
+    const keepsClear = STAGES.every(stage => {
+      const ctx = { stage, devtools: false };
+      const mine = rulesFor(rules, banner).filter(r => ruleApplies(r.selector, ctx));
+      const large: Record<string, string> = {}, all: Record<string, string> = {};
+      for (const r of mine.filter(isLarge)) Object.assign(large, r.decls);
+      for (const r of mine.filter(x => x.media === null || isLarge(x))) Object.assign(all, r.decls);
+      return /var\(--module-w\)/.test(large.right ?? '') || /^(relative|static)$/.test(all.position ?? '');
+    });
+    if (!keepsClear) bad.push('the belt banner must keep right: var(--module-w)');
   }
+
+  // 4b. The one column of free training and the workout (spec 0020): `.main-col` is fixed, `.live`, `.hero` and `.stage` are
+  // `display: contents` in it. Looked at per screen (`data-stage`): what the banner and the status line need, they get in each.
+  checkColumn(root, rules, bad, merged);
 
   // 5. Quiet mode hides only the safety notice, developer mode only the console and the log
   for (const r of rules) {

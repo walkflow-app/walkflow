@@ -179,6 +179,7 @@ export const uk = {
   },
   chart: {
     title: 'Швидкість за останні 5 хвилин',
+    walkTitle: 'Швидкість за це заняття',
     start: '−5 хв',
     now: 'зараз',
   },
@@ -208,12 +209,9 @@ export const uk = {
     timeLeft: 'лишилося',
     distanceLeft: 'до кінця',
     next: 'Далі',
+    first: 'Спочатку',
     lastStep: 'Це останній крок',
-    stepOf: (step: number, of: number) => `Крок ${n(step)} з ${n(of)}`,
     totalLeft: (rest: string) => `Загалом залишилось ${rest}`,
-    startTotal: (len: string) => `Тренування на ${len}`,
-    nextStep: (detail: string) => `Далі: ${detail}`,
-    firstStep: (detail: string) => `Спочатку: ${detail}`,
     label: 'Хід програми',
   },
   workouts: {

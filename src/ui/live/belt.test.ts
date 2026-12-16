@@ -7,6 +7,7 @@ import { visibilityHandler, type VisibilityPage } from '../background';
 vi.mock('../ui', () => ({ $: vi.fn(), $button: vi.fn(), log: vi.fn() }));
 vi.mock('../i18n-dom', () => ({ bindText: vi.fn() }));
 
+import { log as appLog } from '../ui';
 import { createBelt, globalStop } from './belt';
 
 // The glue between buttons, keys, the hidden tab and the belt (#49). The real library (createTreadmill) with the simulated
@@ -145,6 +146,7 @@ describe('the keys', () => {
 });
 
 describe('the tab goes to the background', () => {
+  afterEach(() => { vi.mocked(appLog).mockReset(); });
   async function hidden(mode: 'warn' | 'pause') {
     const r = await rig();
     const page: VisibilityPage = {
@@ -173,6 +175,16 @@ describe('the tab goes to the background', () => {
     expect(r.order).toEqual(['pause', 'flush']);
   });
 
+  it('in pause mode the belt gets 08 02 although the title or the log cannot be drawn', async () => {
+    const r = await hidden('pause');
+    r.page.setTitle = vi.fn(() => { throw new Error('document.title'); });
+    vi.mocked(appLog).mockImplementationOnce(() => { throw new Error('#log missing in the DOM'); });
+    r.onChange();
+    await settle();
+    expect(sent(r.writes, PAUSE)).toBe(1);
+    expect(r.flush).toHaveBeenCalled();
+  });
+
   it('in warn mode nothing is sent', async () => {
     const r = await hidden('warn');
     r.onChange();
@@ -191,6 +203,14 @@ describe('the global shortcut and a stop with a reason', () => {
     expect(sent(r.writes, STOP)).toBe(1);
     expect(r.abort).toHaveBeenCalledTimes(1);
     expect(log).toHaveBeenCalledTimes(1);
+  });
+
+  it('the global stop shortcut sends 08 01 although its log line cannot be drawn', async () => {
+    const r = await rig();
+    globalStop({ connected: () => r.tm.state.connected, belt: r.belt, log: () => { throw new Error('#log missing in the DOM'); }, reason: () => 'shortcut' });
+    await settle();
+    expect(sent(r.writes, STOP)).toBe(1);
+    expect(r.abort).toHaveBeenCalledTimes(1);
   });
 
   it('the global stop shortcut does nothing when not connected', async () => {
@@ -263,6 +283,22 @@ describe('what the app tells the resume memory before it acts (Pause continues, 
     await settle();
     expect(sent(r.writes, STOP)).toBe(1);
     expect(r.abort).toHaveBeenCalledTimes(1);
+  });
+
+  it('a display that throws while the program is aborted never keeps a Stop or a Pause from going out (a stop with a reason: the global shortcut, before a disconnect; a pause with a reason: the hidden tab)', async () => {
+    const r = await rig();
+    r.abort.mockImplementation(() => { throw new Error('#progStatus missing in the DOM'); });
+    void r.belt.stop(() => 'because');
+    await settle();
+    expect(sent(r.writes, STOP)).toBe(1);
+    expect(r.abort).toHaveBeenCalledTimes(1);
+
+    const p = await rig();
+    p.abort.mockImplementation(() => { throw new Error('#progStatus missing in the DOM'); });
+    void p.belt.pause(() => 'because');
+    await settle();
+    expect(sent(p.writes, PAUSE)).toBe(1);
+    expect(p.abort).toHaveBeenCalledTimes(1);
   });
 
   it('a Pause the treadmill did not take (refused or thrown) is not remembered as "continue": the run that goes on ends as "ask"', async () => {

@@ -22,6 +22,8 @@
   --pace-slow: light-dark(#0e7490, #67c6d9);
   --pace-mid: light-dark(#15803d, #6ee7a0);
   --pace-run: light-dark(#c2410c, #fb9a62);
+  /* Halfway between the second and the third speed button: the ring passes through gold, never a muddy mix of green and orange (spec 0020) */
+  --pace-between: light-dark(#ca8a04, #facc15);
   --alarm-bg: light-dark(#b91c1c, #7f1d1d);
   --alarm-fg: light-dark(#ffffff, #ffffff);
   --alarm-border: light-dark(#7f1d1d, #f87171);
@@ -409,6 +411,7 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .today-plan { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
 .plan-progress { grid-area:progress; color:var(--mute); font-size:.9rem; font-variant-numeric:tabular-nums; }
 .plan-mark { font-weight:700; }
+.ring, .ring-unit, .t-walk, .stat-speed, .iv-lead, .iv-ring-wrap, .iv-labels, .iv-dot { display:none; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 /* Editor step rows on narrow screens: amount, unit and speed on one line, the move/remove buttons below */
@@ -552,20 +555,16 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 .iv-now { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; }
 .iv-right { text-align:right; }
 /* Last 10 seconds of a timed step: red and blinking (steady red when motion is reduced) */
-.iv-v.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
+.iv-v.iv-ending, .iv-big.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
 @keyframes iv-blink { 50% { opacity:.25; } }
-@media (prefers-reduced-motion: reduce) { .iv-v.iv-ending { animation:none; } }
+@media (prefers-reduced-motion: reduce) { .iv-v.iv-ending, .iv-big.iv-ending { animation:none; } }
 .iv-v { font-size:clamp(3rem, 6vw, 5.5rem); font-weight:650; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
 .iv-now .l, .iv-next .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
 #ivBar { width:100%; height:10px; accent-color:var(--accent); }
 .iv-strip { width:100%; height:72px; display:block; }
 .iv-blocks { position:relative; }
-/* The speed that was walked over the blocks: only in the large layout (training-layout.css) */
-.iv-trace { display:none; }
-.iv-walked { stroke:var(--link); stroke-width:2.5; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; fill:none; }
-.iv-card-left { font-size:1.9rem; font-weight:650; line-height:1.1; font-variant-numeric:tabular-nums; }
-.iv-card-left.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
-@media (prefers-reduced-motion: reduce) { .iv-card-left.iv-ending { animation:none; } }
+/* The small layout's blocks; the large layout colours them by speed and fills them as they are walked (training-layout.css) */
+.iv-strip .iv-fill { fill:none; }
 .iv-strip .iv-todo { fill:var(--line); }
 .iv-strip .iv-done { fill:var(--accent); fill-opacity:.35; }
 .iv-strip .iv-now-bar { fill:var(--accent); }

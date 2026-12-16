@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createResumeState } from '../../core/training/resume';
 import { ProgramRunner, type ProgramStep } from '../../core/training/program';
-import { setupStage, type StageHost } from './stage';
+import { setupStage, stageKind, type StageHost } from './stage';
 
 // No DOM in the tests: every element the stage writes to is a plain object
 function stubDocument() {
   const elements = new Map<string, object>();
   vi.stubGlobal('document', {
+    documentElement: { dataset: {} },
     getElementById(id: string) {
       let el = elements.get(id);
       if (!el) {
@@ -119,11 +120,12 @@ function rig(opts: { kind: 'workout' | 'route'; covered?: () => number; answer?:
   const confirmStart = vi.fn(() => { asked.push('start'); return Promise.resolve(true); });
   const confirmResume = vi.fn((left: string) => { asked.push(`resume ${left}`); return Promise.resolve(answer); });
   const recorder = { begin: vi.fn(() => 1), complete: vi.fn(), settled: () => Promise.resolve() };
+  const interval = { render: vi.fn(), renderPreview: vi.fn(), reset: vi.fn() };
   const host: StageHost = {
     chosen: { get: () => chosenKind, set: k => { chosenKind = k; } },
     workouts: { selectedInfo: () => ({ id: 'w', name: 'W', steps: workout, description: null }), refresh: () => undefined, refreshToday: () => undefined },
     routes: routes as never,
-    interval: { render: () => undefined, renderPreview: () => undefined, reset: () => undefined },
+    interval,
     runner,
     recorder: recorder as never,
     tm: { state: { target: null } as never, setProgramActive: () => undefined },
@@ -140,7 +142,7 @@ function rig(opts: { kind: 'workout' | 'route'; covered?: () => number; answer?:
   const end = (press: 'continue' | 'ask' | null) => { if (press) resume.press(press); runner.abort(); };
   const run = async (ms: number) => { await vi.advanceTimersByTimeAsync(ms); };
   return {
-    stage, runner, resume, routes, confirmStart, confirmResume, recorder, seen, asked, workout, routeSteps, begin, end, run,
+    stage, runner, resume, routes, interval, confirmStart, confirmResume, recorder, seen, asked, workout, routeSteps, begin, end, run,
     setAnswer: (a: Answer) => { answer = a; },
     setDist: (d: number) => { dist = d; },
     choose: (k: 'workout' | 'route' | null) => { stage.setActive(k); },
@@ -347,5 +349,93 @@ describe('a route continues from the distance walked, not from the start', () =>
     expect(r.routes.restart).toHaveBeenCalledTimes(2);
     r.end(null);
     await b;
+  });
+});
+
+describe('stageKind: which screen the stage is (data-stage on <html>, spec 0020)', () => {
+  it('free training is nothing chosen, a workout is the steps, everything else is a route', () => {
+    expect(stageKind(null, 'chart')).toBe('free');
+    expect(stageKind('workout', 'interval')).toBe('workout');
+    expect(stageKind('route', 'map')).toBe('route');
+  });
+
+  it('a route without its map is a route, not free training, so it keeps today\'s screen', () => {
+    expect(stageKind('route', 'chart')).toBe('route');
+  });
+
+  it('a workout that runs is a workout whatever else is chosen', () => {
+    expect(stageKind(null, 'interval')).toBe('workout');
+  });
+});
+
+describe('the preview of a workout that is not running gets the memory (spec 0020: the blocks and the ring stay where the walk ended)', () => {
+  const lastFrom = (r: ReturnType<typeof rig>) => r.interval.renderPreview.mock.calls.at(-1)?.[1];
+
+  it('exactly when Start would continue or ask: after Pause and after Stop, not before a first start, not after a choice', async () => {
+    const r = rig();
+    r.stage.render();
+    expect(lastFrom(r)).toBeNull();
+    const first = r.begin();
+    await r.run(1000 + 20_000);
+    r.end('continue');
+    await first;
+    expect(lastFrom(r)).toEqual({ index: 0, done: { sec: 20 } });
+    // the stop asks: the memory is there too
+    r.resume.press('ask');
+    r.stage.render();
+    expect(lastFrom(r)).toEqual({ index: 0, done: { sec: 20 } });
+    // "Train freely instead" or another choice clears it
+    r.choose(null);
+    r.choose('workout');
+    expect(lastFrom(r)).toBeNull();
+  });
+
+  it('is not the memory of another workout', async () => {
+    const r = rig();
+    const first = r.begin();
+    await r.run(1000 + 20_000);
+    r.end('continue');
+    await first;
+    const memory = r.resume.memory()!;
+    r.resume.end({ ...memory, steps: [{ sec: 5, speed: 1 }], id: memory.id, kind: 'workout', from: memory.from });
+    r.stage.render();
+    expect(lastFrom(r)).toBeNull();
+  });
+
+  it('a drawing that throws at the end of a run does not keep the run from being saved or Start from unlocking', async () => {
+    const r = rig();
+    const first = r.begin();
+    await r.run(1000 + 20_000);
+    r.interval.renderPreview.mockImplementation(() => { throw new Error('no element'); });
+    r.end('continue');
+    await first;
+    expect(r.recorder.complete).toHaveBeenCalledTimes(1);
+    expect(r.runner.active).toBe(false);
+  });
+
+  it('clears the time left of the whole workout in the info line (shTotal, written by interval-ui in small windows) once no workout is chosen', () => {
+    const r = rig();
+    const total = () => document.getElementById('shTotal')!;
+    total().textContent = ' · 7:00 left in total';
+    r.stage.render();
+    expect(total().textContent).toBe(' · 7:00 left in total');
+    r.choose(null);
+    expect(total().textContent).toBe('');
+    r.choose('workout');
+    total().textContent = ' · 7:00 left in total';
+    r.choose('route');
+    expect(total().textContent).toBe('');
+  });
+
+  it('calls nothing that drives the belt: the preview is a drawing', async () => {
+    const r = rig();
+    const first = r.begin();
+    await r.run(1000 + 20_000);
+    r.end('continue');
+    await first;
+    const sent = r.seen.length;
+    r.stage.render();
+    r.stage.render();
+    expect(r.seen).toHaveLength(sent);
   });
 });
