@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.9.0](https://github.com/walkflow-app/walkflow/compare/v0.8.2...v0.9.0) (2026-12-16)
+
+
+### Safety
+
+* **banner:** the red banner starts at the Post-Workout hint, so it also shows for a stop at the treadmill itself ([#179](https://github.com/walkflow-app/walkflow/issues/179)) ([5519587](https://github.com/walkflow-app/walkflow/commit/55195879fc8598b50e32e6977a98bd922cc64057))
+* **belt:** a failing display call can no longer keep a Stop, a Pause, the end of a workout or the alarm from happening ([#187](https://github.com/walkflow-app/walkflow/issues/187)) ([6390f75](https://github.com/walkflow-app/walkflow/commit/6390f75e82dbc5a19872a4274af502d462e022ea))
+* **controls:** Stop and the keys are bound before anything else ([#196](https://github.com/walkflow-app/walkflow/issues/196)) ([4261669](https://github.com/walkflow-app/walkflow/commit/42616692a702995aa21ea76c2343714a8ff44086))
+* **layout:** Stop has its fixed bar in every small window, also after a lost connection ([#199](https://github.com/walkflow-app/walkflow/issues/199)) ([afedbea](https://github.com/walkflow-app/walkflow/commit/afedbea00b0d9e38ff93e062a6a796ce23c5bd1e))
+* **treadmill:** ftms-treadmill 0.5.0, no ramp step during the start countdown after a start from the app ([#206](https://github.com/walkflow-app/walkflow/issues/206)) ([7080d48](https://github.com/walkflow-app/walkflow/commit/7080d48e9064cf16a7a6af11d2e5af769ae5f3ce))
+* **ui:** the green start banner stays at least 3 s after Start ([#205](https://github.com/walkflow-app/walkflow/issues/205)) ([14ea8e0](https://github.com/walkflow-app/walkflow/commit/14ea8e0481225a12d74c1036d5b25a11efd694bb))
+
+
+### Features
+
+* a new training screen ([#164](https://github.com/walkflow-app/walkflow/issues/164)) ([33408ed](https://github.com/walkflow-app/walkflow/commit/33408eda771a997dd11eb36be1d6f95fd6366ee8))
+* a setting to show the heart rate, off unless switched on ([#198](https://github.com/walkflow-app/walkflow/issues/198)) ([ceebee9](https://github.com/walkflow-app/walkflow/commit/ceebee989a8769be7fcdf01532d229d1b5268a82))
+* **ui:** free training and the workout in two columns on large monitors ([#200](https://github.com/walkflow-app/walkflow/issues/200)) ([a92ace3](https://github.com/walkflow-app/walkflow/commit/a92ace3e7b8ca887d260bde83248cfbd825e4176))
+* **ui:** free training shows the speed in a ring, tiles and the walk drawn ([#189](https://github.com/walkflow-app/walkflow/issues/189)) ([91d85c4](https://github.com/walkflow-app/walkflow/commit/91d85c49a98b6081af6a63ef2c7c3c8be3a177bc))
+* **ui:** one training view for every screen size ([#201](https://github.com/walkflow-app/walkflow/issues/201)) ([84b1b85](https://github.com/walkflow-app/walkflow/commit/84b1b85f99c67943203ad9d1d04eee7517dae229))
+* **ui:** workout shows what is left of the step in a ring, the next step above it and the steps as blocks ([#190](https://github.com/walkflow-app/walkflow/issues/190)) ([f445758](https://github.com/walkflow-app/walkflow/commit/f445758bab1bb22cdddc9c96ac6e2ef245e137a6))
+
+
+### Fixes
+
+* **desktop:** pin Electron to 44.10.1, windows can not be resized on a second display with 45 ([#167](https://github.com/walkflow-app/walkflow/issues/167)) ([0abd438](https://github.com/walkflow-app/walkflow/commit/0abd438b7288bbb95b21b4b0a61b48b97a526a67))
+* **map:** the following map moves in whole pixels and redraws only then, so labels do not shake and the laptop stays cool ([#170](https://github.com/walkflow-app/walkflow/issues/170)) ([f84ea54](https://github.com/walkflow-app/walkflow/commit/f84ea54c213097bb78c384a53f54ba28f51b28f0))
+* **map:** the following map steps along both directions at once, so a diagonal walk moves the map diagonally ([#175](https://github.com/walkflow-app/walkflow/issues/175)) ([d7cf936](https://github.com/walkflow-app/walkflow/commit/d7cf936ff93414efc0306077b14bff8af80b5520))
+* **resume:** Stop then Pause during a run still asks on Start ([#178](https://github.com/walkflow-app/walkflow/issues/178)) ([e5ddf5c](https://github.com/walkflow-app/walkflow/commit/e5ddf5c81d6cc509f35d917cbdef6bf0982542c4))
+* shorten the map load hint in settings ([#181](https://github.com/walkflow-app/walkflow/issues/181)) ([cca8c75](https://github.com/walkflow-app/walkflow/commit/cca8c753bc42deca1db5b5c09aa7054b01e07f20))
+* **ui:** hours in the training view, a ring with more room, and blocks that show ([#197](https://github.com/walkflow-app/walkflow/issues/197)) ([f148ffe](https://github.com/walkflow-app/walkflow/commit/f148ffe79e08acbbd2b8862587598e570c0c98a1))
+* **ui:** the info text says what has been tried on the sPad 500 ([#194](https://github.com/walkflow-app/walkflow/issues/194)) ([2b0bcde](https://github.com/walkflow-app/walkflow/commit/2b0bcde77b55bf5ead3731eb0cbccb38edf49e8d))
+* **ui:** the workout screen follows its spec ([#192](https://github.com/walkflow-app/walkflow/issues/192)) ([6886456](https://github.com/walkflow-app/walkflow/commit/6886456c0a4e5dd2da281f9aaaaaa68c8f3db82a))
+
 ## [0.8.2](https://github.com/walkflow-app/walkflow/compare/v0.8.1...v0.8.2) (2026-12-08)
 
 
