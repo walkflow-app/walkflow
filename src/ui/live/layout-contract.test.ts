@@ -241,6 +241,12 @@ describe('the stage layout (spec 0020)', () => {
     expect(run({ css: only })).toMatch(/status line.*grid-row/);
     // two conditions: a good rule in one does not make up for a bad one in another
     expect(add(`@container (max-height: 44px) { ${FREE} .belt-banner { grid-row: 1; } }\n  @container (min-height: 1px) { ${FREE} .belt-banner { grid-row: 3; } }`)).toMatch(/first row/);
+    // two conditions that break it only together
+    expect(add(`@container (max-height: 44px) { ${FREE} .belt-banner { position: absolute; } }\n  @container (min-width: 1px) { ${FREE} .belt-banner { right: 0; } }`)).toMatch(/belt banner must keep right/);
+    // every other at-rule with a block counts as a condition too, and nested rules, which are not read, are reported
+    for (const at of ['@scope (.side)', '@starting-style']) expect(inside(at, '#stop { display: none; }'), at).toMatch(/display: none on the module or a control/);
+    expect(add('.side { & #stop { display: none; } }')).toMatch(/nested rules/);
+    expect(add('@keyframes k { 50% { opacity: 0; } }\n  @font-face { font-family: x; }')).toBe('');
     // a rule that hides only the drawing is fine
     expect(inside('@container (max-height: 44px)', `${FREE} #stageChart { display: none; }`)).toBe('');
   });
