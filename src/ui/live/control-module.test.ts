@@ -1,7 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setupControlModule } from './control-module';
 
 describe('the height of the bar', () => {
+  afterEach(() => { vi.unstubAllGlobals(); });
+
   it('is told to the stylesheet, so the page keeps that much room under it', () => {
     const set = vi.fn();
     const dock = { offsetHeight: 214 };
@@ -17,6 +19,5 @@ describe('the height of the bar', () => {
     dock.offsetHeight = 150;
     seen!();
     expect(set).toHaveBeenLastCalledWith('--bar-h', '150px');
-    vi.unstubAllGlobals();
   });
 });

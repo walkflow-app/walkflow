@@ -180,8 +180,8 @@ export function checkArrangements(input: ArrangementInput): string[] {
       if (bar.display === 'contents') bad('the bar (.dock) draws no box of its own');
       for (const [p, moves] of Object.entries(MOVES)) if (bar[p] !== undefined && moves(bar[p])) bad(`${p}: ${bar[p]} moves the bar away from its edge`);
       const room = style(app)['padding-bottom'] ?? '0';
-      // A length, or the measured height of the bar (--bar-h, control-module.ts)
-      if (!(parseFloat(room) > 0 || /var\(--bar-h\b/.test(room))) bad('there is no room under the page for the bar (.app padding-bottom)');
+      // A length, or the measured height of the bar (--bar-h, control-module.ts) with a height to start from
+      if (!(parseFloat(room) > 0 || /var\(--bar-h,\s*[1-9]/.test(room))) bad('there is no room under the page for the bar (.app padding-bottom)');
       for (const a of chain(dock).slice(1)) {
         const d = style(a);
         // No box, so nothing of this can trap or layer what it holds

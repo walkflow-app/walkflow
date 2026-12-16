@@ -21,6 +21,8 @@ const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
 const TWO_COLUMN_MEDIA = '(min-width: 1440px) and (min-height: 700px)';
 /** A window too low for the speed buttons in the bar (spec 0021) */
 const LOW_MEDIA = '(max-height: 499px)';
+/** What decides where a box stands or how large it is */
+const PLACING = /^(position|top|right|bottom|left|inset(-.*)?|(min-|max-)?(width|height)|margin(-.*)?|overflow(-.*)?|transform|translate|rotate|scale|float|order|contain|container(-.*)?|filter|backdrop-filter|perspective|will-change)$/;
 /** The rules that may hide the module's container: the view gating (the controls exist in the training view only) */
 const ALLOWED_HIDING = [/^html:not\(\[data-stop="controls"\]\) \.side$/];
 /** The one rule that hides an ancestor: the page stays invisible until the texts are loaded (no flash of untranslated text) */
@@ -165,13 +167,26 @@ function lastCompound(sel: string): string | null {
   return /::/.test(last) || /:(before|after)\b/.test(last) ? null : last;
 }
 
+const clean = (x: string) => x.replace(/:not\((?:[^()]|\([^)]*\))*\)/g, '').replace(/\[[^\]]*\]/g, '').replace(/:[\w-]+(\([^)]*\))?/g, '');
+
+/** Narrows `matches` where its loose match would be a false alarm: an id or class that the selector asks of an ancestor, and that
+ *  stands somewhere in the page, has to be on one of the node's ancestors (one that the script adds could be anywhere) */
+function under(n: Node, sel: string, all: Node[]): boolean {
+  const last = lastCompound(sel);
+  if (last === null || /[+~]/.test(clean(sel))) return true;
+  const up = ancestors(n);
+  return [...clean(sel.slice(0, sel.lastIndexOf(last))).matchAll(/([#.])([\w-]+)/g)].every(([, kind, name]) => {
+    const has = (x: Node) => (kind === '#' ? x.id === name : x.classes.includes(name!));
+    return up.some(has) || !all.some(has);
+  });
+}
+
 /** Whether a node can match the rule's selector: tag, #id and .classes of the last compound must agree, attribute and pseudo-class
  *  conditions are assumed true. A last compound that names no id or class (`button`, `[hidden]`, `:not(...)`) is judged only for
  *  html and body, or when an id or class earlier in the selector belongs to one of the node's ancestors (`.side button`). */
 export function matches(n: Node, sel: string): boolean {
   const c = lastCompound(sel);
   if (c === null) return false;
-  const clean = (x: string) => x.replace(/:not\((?:[^()]|\([^)]*\))*\)/g, '').replace(/\[[^\]]*\]/g, '').replace(/:[\w-]+(\([^)]*\))?/g, '');
   const base = clean(c);
   const tag = /^[a-zA-Z][\w-]*/.exec(base)?.[0];
   if (tag && tag.toLowerCase() !== n.tag) return false;
@@ -475,7 +490,13 @@ function checkRules(input: ContractInput, rules: Rule[]): string[] {
 
   // 6. The layout file touches nothing of the stop bar. A rule of it sits behind one of the arrangement queries, or it is shared by
   // every size: then it is scoped to the training view and only says how a part looks, never where it stands (no fixed or sticky
-  // position, no layer). What all of them do at which size is checked in layout-arrangements.ts
+  // position, no layer, and nothing about where or how large the module, the messages or the belt banner are: the checks above read
+  // the large layout's own rules, which a shared, more specific one would beat). What all of them do at which size is checked in
+  // layout-arrangements.ts
+  const placed = new Set<Node>();
+  for (const n of [...module, ...findAll(root, x => x.id === 'messages' || x.id === 'beltBanner')]) for (const x of [n, ...ancestors(n)]) placed.add(x);
+  for (const m of module) for (const x of findAll(m, () => true)) placed.add(x);
+  const everything = findAll(root, () => true);
   for (const r of rules.filter(x => x.file === input.layoutFile)) {
     if (/stopbar|sbStop|stopBar/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" must not touch the stop bar`);
     if (r.media !== null) {
@@ -483,6 +504,8 @@ function checkRules(input: ContractInput, rules: Rule[]): string[] {
     } else if (!/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && r.selector !== ':root') {
       if (!r.selector.startsWith('html[data-view="training"]')) bad.push(`${r.file}: "${r.selector}" holds at every size, so it must be scoped to the training view`);
       if (/^(fixed|sticky)$/.test(r.decls.position ?? '') || r.decls['z-index'] !== undefined) bad.push(`${r.file}: "${r.selector}" holds at every size, so it must not place anything (fixed, sticky or a layer)`);
+      const moves = Object.keys(r.decls).filter(p => PLACING.test(p));
+      if (moves.length && [...placed].some(n => matches(n, r.selector) && under(n, r.selector, everything))) bad.push(`${r.file}: "${r.selector}" holds at every size, so it must not move or size the module, the messages or the belt banner (${moves.join(', ')})`);
     }
   }
 

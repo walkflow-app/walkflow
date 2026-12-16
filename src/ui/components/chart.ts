@@ -105,7 +105,7 @@ export function walkGeometry(points: readonly WalkPoint[], limit: number, W: num
   return { line, dot: line.at(-1) ?? null };
 }
 
-/** The drawing of free training in a large window: the speed of the walk under way, no axes (the numbers are in the ring), a dot at the end */
+/** The drawing of free training: the speed of the walk under way, no axes (the numbers are in the ring), a dot at the end */
 export function drawWalkChart(c: HTMLCanvasElement, points: readonly WalkPoint[], o: { limit: number }) {
   const p = prepare(c);
   if (!p) return;

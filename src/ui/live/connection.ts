@@ -204,7 +204,7 @@ export function setupConnection(host: ConnectionHost) {
     host.renderSettingsLock();
     $button('connect').disabled = isConnected || !$('unsupported').hidden;
     $button('demo').disabled = isConnected;
-    // The same two actions in the middle of the stage (large layout)
+    // The same two actions in the middle of the view
     $button('bbConnect').disabled = $button('connect').disabled;
     $button('bbDemo').disabled = $button('demo').disabled;
     $button('disconnect').disabled = !isConnected;

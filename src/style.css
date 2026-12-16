@@ -282,13 +282,12 @@ html:not(.connected) .hero .v { color:var(--mute); font-weight:300; }
 .hero-stats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px; }
 .stat .v { font-size:clamp(1.6rem, 2.2vw, 2.3rem); font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
 .stat .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
-#chart { width:100%; height:240px; display:block; }
+#chart { width:100%; display:block; }
 
 /* Controls */
 .control { display:grid; gap:14px; }
 .control h2 { margin:0; }
 .dock { display:grid; gap:12px; }
-.dock .actions { order:-1; }
 .dock-foot { display:contents; }
 .actions button { min-height:52px; padding:10px; font-size:1.05rem; }
 .actions .stop { flex:1.4; }
@@ -472,11 +471,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 @media (max-width: 1023px) {
   .layout, .main-col, .side, .module-box { display:contents; }
   #safetyNotice { order:2; }
-  .live { order:3; }
-  .stage { order:4; }
-  .control { order:5; }
-  .incline { order:6; }
-  .more { order:7; }
   .history-part, .workouts-part, .routes-part, .community-part { order:3; }
   /* Stop bar fixed to the bottom edge, like the dock in the training view */
   html[data-stop="bar"] .stopbar {
@@ -525,12 +519,11 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 
 /* ---------- Stage: the main element of the training view (data-mode: map | interval | chart, src/main.ts) ---------- */
 .stage { display:grid; gap:16px; }
-.interval { display:grid; gap:16px; }
 /* Last 10 seconds of a timed step: red and blinking (steady red when motion is reduced) */
 .iv-big.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
 @keyframes iv-blink { 50% { opacity:.25; } }
 @media (prefers-reduced-motion: reduce) { .iv-big.iv-ending { animation:none; } }
-.iv-strip { position:relative; width:100%; height:72px; }
+.iv-strip { position:relative; width:100%; }
 .iv-blocks { position:relative; }
 /* One box per step, placed by interval-ui.ts in shares of the drawing (width = length, height = speed); coloured by speed and
    filled as they are walked in training-layout.css */

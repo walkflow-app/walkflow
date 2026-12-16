@@ -134,6 +134,8 @@ describe('the check at fixed sizes finds', () => {
     // the measured height of the bar is room too, anything else that is no length is not
     expect(check(CSS.replace('padding-bottom: 150px', 'padding-bottom: calc(var(--bar-h, 220px) + 12px)'))).toEqual([]);
     expect(check(CSS.replace('padding-bottom: 150px', 'padding-bottom: var(--gap)')).join('\n')).toMatch(/room under the page/);
+    // without a height to start from the page could end under the bar before it is measured
+    expect(check(CSS.replace('padding-bottom: 150px', 'padding-bottom: calc(var(--bar-h) - 500px)')).join('\n')).toMatch(/room under the page/);
   });
 
   it('a module that is hidden before the first connection at every size is no lost control; after one it is', () => {
@@ -200,7 +202,8 @@ describe('one view', () => {
   it('in a small window the bar holds speed buttons, − +, Start / Pause / Stop from top to bottom, and the page has room under it', () => {
     const narrow = block('not all and (min-width: 1024px) and (min-height: 600px)');
     expect(narrow).toMatch(/\.dock \.presets \{[^}]*order:-1/);
-    expect(narrow).toMatch(/\.dock \.actions \{[^}]*order:0/);
+    // nothing else is moved, so the speed buttons are on top and Start / Pause / Stop at the bottom, as in the page's order
+    expect(`${styleCss}${narrow}`).not.toMatch(/\.actions[^{},]*\{[^}]*\border:/);
     expect(narrow).toMatch(/\.app \{[^}]*padding-bottom:calc\(var\(--bar-h, ?\d+px\)/);
     expect(narrow).toMatch(/scroll-padding-bottom:calc\(var\(--bar-h/);
     // no text field in the training view of a small window: a phone's keyboard would lie over Stop

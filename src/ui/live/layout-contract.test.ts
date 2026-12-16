@@ -144,6 +144,21 @@ describe('the checker finds a layout that breaks the contract', () => {
     expect(with_('@media (max-height: 499px) { .live { color: red; } }')).toBe('');
     expect(checkLayoutContract(input({ css: GOOD.replace(/\}$/, '.stopbar { top: 0; } }') })).join()).toMatch(/stop bar/);
   });
+  // The checks of the large layout read the rules of its media query. A shared rule can be more specific and win there, so it
+  // must not decide anything about where the module, the messages or the belt banner stand
+  it('a rule for every size that moves the module, what holds or fills it, the messages or the belt banner', () => {
+    const shared = (rule: string) => checkLayoutContract(input({ css: GOOD + rule })).join();
+    const scope = 'html[data-view="training"][data-stage="free"]';
+    for (const [target, decl] of [
+      ['#controlModule', 'position: static'], ['#controlModule', 'right: auto'], ['#messages', 'right: 0'], ['#messages', 'position: absolute; top: -9999px'],
+      ['#beltBanner', 'right: 0'], ['#start', 'margin-top: -999px'], ['.module-box', 'max-height: 1px'], ['.side', 'transform: translateX(100%)'], ['.layout', 'filter: blur(0.1px)'],
+    ] as const) expect(shared(`${scope} ${target} { ${decl}; }`), `${target} { ${decl} }`).toMatch(/must not move or size/);
+    // a class that the script adds could be on any holder; one that stands elsewhere in the page is not this part
+    expect(shared(`${scope} .bb-offline #start { margin: 0; }`)).toMatch(/must not move or size/);
+    expect(shared(`${scope} .adjust #start { margin: 0; }`)).toBe('');
+    // how they look is not their place
+    expect(shared(`${scope} #controlModule { color: red; }`)).toBe('');
+  });
   it('a source outside the belt code that reaches a control, and a CSS import nobody checked', () => {
     const touching = [{ path: 'src/ui/other.ts', text: "$button('stop').click();" }, { path: 'src/ui/live/ok.ts', text: "$button('stop').click();" }];
     expect(checkLayoutContract(input({ sources: touching })).join()).toMatch(/src\/ui\/other\.ts refers to a control/);

@@ -5,7 +5,7 @@
    Belt code by path (src/ui/live/): layout-contract.ts, layout-arrangements.ts and their tests read this file, so the controls
    cannot be hidden, trapped or moved out of reach by a rule here or in style.css. */
 
-/* The module's copy of the safety notice and its grip exist only in the large layout */
+/* The module's copy of the safety notice and its grip exist only in the large layout; the card at the next waypoint in the view */
 .module-notice, .module-grip, .mode-card { display:none; }
 .cap-note { display:none; }
 
@@ -361,7 +361,7 @@ html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead
   html[data-view="training"][data-stage="free"] .hero-stats { grid-row:4; }
   html[data-view="training"][data-stage="workout"] .hero-stats { grid-row:5; }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .hero-stats { grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); }
-  html[data-view="training"][data-stage="free"] #stageChart { grid-row:5; min-height:0; max-height:calc(var(--col-w) / 2); overflow:hidden; margin:10px 0 0; }
+  html[data-view="training"][data-stage="free"] #stageChart { grid-row:5; }
   html[data-view="training"][data-stage="free"] #stageFreeHint, html[data-view="training"][data-stage="free"]:not([data-conn="fresh"]) #todayPlan:not([hidden]) { grid-row:6; }
   html[data-view="training"][data-stage="free"] .main-col:has(#todayPlan:not([hidden])) #stageFreeHint { grid-column:1; border-radius:14px 0 0 14px; border-right:0; }
   html[data-view="training"][data-stage="free"]:not([data-conn="fresh"]) #todayPlan:not([hidden]) { grid-column:2; border-radius:0 14px 14px 0; }
@@ -415,8 +415,6 @@ html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead
    after it broke, so Stop is always reachable, above the header menus. Its height is measured (control-module.ts). */
 @media not all and (min-width: 1024px) and (min-height: 600px) {
   :root { --col-w: min(720px, calc(100vw - 24px)); --ring: clamp(150px, min(56vw, 30dvh), 260px); }
-  /* A sticky side column would be a layer of its own and keep the bar under what comes after it */
-  html .side { position:static; }
   html[data-view="training"] body { padding:12px; }
   html[data-view="training"]:not([data-conn="fresh"]) { scroll-padding-bottom:calc(var(--bar-h, 220px) + 8px); }
   html[data-view="training"] .app { grid-template-columns:minmax(0, 1fr); gap:12px; }
@@ -462,6 +460,9 @@ html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead
   /* The developer tools stand at the end of the page. No console here: its field is the only text field of the training view, and a
      phone's keyboard would lie over Stop */
   html[data-view="training"] #consoleCard { display:none; }
+  /* The log is always open while it is shown (dev-drawer.ts): its title is a heading here too, not a button */
+  html[data-view="training"] .more #logCard > summary { pointer-events:none; cursor:default; }
+  html[data-view="training"] .more #logCard > summary::after { display:none; }
   /* Side by side only where the longer label fits: else the page would be wider than the window */
   html[data-view="training"] .dev-demo .row { grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); }
 
@@ -472,7 +473,6 @@ html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead
   }
   html[data-view="training"] .dock .presets { order:-1; flex-wrap:nowrap; }
   html[data-view="training"] .dock .presets button { min-height:44px; min-width:0; padding:6px 4px; }
-  html[data-view="training"]:not([data-conn="fresh"]) .dock .actions { order:0; }
 }
 
 /* A phone held sideways: the speed buttons leave the bar (slider and − + remain), so the page keeps room */

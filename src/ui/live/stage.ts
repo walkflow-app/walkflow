@@ -3,7 +3,7 @@
 // run the same way, through the program runner. Drawing is display only.
 
 import type { RunRecorder, RunTag } from '../../core/history/runs';
-import { routeDescription, routeName, routePlace } from '../../core/routes/route-text';
+import { routeName, routePlace } from '../../core/routes/route-text';
 import { viewLength } from '../view-time';
 import { fmtDistance, fmtLength, programLength, type ProgramRunner, type ProgramStep } from '../../core/training/program';
 import { progressToFrom, resumeChoice, resumeSteps, type ResumeFrom, type ResumeState } from '../../core/training/resume';
@@ -118,7 +118,8 @@ export function setupStage(host: StageHost) {
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
     $('shPlace').textContent = route ? routePlace(route.route, lang) ?? '' : '';
     $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, viewLength(programLength(workout.steps))) : route?.info ?? '';
-    const desc = route ? routeDescription(route.route, lang) : workout?.description ?? null;
+    // A route's description stands in the Routes view, not here
+    const desc = workout?.description ?? null;
     $('shDesc').textContent = desc?.text ?? '';
     $('shDesc').hidden = !desc;
     if (desc?.lang) $('shDesc').lang = desc.lang; else $('shDesc').removeAttribute('lang');
