@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BeltBanner, START_MS, STOP_HOLD_MS } from './belt-banner';
+import { BeltBanner, START_MIN_MS, START_MS, STOP_HOLD_MS } from './belt-banner';
 
 const connected = () => { const b = new BeltBanner(); b.setConnected(true); return b; };
 
@@ -31,13 +31,58 @@ describe('BeltBanner: start', () => {
     expect(b.state(1000 + START_MS + 10_000)).toEqual({ kind: 'none', opacity: 0 });
   });
 
-  it('is gone as soon as the belt moves', () => {
+  it('is gone once the belt moves and the minimum time has passed', () => {
     const b = connected();
     b.startRequested(0);
     b.speed(0, 1000);
     expect(b.state(1000).kind).toBe('start');
-    b.speed(0.5, 2000);
-    expect(b.state(2000)).toEqual({ kind: 'none', opacity: 0 });
+    b.speed(0.5, START_MIN_MS);
+    expect(b.state(START_MIN_MS)).toEqual({ kind: 'none', opacity: 0 });
+  });
+
+  it('stays for the minimum time although the belt already reports a speed', () => {
+    const b = connected();
+    b.startRequested(1000);
+    b.speed(2, 1200);
+    expect(b.state(1200).kind).toBe('start');
+    expect(b.state(1000 + START_MIN_MS - 1).kind).toBe('start');
+    expect(b.state(1000 + START_MIN_MS)).toEqual({ kind: 'none', opacity: 0 });
+  });
+
+  it('a Stop, a Pause or a lost connection ends it at once, the minimum time does not delay them', () => {
+    const b = connected();
+    b.startRequested(0);
+    b.speed(2, 500);
+    b.stopRequested(600);
+    expect(b.state(600).kind).toBe('stopping');
+    const c = connected();
+    c.startRequested(0);
+    c.speed(2, 500);
+    c.setConnected(false);
+    expect(c.state(600).kind).toBe('offline');
+    c.setConnected(true);
+    expect(c.state(700)).toEqual({ kind: 'none', opacity: 0 });
+  });
+
+  it('a new start begins its own minimum time', () => {
+    const b = connected();
+    b.startRequested(0);
+    b.speed(2, 100);
+    b.startRequested(10_000);
+    b.speed(0, 10_100);
+    expect(b.state(10_000 + START_MIN_MS - 1).kind).toBe('start');
+    // no speed seen in this start: it runs on to the end of the countdown
+    expect(b.state(10_000 + START_MIN_MS + 500).kind).toBe('start');
+  });
+
+  it('a hint of a stop at the treadmill during the minimum time is not lost once the belt moves', () => {
+    const b = connected();
+    b.startRequested(0);
+    b.speed(2, 200);
+    b.stopHinted(1000);
+    b.speed(1, 1500);
+    expect(b.state(1500).kind).toBe('stopping');
+    expect(b.state(1500).opacity).toBeGreaterThan(0);
   });
 
   it('never goes below 0 or above 1, whatever the clock does', () => {
