@@ -368,7 +368,7 @@ describe('the markup and the styles', () => {
     expect(styleCss).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*\.iv-big\.iv-ending[^}]*\{ animation:none; \}/);
   });
 
-  it('in a short window the blocks give way first, then the bar and the line above the ring; the ring, the status line and the tiles do not', () => {
+  it('in a short window the blocks give way first, then the line above the ring (the bar is reached by scrolling); the ring, the status line and the tiles do not', () => {
     const wo = 'html[data-view="training"][data-stage="workout"]';
     const rule = (sel: string) => layoutCss.split('\n').find(l => l.trim().startsWith(`${sel} {`)) ?? '';
     // the line above the ring shrinks to nothing, the blocks take what is left, the ring, status, banner and tiles keep their height
