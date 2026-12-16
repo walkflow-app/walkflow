@@ -413,6 +413,20 @@ describe('the preview of a workout that is not running gets the memory (spec 002
     expect(r.runner.active).toBe(false);
   });
 
+  it('clears the time left of the whole workout in the info line (shTotal, written by interval-ui in small windows) once no workout is chosen', () => {
+    const r = rig();
+    const total = () => document.getElementById('shTotal')!;
+    total().textContent = ' · 7:00 left in total';
+    r.stage.render();
+    expect(total().textContent).toBe(' · 7:00 left in total');
+    r.choose(null);
+    expect(total().textContent).toBe('');
+    r.choose('workout');
+    total().textContent = ' · 7:00 left in total';
+    r.choose('route');
+    expect(total().textContent).toBe('');
+  });
+
   it('calls nothing that drives the belt: the preview is a drawing', async () => {
     const r = rig();
     const first = r.begin();
