@@ -8,5 +8,5 @@
 - [ ] `npm run typecheck` and `npm test` pass
 - [ ] Tests for the change are included (for the safety logic: written first)
 - [ ] No limit, delay or warning was weakened (or: says here why it is fine)
-- [ ] Texts exist in English, German, French and Ukrainian (or: says here which are missing)
+- [ ] Texts exist in English, German, French, Ukrainian and Spanish (or: says here which are missing)
 - [ ] A route for the store: it says author, licence and source, and I made it or the licence allows it

@@ -11,7 +11,7 @@ change, with file and line and the proposed new text.
    names of buttons and menus, numbers (limits, times), file formats, commands.
 2. Search the docs for each of these (`grep -rn` in README.md, HARDWARE-TESTS.md, CONTRIBUTING.md, SECURITY.md, `docs/`,
    `site/index.html`, `site/de/index.html`) and read the matches. Anything the change makes wrong or incomplete is a finding.
-3. **Texts:** every new or changed key in `src/i18n/locales/en.ts` must be in `de.ts`, `fr.ts` and `uk.ts` with a real
+3. **Texts:** every new or changed key in `src/i18n/locales/en.ts` must be in `de.ts`, `fr.ts`, `uk.ts` and `es.ts` with a real
    translation (not English copied over, unless marked). The tests check the shape; you check the meaning. Units: km/h and mph
    both handled?
 4. **Language rules:** everything in the repository is English except the locale files, the de/fr/uk legal pages, `legacy/`

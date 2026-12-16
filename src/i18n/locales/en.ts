@@ -1,4 +1,4 @@
-// English texts. This file defines the shape of every locale (type Messages); de.ts and fr.ts must match it.
+// English texts. This file defines the shape of every locale (type Messages); every other locale must match it.
 // Safety texts must keep the same meaning and strength in every language. No health or accuracy promises.
 // Strings used by data-i18n-rich may contain **bold** and `code`, nothing else.
 
