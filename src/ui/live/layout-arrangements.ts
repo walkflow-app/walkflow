@@ -15,7 +15,7 @@ export interface Size { width: number; height: number }
 /** The sizes of spec 0021 (SC-001), a wide and low window, and both sides of the large size */
 export const SIZES: readonly Size[] = ([
   [360, 640], [390, 844], [667, 375], [844, 390], [768, 1024], [1023, 800], [1024, 599], [1024, 600], [1100, 480],
-  [1280, 560], [1280, 800], [1440, 900], [2000, 1040], [2560, 1440],
+  [1280, 560], [1280, 800], [1440, 700], [1440, 900], [2000, 1040], [2560, 1440],
 ] as const).map(([width, height]) => ({ width, height }));
 
 function feature(part: string, size: Size): boolean | null {

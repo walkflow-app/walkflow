@@ -17,6 +17,8 @@ export interface Node { tag: string; id: string; classes: string[]; hidden: bool
 /** The controls and what contains them in the module */
 const CONTROL_IDS = ['start', 'pause', 'stop', 'slider', 'minus', 'plus'] as const;
 const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
+/** Inside the large size: free training and the workout in two columns (spec 0021) */
+const TWO_COLUMN_MEDIA = '(min-width: 1440px) and (min-height: 700px)';
 /** The rules that may hide the module's container: the view gating (the controls exist in the training view only) */
 const ALLOWED_HIDING = [/^html:not\(\[data-stop="controls"\]\) \.side$/];
 /** The one rule that hides an ancestor: the page stays invisible until the texts are loaded (no flash of untranslated text) */
@@ -205,7 +207,8 @@ export function ruleApplies(selector: string, ctx: Context): boolean {
   }
   return true;
 }
-const isLarge = (r: Rule) => r.media !== null && r.media.replace(/\s+/g, ' ') === LARGE_MEDIA;
+const isMedia = (r: Rule, query: string) => r.media !== null && r.media.replace(/\s+/g, ' ') === query;
+const isLarge = (r: Rule) => isMedia(r, LARGE_MEDIA);
 
 // ---------- the contract ----------
 
@@ -213,10 +216,11 @@ const STAGES = ['free', 'workout', 'route'];
 /** What the column's size must name, so it leaves room for the module and the developer drawer */
 const KEEP_VARS = new Set(['--module-w', '--dev-gap']);
 
-/** The decls that apply to a node in a screen: rules without a media query and the large ones, in source order */
-function appliedIn(rules: Rule[], n: Node, ctx: Context): Record<string, string> {
+/** The decls that apply to a node in a screen: rules without a media query and the large ones (with `two`, those of the two columns
+ *  too), in source order */
+function appliedIn(rules: Rule[], n: Node, ctx: Context, two = false): Record<string, string> {
   const m: Record<string, string> = {};
-  for (const r of rulesFor(rules, n).filter(x => (x.media === null || isLarge(x)) && ruleApplies(x.selector, ctx))) Object.assign(m, r.decls);
+  for (const r of rulesFor(rules, n).filter(x => (x.media === null || isLarge(x) || (two && isMedia(x, TWO_COLUMN_MEDIA))) && ruleApplies(x.selector, ctx))) Object.assign(m, r.decls);
   return m;
 }
 
@@ -240,18 +244,20 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
   const ownWarners = new Set<Node>();
   for (const w of [status, banner, ...['alarm', 'stopAlarm', 'unsupported', 'hiddenBanner'].map(id => findAll(root, n => n.id === id)[0])]) if (w) { ownWarners.add(w); warners.add(w); for (const d of findAll(w, x => ['strong', 'p', 'span'].includes(x.tag) || x.classes.includes('bb-text'))) warners.add(d); for (const a of ancestors(w)) warners.add(a); }
 
-  for (const stage of STAGES) {
+  // One column, and two in a window large enough for them
+  for (const two of [false, true]) for (const stage of STAGES) {
     // Looked at with a live connection: before one the banner is the connect panel over the whole column
     const ctx: Context = { stage, devtools: false, conn: 'connected' };
-    const mine = appliedIn(rules, col, ctx);
+    const applied = (n: Node) => appliedIn(rules, n, ctx, two);
+    const mine = applied(col);
     const forThisScreen = rulesFor(rules, col).some(r => ruleApplies(r.selector, ctx) && r.selector.includes(`[data-stage="${stage}"]`));
     if (!forThisScreen && mine.position !== 'fixed') continue;
-    const where = `the column (.main-col) in ${stage} training`;
+    const where = `the column (.main-col) in ${stage} training${two ? ' (two columns)' : ''}`;
     if (mine.position !== 'fixed') bad.push(`${where} must be position: fixed in the large layout (the banner and the status line lie in it)`);
     // The layer of the column is the layer of the banner in it
     const z = Number(mine['z-index']);
-    const drawerZ = drawer ? Number(appliedIn(rules, drawer, ctx)['z-index'] ?? 0) : 0;
-    const messagesZ = messages ? Number(appliedIn(rules, messages, ctx)['z-index'] ?? 0) : 0;
+    const drawerZ = drawer ? Number(applied(drawer)['z-index'] ?? 0) : 0;
+    const messagesZ = messages ? Number(applied(messages)['z-index'] ?? 0) : 0;
     const moduleZ = Number(moduleDecls['z-index']);
     // The drawer is a child of the column (index.html): its layer is inside the column's, above the rows. So the column scrolls, and its
     // rows never sink under the drawer; a drawer outside the column has to lie below the column's layer instead.
@@ -261,13 +267,24 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
     if (!(z < messagesZ && z < moduleZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be below the messages and the module (${messagesZ}, ${moduleZ})`);
     // The banner and the status line are rows of their own, not the first (the message column lies over it, with its notices) and
     // before the drawing, which is the row that gives way and scrolls first: they never are
-    const rowOf = (n: Node | undefined) => { const v = n ? /^(\d+)/.exec(appliedIn(rules, n, ctx)['grid-row'] ?? '') : null; return v ? Number(v[1]) : null; };
+    const rowOf = (n: Node | undefined) => { const v = n ? /^(\d+)/.exec(applied(n)['grid-row'] ?? '') : null; return v ? Number(v[1]) : null; };
+    // The columns of the grid it lies in, as [first line, last line]; all of them when it names none, ends at -1 or is written in a way
+    // that is not read here
+    const columnsOf = (n: Node): [number, number] => {
+      const m = /^(\d+)(?:\s*\/\s*(?:(\d+)|span\s+(\d+)))?$/.exec((applied(n)['grid-column'] ?? '').trim());
+      if (!m) return [1, Infinity];
+      const from = Number(m[1]);
+      return [from, m[2] ? Number(m[2]) : from + Number(m[3] ?? 1)];
+    };
     // The drawing: the walk's chart in free training, the blocks in a workout
-    const drawingRows = [findAll(root, n => n.id === 'stageChart')[0], one('iv-blocks')].map(rowOf).filter((v): v is number => v !== null);
-    const chartRow = drawingRows.length ? Math.min(...drawingRows) : null;
+    const drawings = [findAll(root, n => n.id === 'stageChart')[0], one('iv-blocks')].filter((n): n is Node => n !== undefined);
     for (const [part, name] of [[banner, 'the belt banner'], [status, 'the status line']] as const) {
       if (!part) continue;
       const row = rowOf(part);
+      // A drawing beside it, in other columns, is not above or below it
+      const [from, to] = columnsOf(part);
+      const drawingRows = drawings.filter(d => { const [start, end] = columnsOf(d); return start < to && from < end; }).map(rowOf).filter((v): v is number => v !== null);
+      const chartRow = drawingRows.length ? Math.min(...drawingRows) : null;
       if (row === null) bad.push(`${name} in ${where} needs its own grid-row`);
       else if (row < 2) bad.push(`${name} in ${where} must not be in the first row: the message column starts there, over the column, and would cover it`);
       else if (chartRow !== null && row >= chartRow) bad.push(`${name} in ${where} must lie above the drawing: it is the row that gives way and scrolls first`);
@@ -373,69 +390,75 @@ function checkRules(input: ContractInput, rules: Rule[]): string[] {
   // The module's own box: only the middle part scrolls, never the module's container; no inline style on the module
   if (/\bstyle=/.test(/<[^>]*id="controlModule"[^>]*>/.exec(input.html)?.[0] ?? '')) bad.push('#controlModule must not carry a style attribute in index.html');
 
-  // 2b. Only the middle of the module scrolls: the box scrolls, − + stick to its top, Start / Pause / Stop with the notice to its bottom,
-  // and nothing inside the module clips what it holds
-  const inLarge = (n: Node) => { const m: Record<string, string> = {}; for (const r of rulesFor(rules, n).filter(isLarge)) Object.assign(m, r.decls); return m; };
-  const box = findAll(root, n => n.classes.includes('module-box') && ancestors(n).includes(mod))[0];
-  if (!box) bad.push('the module needs its .module-box');
-  else if (!/^(auto|scroll)$/.test(inLarge(box)['overflow-y'] ?? '')) bad.push('.module-box must scroll (overflow-y: auto) in the large layout: it is the only part of the module that does');
-  // What applies to a part in the large layout: the rules without a media query and the large ones, in source order
-  const applied = (n: Node) => { const m: Record<string, string> = {}; for (const r of rulesFor(rules, n).filter(x => x.media === null || isLarge(x))) Object.assign(m, r.decls); return m; };
-  const sticky = (cls: string, edge: 'top' | 'bottom') => {
-    const n = findAll(root, x => x.classes.includes(cls) && ancestors(x).includes(mod))[0];
-    const m = n ? applied(n) : {};
-    if (!n || m.position !== 'sticky' || m[edge] === undefined) bad.push(`.${cls} must be position: sticky with ${edge} set in the large layout, so it never scrolls out of the module`);
-    // Sticky does nothing on a box that is not drawn (display: contents), and a rule outside the media query could undo it
-    if (n && (m.display === 'contents' || m.display === 'none')) bad.push(`.${cls} must draw its own box in the large layout (display: ${m.display} makes sticky do nothing)`);
-    if (n) for (const r of rulesFor(rules, n).filter(x => x.media === null)) for (const p of ['position', 'overflow', 'overflow-x', 'overflow-y']) if (r.decls[p] !== undefined) bad.push(`${r.file}: "${r.selector}" sets ${p} on .${cls} outside the large layout's media query, where it can undo the sticky part`);
-  };
-  sticky('adjust', 'top');
-  sticky('dock-foot', 'bottom');
-  const foot = findAll(root, n => n.classes.includes('dock-foot'))[0];
-  for (const id of ['start', 'pause', 'stop']) {
-    const c = controls.find(n => n.id === id);
-    if (foot && c && !ancestors(c).includes(foot)) bad.push(`#${id} must lie inside .dock-foot (the part of the module that stays in view)`);
-  }
-  for (const n of uniq) for (const r of rulesFor(rules, n)) {
-    for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the module or what holds a control (it would clip)`);
-  }
+  // 2b to 4 hold in the large layout and again with the rules of the two columns added, which win where they apply (spec 0021).
+  // `merged` is what applies to the module
+  let merged: Record<string, string> = {};
+  for (const two of [false, true]) {
+    const large = (r: Rule) => isLarge(r) || (two && isMedia(r, TWO_COLUMN_MEDIA));
+    // 2b. Only the middle of the module scrolls: the box scrolls, − + stick to its top, Start / Pause / Stop with the notice to its bottom,
+    // and nothing inside the module clips what it holds
+    const inLarge = (n: Node) => { const m: Record<string, string> = {}; for (const r of rulesFor(rules, n).filter(large)) Object.assign(m, r.decls); return m; };
+    const box = findAll(root, n => n.classes.includes('module-box') && ancestors(n).includes(mod))[0];
+    if (!box) bad.push('the module needs its .module-box');
+    else if (!/^(auto|scroll)$/.test(inLarge(box)['overflow-y'] ?? '')) bad.push('.module-box must scroll (overflow-y: auto) in the large layout: it is the only part of the module that does');
+    // What applies to a part in the large layout: the rules without a media query and the large ones, in source order
+    const applied = (n: Node) => { const m: Record<string, string> = {}; for (const r of rulesFor(rules, n).filter(x => x.media === null || large(x))) Object.assign(m, r.decls); return m; };
+    const sticky = (cls: string, edge: 'top' | 'bottom') => {
+      const n = findAll(root, x => x.classes.includes(cls) && ancestors(x).includes(mod))[0];
+      const m = n ? applied(n) : {};
+      if (!n || m.position !== 'sticky' || m[edge] === undefined) bad.push(`.${cls} must be position: sticky with ${edge} set in the large layout, so it never scrolls out of the module`);
+      // Sticky does nothing on a box that is not drawn (display: contents), and a rule outside the media query could undo it
+      if (n && (m.display === 'contents' || m.display === 'none')) bad.push(`.${cls} must draw its own box in the large layout (display: ${m.display} makes sticky do nothing)`);
+      if (n) for (const r of rulesFor(rules, n).filter(x => x.media === null)) for (const p of ['position', 'overflow', 'overflow-x', 'overflow-y']) if (r.decls[p] !== undefined) bad.push(`${r.file}: "${r.selector}" sets ${p} on .${cls} outside the large layout's media query, where it can undo the sticky part`);
+    };
+    sticky('adjust', 'top');
+    sticky('dock-foot', 'bottom');
+    const foot = findAll(root, n => n.classes.includes('dock-foot'))[0];
+    for (const id of ['start', 'pause', 'stop']) {
+      const c = controls.find(n => n.id === id);
+      if (foot && c && !ancestors(c).includes(foot)) bad.push(`#${id} must lie inside .dock-foot (the part of the module that stays in view)`);
+    }
+    for (const n of uniq) for (const r of rulesFor(rules, n)) {
+      for (const p of ['overflow', 'overflow-x', 'overflow-y']) if (/\b(hidden|clip)\b/.test(r.decls[p] ?? '')) bad.push(`${r.file}: "${r.selector}" sets ${p}: ${r.decls[p]} on the module or what holds a control (it would clip)`);
+    }
 
-  // 3. The module is fixed at the right edge, above every other layer, below the header, and never moved sideways
-  const modRules = rulesFor(rules, mod).filter(isLarge);
-  const merged: Record<string, string> = {};
-  for (const r of modRules) Object.assign(merged, r.decls);
-  if (merged.position !== 'fixed') bad.push('the module must be position: fixed in the large layout');
-  if (merged.right !== '0') bad.push('the module must be at right: 0');
-  if (merged.left !== undefined && merged.left !== 'auto') bad.push('the module must not set left');
-  if (!/^var\(--module-w\)$/.test(merged.width ?? '')) bad.push('the module must be var(--module-w) wide');
-  if (!/var\(--hdr\)/.test(merged.top ?? '')) bad.push('the module must start below the header (top: var(--hdr))');
-  const z = Number(merged['z-index']);
-  const others = rules.filter(r => !uniq.some(n => matches(n, r.selector))).map(r => Number(r.decls['z-index'])).filter(Number.isFinite);
-  if (!(z > Math.max(0, ...others))) bad.push(`the module's z-index (${merged['z-index']}) must be above every other layer (highest other: ${Math.max(0, ...others)})`);
+    // 3. The module is fixed at the right edge, above every other layer, below the header, and never moved sideways
+    const modRules = rulesFor(rules, mod).filter(large);
+    merged = {};
+    for (const r of modRules) Object.assign(merged, r.decls);
+    if (merged.position !== 'fixed') bad.push('the module must be position: fixed in the large layout');
+    if (merged.right !== '0') bad.push('the module must be at right: 0');
+    if (merged.left !== undefined && merged.left !== 'auto') bad.push('the module must not set left');
+    if (!/^var\(--module-w\)$/.test(merged.width ?? '')) bad.push('the module must be var(--module-w) wide');
+    if (!/var\(--hdr\)/.test(merged.top ?? '')) bad.push('the module must start below the header (top: var(--hdr))');
+    const z = Number(merged['z-index']);
+    const others = rules.filter(r => !uniq.some(n => matches(n, r.selector))).map(r => Number(r.decls['z-index'])).filter(Number.isFinite);
+    if (!(z > Math.max(0, ...others))) bad.push(`the module's z-index (${merged['z-index']}) must be above every other layer (highest other: ${Math.max(0, ...others)})`);
 
-  // 4. The message column and the belt banner stay left of the module
-  const column = findAll(root, n => n.id === 'messages');
-  if (column.length !== 1) bad.push('#messages must exist once');
-  else {
-    const m: Record<string, string> = {};
-    for (const r of rulesFor(rules, column[0]!).filter(isLarge)) Object.assign(m, r.decls);
-    if (!/var\(--module-w\)/.test(m.right ?? '')) bad.push('the message column must keep right: var(--module-w)');
-    if (!m['max-height'] || !/^(auto|scroll)$/.test(m['overflow-y'] ?? '')) bad.push('the message column needs a max-height and overflow-y: auto');
-    // A column that takes no clicks (its room around the cards) must give them back to its children: the alarms' buttons
-    if (m['pointer-events'] === 'none' && !rules.some(r => isLarge(r) && /(#messages|\.messages)\s*>\s*\*/.test(r.selector) && r.decls['pointer-events'] === 'auto')) bad.push('the message column takes no clicks, so `.messages > *` must restore pointer-events: auto (the alarms\' buttons)');
-  }
-  const banner = findAll(root, n => n.id === 'beltBanner')[0];
-  if (banner) {
-    // A banner that lies in the column (position: relative) takes its width from it; any other must keep clear of the module itself
-    const keepsClear = STAGES.every(stage => {
-      const ctx = { stage, devtools: false };
-      const mine = rulesFor(rules, banner).filter(r => ruleApplies(r.selector, ctx));
-      const large: Record<string, string> = {}, all: Record<string, string> = {};
-      for (const r of mine.filter(isLarge)) Object.assign(large, r.decls);
-      for (const r of mine.filter(x => x.media === null || isLarge(x))) Object.assign(all, r.decls);
-      return /var\(--module-w\)/.test(large.right ?? '') || /^(relative|static)$/.test(all.position ?? '');
-    });
-    if (!keepsClear) bad.push('the belt banner must keep right: var(--module-w)');
+    // 4. The message column and the belt banner stay left of the module
+    const column = findAll(root, n => n.id === 'messages');
+    if (column.length !== 1) bad.push('#messages must exist once');
+    else {
+      const m: Record<string, string> = {};
+      for (const r of rulesFor(rules, column[0]!).filter(large)) Object.assign(m, r.decls);
+      if (!/var\(--module-w\)/.test(m.right ?? '')) bad.push('the message column must keep right: var(--module-w)');
+      if (!m['max-height'] || !/^(auto|scroll)$/.test(m['overflow-y'] ?? '')) bad.push('the message column needs a max-height and overflow-y: auto');
+      // A column that takes no clicks (its room around the cards) must give them back to its children: the alarms' buttons
+      if (m['pointer-events'] === 'none' && !rules.some(r => large(r) && /(#messages|\.messages)\s*>\s*\*/.test(r.selector) && r.decls['pointer-events'] === 'auto')) bad.push('the message column takes no clicks, so `.messages > *` must restore pointer-events: auto (the alarms\' buttons)');
+    }
+    const banner = findAll(root, n => n.id === 'beltBanner')[0];
+    if (banner) {
+      // A banner that lies in the column (position: relative) takes its width from it; any other must keep clear of the module itself
+      const keepsClear = STAGES.every(stage => {
+        const ctx = { stage, devtools: false };
+        const mine = rulesFor(rules, banner).filter(r => ruleApplies(r.selector, ctx));
+        const own: Record<string, string> = {}, all: Record<string, string> = {};
+        for (const r of mine.filter(large)) Object.assign(own, r.decls);
+        for (const r of mine.filter(x => x.media === null || large(x))) Object.assign(all, r.decls);
+        return /var\(--module-w\)/.test(own.right ?? '') || /^(relative|static)$/.test(all.position ?? '');
+      });
+      if (!keepsClear) bad.push('the belt banner must keep right: var(--module-w)');
+    }
   }
 
   // 4b. The one column of free training and the workout (spec 0020): `.main-col` is fixed, `.live`, `.hero` and `.stage` are
@@ -452,7 +475,7 @@ function checkRules(input: ContractInput, rules: Rule[]): string[] {
   // arrangement queries (the large layout and everything else); what they do at which size is checked in layout-arrangements.ts
   for (const r of rules.filter(x => x.file === input.layoutFile)) {
     if (/stopbar|sbStop|stopBar/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" must not touch the stop bar`);
-    const arranged = r.media !== null && [LARGE_MEDIA, `not all and ${LARGE_MEDIA}`].includes(r.media.replace(/\s+/g, ' '));
+    const arranged = r.media !== null && [LARGE_MEDIA, TWO_COLUMN_MEDIA, `not all and ${LARGE_MEDIA}`].includes(r.media.replace(/\s+/g, ' '));
     if (!arranged && !/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && !/^:root$/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" is outside the arrangements' media queries`);
   }
 
