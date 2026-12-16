@@ -30,7 +30,6 @@
   --warn-bg: light-dark(#fef3c7, #3b2f12);
   --warn-border: light-dark(#d97706, #a16207);
   --info-bg: light-dark(#dbeafe, #14304f);
-  --demo-bg: light-dark(#eef2ff, #1e293b);
   --notice-bg: light-dark(#fff7e0, #2a2414);
   --notice-border: light-dark(#f59e0b, #f59e0b);
   --backdrop: light-dark(rgba(15, 18, 28, .45), rgba(0, 0, 0, .6));

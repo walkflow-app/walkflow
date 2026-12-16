@@ -111,7 +111,7 @@ describe('palettes', () => {
   const text: [fg: string, bg: string][] = [
     ['fg', 'bg'], ['fg', 'card'], ['mute', 'bg'], ['mute', 'card'], ['fg', 'btn'], ['fg', 'input-bg'],
     ['link', 'card'], ['link', 'bg'], ['primary-fg', 'primary'], ['stop-fg', 'stop'], ['alarm-fg', 'alarm-bg'],
-    ['fg', 'warn-bg'], ['fg', 'info-bg'], ['fg', 'demo-bg'], ['fg', 'notice-bg'], ['fg', 'ok-bg'],
+    ['fg', 'warn-bg'], ['fg', 'info-bg'], ['fg', 'notice-bg'], ['fg', 'ok-bg'],
   ];
   // Controls, chart line, keyboard focus ring and the alarm banner's outline against their surface: 3:1
   const ui: [fg: string, bg: string][] = [
