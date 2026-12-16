@@ -242,11 +242,9 @@ $button('openConn').onclick = () => { connMenu.open(); if ($button('connect').di
 $button('alarmAck').onclick = () => { $('alarm').hidden = true; connection.alarmAcknowledged(); };
 $button('stopAlarmAck').onclick = () => { $('stopAlarm').hidden = true; };
 $button('hiddenAck').onclick = () => { $('hiddenBanner').hidden = true; };
-$button('simLoss').onclick = () => connection.simulator()?.simulateConnectionLoss();
-$button('simKey').onclick = () => connection.simulator()?.pullSafetyKey();
-// The same two buttons in the developer drawer (large layout)
-$button('devSimLoss').onclick = () => $button('simLoss').click();
-$button('devSimKey').onclick = () => $button('simKey').click();
+// The demo treadmill's buttons, in the developer drawer
+$button('devSimLoss').onclick = () => connection.simulator()?.simulateConnectionLoss();
+$button('devSimKey').onclick = () => connection.simulator()?.pullSafetyKey();
 
 setupControls({ connected: () => tm.state.connected, runner, stage, belt, speed, confirmStart, count });
 
@@ -280,7 +278,7 @@ setupViews(v => {
   routes.setVisible(v === 'routes');
   // The plan or the runs may have changed in another view
   // The chart is not drawn while it is hidden, so it is drawn now, before the first frame of the view
-  if (v === 'training') { void routes.refreshGoal(); void workouts.reload(); readout.redrawChart(); }
+  if (v === 'training') { void workouts.reload(); readout.redrawChart(); }
 });
 speed.load();
 treadmill.render();

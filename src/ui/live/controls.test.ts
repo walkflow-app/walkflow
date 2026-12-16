@@ -38,7 +38,7 @@ function host() {
   const h: ControlsHost = {
     connected: () => true,
     runner: { active: false },
-    stage: { effectiveActive: () => null, runProgram: async () => {}, runRoute: async () => {}, setActive: () => {} },
+    stage: { effectiveActive: () => null, runProgram: async () => {}, runRoute: async () => {} },
     belt,
     speed: { step: () => {} },
     confirmStart: async () => true,
@@ -55,7 +55,7 @@ function setUp(h: ControlsHost): void {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('setupControls binds Stop before anything else', () => {
-  for (const id of ['shClear', 'start', 'pause', 'sbStop']) {
+  for (const id of ['start', 'pause', 'sbStop']) {
     it(`Stop, Esc and Space still stop on a page without #${id}`, () => {
       const p = page([id]);
       const { h, belt } = host();
@@ -93,6 +93,6 @@ describe('setupControls binds Stop before anything else', () => {
   it('on a whole page Start, Pause, Stop, the stop bar and "Train freely instead" are bound', () => {
     const p = page();
     setupControls(host().h);
-    for (const id of ['start', 'pause', 'stop', 'sbStop', 'shClear']) expect(p.bound(id)).toBe(true);
+    for (const id of ['start', 'pause', 'stop', 'sbStop']) expect(p.bound(id)).toBe(true);
   });
 });

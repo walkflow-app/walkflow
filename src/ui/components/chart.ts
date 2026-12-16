@@ -2,21 +2,11 @@
 
 import type { Sample } from '../../core/history/export';
 import type { WalkPoint } from '../../core/history/walk';
-import { t } from '../../i18n/i18n';
 import { cssColor } from '../theme';
 import { toSpeed } from '../../i18n/units';
 
-const CHART_WINDOW_MS = 5 * 60 * 1000;
 /** Longer gaps between two samples are not bridged by the line (no data, e.g. connection closed) */
 const GAP_MS = 10_000;
-
-export interface ChartOptions {
-  now: number;
-  /** active limit, sets the y axis (at least 6) */
-  limit: number;
-  /** current target, dashed; 0/NaN = no line */
-  target: number;
-}
 
 export interface SpeedChartOptions {
   from: number;
@@ -52,16 +42,6 @@ function prepare(c: HTMLCanvasElement) {
   g.clearRect(0, 0, W, H);
   g.font = '12px system-ui';
   return { g, W, H };
-}
-
-/** Live chart: the last 5 minutes. */
-export function drawChart(c: HTMLCanvasElement, samples: readonly Sample[], opts: ChartOptions) {
-  drawSpeedChart(c, samples, {
-    from: opts.now - CHART_WINDOW_MS, to: opts.now,
-    ymax: Math.max(6, Math.ceil(opts.limit)),
-    target: opts.target,
-    startLabel: t.chart.start, endLabel: t.chart.now,
-  });
 }
 
 export function drawSpeedChart(c: HTMLCanvasElement, samples: readonly Sample[], o: SpeedChartOptions) {
@@ -125,7 +105,7 @@ export function walkGeometry(points: readonly WalkPoint[], limit: number, W: num
   return { line, dot: line.at(-1) ?? null };
 }
 
-/** The drawing of free training in a large window: the speed of the walk under way, no axes (the numbers are in the ring), a dot at the end */
+/** The drawing of free training: the speed of the walk under way, no axes (the numbers are in the ring), a dot at the end */
 export function drawWalkChart(c: HTMLCanvasElement, points: readonly WalkPoint[], o: { limit: number }) {
   const p = prepare(c);
   if (!p) return;

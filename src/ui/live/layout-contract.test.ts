@@ -130,11 +130,34 @@ describe('the checker finds a layout that breaks the contract', () => {
     expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) .layout { display: none; }' })).join()).toMatch(/developer mode/);
     expect(checkLayoutContract(input({ style: STYLE + 'html:not([data-devtools="1"]) :is(#consoleCard, #logCard, .dev-toggle, #devDemo) { display: none; }' })).join()).not.toMatch(/developer mode/);
   });
-  it('a rule of the layout file outside the two arrangements, or one that touches the stop bar', () => {
-    expect(checkLayoutContract(input({ css: GOOD + '.live { position: fixed; }' })).join()).toMatch(/outside the arrangements/);
-    expect(checkLayoutContract(input({ css: GOOD + '@media (max-width: 1023px) { .live { position: fixed; } }' })).join()).toMatch(/outside the arrangements/);
-    expect(checkLayoutContract(input({ css: GOOD + '@media not all and (min-width: 1024px) and (min-height: 600px) { .live { position: fixed; } }' }))).toEqual([]);
+  it('a rule of the layout file outside the arrangements that could place something, or one that touches the stop bar', () => {
+    const with_ = (rule: string) => checkLayoutContract(input({ css: GOOD + rule })).join();
+    // Outside every query a rule holds at every size: it says how a part of the training view looks, not where it stands
+    expect(with_('html[data-view="training"] .live { color: red; position: relative; }')).toBe('');
+    expect(with_('.live { color: red; }')).toMatch(/must be scoped to the training view/);
+    expect(with_('html[data-view="training"] .live, .dock { color: red; }')).toMatch(/must be scoped to the training view/);
+    expect(with_('html[data-view="training"] .live { position: fixed; }')).toMatch(/must not place/);
+    expect(with_('html[data-view="training"] .live { position: sticky; }')).toMatch(/must not place/);
+    expect(with_('html[data-view="training"] .live { z-index: 3; }')).toMatch(/must not place/);
+    expect(with_('@media (max-width: 1023px) { .live { position: fixed; } }')).toMatch(/outside the arrangements/);
+    expect(with_('@media not all and (min-width: 1024px) and (min-height: 600px) { .live { position: fixed; } }')).toBe('');
+    expect(with_('@media (max-height: 499px) { .live { color: red; } }')).toBe('');
     expect(checkLayoutContract(input({ css: GOOD.replace(/\}$/, '.stopbar { top: 0; } }') })).join()).toMatch(/stop bar/);
+  });
+  // The checks of the large layout read the rules of its media query. A shared rule can be more specific and win there, so it
+  // must not decide anything about where the module, the messages or the belt banner stand
+  it('a rule for every size that moves the module, what holds or fills it, the messages or the belt banner', () => {
+    const shared = (rule: string) => checkLayoutContract(input({ css: GOOD + rule })).join();
+    const scope = 'html[data-view="training"][data-stage="free"]';
+    for (const [target, decl] of [
+      ['#controlModule', 'position: static'], ['#controlModule', 'right: auto'], ['#messages', 'right: 0'], ['#messages', 'position: absolute; top: -9999px'],
+      ['#beltBanner', 'right: 0'], ['#start', 'margin-top: -999px'], ['.module-box', 'max-height: 1px'], ['.side', 'transform: translateX(100%)'], ['.layout', 'filter: blur(0.1px)'],
+    ] as const) expect(shared(`${scope} ${target} { ${decl}; }`), `${target} { ${decl} }`).toMatch(/must not move or size/);
+    // a class that the script adds could be on any holder; one that stands elsewhere in the page is not this part
+    expect(shared(`${scope} .bb-offline #start { margin: 0; }`)).toMatch(/must not move or size/);
+    expect(shared(`${scope} .adjust #start { margin: 0; }`)).toBe('');
+    // how they look is not their place
+    expect(shared(`${scope} #controlModule { color: red; }`)).toBe('');
   });
   it('a source outside the belt code that reaches a control, and a CSS import nobody checked', () => {
     const touching = [{ path: 'src/ui/other.ts', text: "$button('stop').click();" }, { path: 'src/ui/live/ok.ts', text: "$button('stop').click();" }];

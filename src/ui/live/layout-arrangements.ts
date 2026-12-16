@@ -164,8 +164,8 @@ export function checkArrangements(input: ArrangementInput): string[] {
         continue;
       }
 
-      // Before the first connection the large layout shows the connect panel only, without the module
-      if (!(large && state.conn === 'fresh')) for (const [id, node] of controls) if (node && !shown(node)) bad(`#${id} is not shown`);
+      // Before the first connection only the connect panel shows, at every size, without the module
+      if (state.conn !== 'fresh') for (const [id, node] of controls) if (node && !shown(node)) bad(`#${id} is not shown`);
 
       if (!state.quiet) {
         const count = notices.filter(n => shown(n)).length;
@@ -179,7 +179,9 @@ export function checkArrangements(input: ArrangementInput): string[] {
       else if (bar.bottom !== '0' || bar.left !== '0' || bar.right !== '0') bad('the bar (.dock) is not fixed to the bottom edge');
       if (bar.display === 'contents') bad('the bar (.dock) draws no box of its own');
       for (const [p, moves] of Object.entries(MOVES)) if (bar[p] !== undefined && moves(bar[p])) bad(`${p}: ${bar[p]} moves the bar away from its edge`);
-      if (!(parseFloat(style(app)['padding-bottom'] ?? '0') > 0)) bad('there is no room under the page for the bar (.app padding-bottom)');
+      const room = style(app)['padding-bottom'] ?? '0';
+      // A length, or the measured height of the bar (--bar-h, control-module.ts) with a height to start from
+      if (!(parseFloat(room) > 0 || /var\(--bar-h,\s*[1-9]/.test(room))) bad('there is no room under the page for the bar (.app padding-bottom)');
       for (const a of chain(dock).slice(1)) {
         const d = style(a);
         // No box, so nothing of this can trap or layer what it holds

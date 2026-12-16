@@ -178,10 +178,7 @@ export const uk = {
     endedBy: (reason: string) => `Програму завершено: ${reason}`,
   },
   chart: {
-    title: 'Швидкість за останні 5 хвилин',
     walkTitle: 'Швидкість за це заняття',
-    start: '−5 хв',
-    now: 'зараз',
   },
   views: {
     label: 'Розділи',
@@ -204,7 +201,6 @@ export const uk = {
     stopped: 'Полотно зупинилося',
   },
   interval: {
-    get targetUnit() { return `${u.speedUnit()} ціль`; },
     total: 'усього',
     timeLeft: 'лишилося',
     distanceLeft: 'до кінця',
@@ -412,7 +408,6 @@ export const uk = {
     manage: 'Керувати маршрутами',
     trainingHint: 'Прогрес відстежується за власним лічильником відстані доріжки. Висота маршруту ніколи не змінює швидкість чи нахил.',
     progressLabel: 'Прогрес маршруту',
-    progress: (done: number, total: number) => `${u.distValue(done)} з ${u.dist(total)}`,
     waypoints: 'Орієнтири',
     waypointNext: (name: string, distance: string) => `Далі: ${name} · через ${distance}`,
     waypointHere: (name: string) => `Ви тут: ${name}`,
@@ -450,9 +445,6 @@ export const uk = {
     walk: 'Пройти цей маршрут',
     walkHint: 'Маршрут проходиться як програма: один крок за відстанню на весь маршрут із цією швидкістю, зі звичайними кроками швидкості та лімітом. Висота ніколи не надсилається на доріжку.',
     estimate: (min: number, kmh: number) => `Близько ${n(min)} хв зі швидкістю ${u.speed(kmh, 1)}.`,
-    goalDone: 'Сьогоднішню ціль уже досягнуто.',
-    goalCompletes: (left: number) => `Досягає сьогоднішньої цілі (ще ${n(left)} хв).`,
-    goalLeft: (left: number) => `Сьогоднішня ціль: ще ${n(left)} хв, цей маршрут покриває її частину.`,
     walkConfirm: (name: string, length: string, kmh: number) => `Пройти «${name}» (${length}) зі швидкістю ${u.speed(kmh, 1)}?`,
     cannotWalk: 'Цей маршрут не можна пройти як програму.',
   },

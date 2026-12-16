@@ -30,7 +30,6 @@
   --warn-bg: light-dark(#fef3c7, #3b2f12);
   --warn-border: light-dark(#d97706, #a16207);
   --info-bg: light-dark(#dbeafe, #14304f);
-  --demo-bg: light-dark(#eef2ff, #1e293b);
   --notice-bg: light-dark(#fff7e0, #2a2414);
   --notice-border: light-dark(#f59e0b, #f59e0b);
   --backdrop: light-dark(rgba(15, 18, 28, .45), rgba(0, 0, 0, .6));
@@ -210,8 +209,6 @@ button.big { min-height:52px; font-size:1.05rem; }
 .banner.alarm button { background:#fff; border-color:transparent; color:var(--alarm-bg); font-weight:700; justify-self:start; }
 .banner.warn { background:var(--warn-bg); border:1px solid var(--warn-border); }
 .banner.info { background:var(--info-bg); border:1px solid var(--link); grid-template-columns:1fr auto; align-items:center; }
-.banner.demo { background:var(--demo-bg); border:1px dashed var(--link); grid-template-columns:minmax(0, 1fr) auto; align-items:center; }
-@media (min-width: 720px) { .banner.demo button { white-space:nowrap; } }
 .notice { display:flex; gap:12px; align-items:flex-start; border:1px solid var(--notice-border); background:var(--notice-bg); padding:12px 16px; border-radius:12px; font-size:.9rem; }
 .notice .icon { width:20px; height:20px; color:var(--warn-border); margin-top:1px; }
 
@@ -285,13 +282,12 @@ html:not(.connected) .hero .v { color:var(--mute); font-weight:300; }
 .hero-stats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:18px; }
 .stat .v { font-size:clamp(1.6rem, 2.2vw, 2.3rem); font-weight:600; letter-spacing:-.01em; font-variant-numeric:tabular-nums; }
 .stat .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
-#chart { width:100%; height:240px; display:block; }
+#chart { width:100%; display:block; }
 
 /* Controls */
 .control { display:grid; gap:14px; }
 .control h2 { margin:0; }
 .dock { display:grid; gap:12px; }
-.dock .actions { order:-1; }
 .dock-foot { display:contents; }
 .actions button { min-height:52px; padding:10px; font-size:1.05rem; }
 .actions .stop { flex:1.4; }
@@ -411,7 +407,7 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .today-plan { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 12px; }
 .plan-progress { grid-area:progress; color:var(--mute); font-size:.9rem; font-variant-numeric:tabular-nums; }
 .plan-mark { font-weight:700; }
-.ring, .ring-unit, .t-walk, .stat-speed, .iv-lead, .iv-ring-wrap, .iv-labels, .iv-dot { display:none; }
+.ring, .ring-unit, .stat-speed, .iv-lead, .iv-ring-wrap, .iv-labels, .iv-dot { display:none; }
 .sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 
 /* Editor step rows on narrow screens: amount, unit and speed on one line, the move/remove buttons below */
@@ -423,7 +419,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 
 /* Routes */
 #rtFile[hidden] { display:none; }
-.route-text { font-weight:600; font-variant-numeric:tabular-nums; }
 #routeBar { width:100%; height:10px; accent-color:var(--accent); }
 .profile { width:100%; }
 .profile[hidden] { display:none; }
@@ -437,9 +432,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 .route-map.big { height:340px; }
 .route-map[hidden], .map-note[hidden] { display:none; }
 .map-wp { width:14px; height:14px; border-radius:3px; transform:rotate(45deg); background:#2563eb; border:2px solid #fff; box-shadow:0 1px 4px rgba(0, 0, 0, .4); }
-.route-waypoint { display:grid; gap:2px; }
-.route-waypoint[hidden] { display:none; }
-.route-waypoint .hint { margin:0; }
 .rt-waypoints { margin:0; padding:0; list-style:none; display:grid; gap:6px; }
 .rt-waypoints li { display:grid; gap:1px; }
 .rt-waypoints .rt-wp-text { color:var(--mute); font-size:.85rem; }
@@ -467,7 +459,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 /* Used by src/ui/theme.ts to resolve a token to a colour (e.g. for the chart canvas) */
 .color-probe { position:absolute; width:0; height:0; overflow:hidden; pointer-events:none; }
 
-@media (min-width: 1280px) { .hero-stats { grid-template-columns:repeat(5, minmax(0, 1fr)); } }
 @media (min-width: 1280px) { .st-long { display:inline-block; max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom; } }
 /* The header menus open next to their buttons and stay left of the controls column (src/ui/settings/menus.ts moves them
    if not): below 1280 px the short status */
@@ -480,11 +471,6 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
 @media (max-width: 1023px) {
   .layout, .main-col, .side, .module-box { display:contents; }
   #safetyNotice { order:2; }
-  .live { order:3; }
-  .stage { order:4; }
-  .control { order:5; }
-  .incline { order:6; }
-  .more { order:7; }
   .history-part, .workouts-part, .routes-part, .community-part { order:3; }
   /* Stop bar fixed to the bottom edge, like the dock in the training view */
   html[data-stop="bar"] .stopbar {
@@ -523,12 +509,7 @@ html[data-incline="no"] .incl-only, html[data-incline="no"] .wk-incl { display:n
   .views a { flex:1 1 auto; }
   .run summary { grid-template-columns:minmax(0, 1fr) auto; }
   .run-line { grid-row:2; margin-left:0; text-align:left; }
-  .hero { grid-template-columns:minmax(0, 1fr); gap:16px; text-align:center; }
-  .hero-stats { gap:14px 8px; }
-  #chart { height:160px; }
-  .stage-map { height:clamp(260px, 52vh, 420px); }
   .more { grid-template-columns:minmax(0, 1fr); }
-  .banner.demo { grid-template-columns:minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; } }
 
@@ -538,31 +519,16 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 
 /* ---------- Stage: the main element of the training view (data-mode: map | interval | chart, src/main.ts) ---------- */
 .stage { display:grid; gap:16px; }
-.stage-map { height:clamp(320px, 56vh, 640px); }
-.stage[data-mode="interval"] .stage-map, .stage[data-mode="interval"] :is(#routeLive, #routeProgress) { display:none; }
-/* A route: its progress comes first, then the map (or the chart); its length and description follow below */
-.stage[data-kind="route"] > #stageInfo { order:2; }
-.stage[data-kind="route"] > #routeLive { order:3; }
-.interval { display:grid; gap:16px; }
-.iv-now { display:flex; justify-content:space-between; align-items:flex-end; gap:16px; }
-.iv-right { text-align:right; }
 /* Last 10 seconds of a timed step: red and blinking (steady red when motion is reduced) */
-.iv-v.iv-ending, .iv-big.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
+.iv-big.iv-ending { color:var(--stop); animation:iv-blink 1s steps(1, end) infinite; }
 @keyframes iv-blink { 50% { opacity:.25; } }
-@media (prefers-reduced-motion: reduce) { .iv-v.iv-ending, .iv-big.iv-ending { animation:none; } }
-.iv-v { font-size:clamp(3rem, 6vw, 5.5rem); font-weight:650; line-height:1; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
-.iv-now .l, .iv-next .l { color:var(--mute); font-size:.8rem; margin-top:2px; }
-#ivBar { width:100%; height:10px; accent-color:var(--accent); }
-.iv-strip { position:relative; width:100%; height:72px; }
+@media (prefers-reduced-motion: reduce) { .iv-big.iv-ending { animation:none; } }
+.iv-strip { position:relative; width:100%; }
 .iv-blocks { position:relative; }
-/* One box per step, placed by interval-ui.ts in shares of the drawing (width = length, height = speed). The small layout's
-   colours; the large layout colours them by speed and fills them as they are walked (training-layout.css) */
+/* One box per step, placed by interval-ui.ts in shares of the drawing (width = length, height = speed); coloured by speed and
+   filled as they are walked in training-layout.css */
 .iv-block { position:absolute; bottom:0; left:calc(var(--x, 0) * 100%); width:max(2px, calc(var(--w, 0) * 100% - 3px)); height:calc(var(--h, 0) * 100%); box-sizing:border-box; overflow:hidden; border-radius:6px; background:var(--line); }
 .iv-fill { display:none; position:absolute; top:0; bottom:0; left:0; width:calc(var(--share, 0) * 100%); }
-.iv-block.iv-done { background:color-mix(in srgb, var(--accent) 35%, transparent); }
-.iv-block.iv-now-bar { background:var(--accent); }
-.iv-next ol { margin:6px 0 0; padding:0; list-style:none; display:grid; gap:4px; font-variant-numeric:tabular-nums; }
-.iv-next li.none { color:var(--mute); }
 
 /* ---------- Settings dialog (src/ui/settings/settings-ui.ts) ---------- */
 .settings-dlg {
@@ -608,14 +574,10 @@ html:not(.i18n-ready) body { visibility:hidden; animation:i18n-reveal 0s 1.5s fo
 html[data-quiet="1"] #safetyNotice { display:none; }
 /* The console, the drawer's title and the demo's buttons only in developer mode or with the demo treadmill (src/ui/live/dev-drawer.ts) */
 html:not([data-devtools="1"]) :is(#consoleCard, .dev-toggle, #devDemo) { display:none; }
-/* The drawer's folding title and the demo's buttons only exist in the large layout (training-layout.css) */
+/* The drawer's folding title is for large windows, the demo's buttons for the training view; training-layout.css shows them */
 .dev-toggle, .dev-demo { display:none; }
 .dev-body, .dev-side { display:contents; }
 
-/* The demo note sits in the controls panel (training view): one column, the buttons below the text */
-.control .banner.demo { grid-template-columns:minmax(0, 1fr); padding:12px 14px; font-size:.9rem; }
-.control .banner.demo .row { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; }
-.control .banner.demo button { white-space:normal; }
 
 /* Flag in front of a route's name */
 .flag { width:1.5em; height:1.125em; object-fit:cover; border-radius:2px; box-shadow:0 0 0 1px var(--line); vertical-align:-.2em; margin-right:.5em; }
