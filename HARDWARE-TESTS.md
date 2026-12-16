@@ -50,7 +50,8 @@ Facts nobody has seen yet. They block no release; look at one when there is a ch
 
 ## What we know: Sportstech sPad 500
 
-A walking pad without a safety key (BLE module FITHOME JJ-BT2-DL, HW 2.0, FW 1.023), measured from 2026-11-09 to 2026-12-09.
+A walking pad without a safety key (BLE module FITHOME JJ-BT2-DL, HW 2.0, FW 1.023), measured from 2026-11-09 to 2026-12-09; rows
+reported later without a log say so.
 The simulated treadmill behaves like this as `SPAD500` in `ftms-treadmill/sim`; add a new finding here and there.
 
 | What | Measured |
