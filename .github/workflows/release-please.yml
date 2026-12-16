@@ -2,7 +2,7 @@ name: Release Please
 
 # On every push to main, release-please keeps a release pull request up to date: next version (SemVer, from the
 # Conventional Commit titles) and CHANGELOG.md. Merging it creates the tag and a draft release; the desktop app is
-# then built here and attached to it. The draft is published by hand after the hardware checks.
+# then built here and attached to it. The draft is published by hand, after the short check where the release gate asks for one.
 # Config: release-please-config.json, current version: .release-please-manifest.json.
 on:
   push:

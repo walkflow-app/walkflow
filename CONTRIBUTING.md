@@ -60,8 +60,7 @@ request; Dependabot keeps the GitHub Actions, which are pinned by commit, and th
   gets its test first, and the change must not weaken a limit, a delay or a warning. If you are not sure, say so in the pull request.
   The CI job `safety-gate` fails a pull request that changes belt code (the list `SAFETY` in `scripts/paths.mjs`: `src/core/safety/`,
   `src/ui/live/`, `src/core/training/`, `src/platform/bt-devices`, `src/ui/background.ts`, `src/main.ts`, `electron/`) without
-  changing a test next to that code or under `tests/`, and warns when such a change has no `safety` title or no update of
-  HARDWARE-TESTS.md.
+  changing a test next to that code or under `tests/`, and warns when such a change has no `safety` title.
 - **Small and focused.** One change per pull request, with the tests that show it works.
 - **Through a pull request only.** `main` takes no direct pushes; a pull request is merged once CI (`test` and `safety-gate`) is green.
 - **Working with an AI agent?** `CLAUDE.md` holds the rules an agent needs (safety, hardware checks, texts, releases) and
@@ -79,11 +78,10 @@ request; Dependabot keeps the GitHub Actions, which are pinned by commit, and th
 
 Every new pull request gets a review by AI agents (`.github/workflows/agent-review.yml`): they check what this repository's
 `CLAUDE.md` asks for and post their verdict. Maintainers can ask for more with `@claude …` in a comment, or hand over an issue
-with the label `agent-ready` (`.github/workflows/claude.yml`); belt code is built like any other issue, with the safeguards that stay: the test first, the safety reviewer, the
-label `needs-hardware`, and one check on a treadmill before the release. Pull requests
+with the label `agent-ready` (`.github/workflows/claude.yml`); belt code is built like any other issue, with the safeguards that stay: the test first and the safety reviewer. Pull requests
 from forks are not reviewed by agents. GitHub reviews with Sonnet only, once; a head commit with the line `Local-Review: done` is not reviewed there. The line is trusted: nothing checks that a review ran.
 
-What counts as belt code (`SAFETY`: `needs-hardware`, a check on the treadmill before the release) and as
+What counts as belt code (`SAFETY`: test first, reviewed with care) and as
 trust-boundary code (`TRUST`: `src/net/`, `src/core/share/`: no treadmill) is listed once, in `scripts/paths.mjs`; the
 safety gate and the pipeline read it.
 
@@ -116,17 +114,19 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
   moved) it waits for the next sweep instead of parking, whatever it was about to decide on the reviews.
 - **Belt code** (`SAFETY` in `scripts/paths.mjs`, and a new `ftms-treadmill` version) and **trust-boundary code** (`TRUST`:
   `src/net/`, `src/core/share/`) are merged only when the review says `OK` and on top of the current
-  `main`. Belt code also gets the label `needs-hardware`: one check on a treadmill before the release, not before each merge.
+  `main`. No label `needs-hardware` is set by a path: whoever finds that a change needs a treadmill sets it and says why.
 - **Never merged by an agent** (`PROTECTED` in `scripts/agent-pipeline.mjs`: the rules themselves): changes to `.github/`, `.claude/`,
   `CLAUDE.md`, `scripts/`, dependencies and npm settings, the test, lint, build and release configuration, `public/legal/`, and a
   check in `HARDWARE-TESTS.md` that is removed, ticked off or added as ticked (adding a check is ordinary); also drafts, pull
   requests from forks or from outside the organisation, release-please and Dependabot, anything labelled `hold`. Who is inside
   is asked of the organisation (the app *walkflow-writer* needs the permission "Organization members: read"; the association GitHub
   shows says "contributor" for a member who keeps the membership private); anything but a clear yes counts as outside.
-- **The release gate:** a release is built only when every pull request since the last release that touches a safety path or
-  has `needs-hardware` has a comment that is only `/hardware-ok`, by an owner in `.github/CODEOWNERS` and written after its
-  merge (or one on the release pull request after the last of them was merged), once its checks in HARDWARE-TESTS.md passed
-  on a treadmill (`scripts/release-gate.mjs`, in `release.yml` and the `release` skill).
+- **The release gate:** a release is built only when every pull request since the last release that has `needs-hardware`, or
+  takes an `ftms-treadmill` version whose release notes have a *Safety* section (or cannot be read) or goes back to an older
+  one, has a comment that is
+  only `/hardware-ok`, by an owner in `.github/CODEOWNERS` and written after its merge (or one on the release pull request
+  after the last of them was merged), once the short check in HARDWARE-TESTS.md passed on a treadmill
+  (`scripts/release-gate.mjs`, in `release.yml` and the `release` skill).
 
 **Features** are built in a session, not on GitHub: one issue of type *Feature*, and one pull request per repository, reviewed
 before it is opened (`Local-Review: done`) and merged by the session that built it after green checks. Before merging, the

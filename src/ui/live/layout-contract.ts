@@ -2,7 +2,7 @@
 // the controls stay reachable. The checks are pure functions over the text of index.html, of every CSS file and of the sources;
 // layout-contract.test.ts reads the files and fails when a rule would hide, trap, cover or move out of reach Start, Pause, Stop,
 // the speed slider and the − and + buttons. Selectors are matched by their last compound only (a rule that names a control or
-// one of its containers is judged; `*` or `:nth-child` rules that reach it by position are not, which the treadmill session covers).
+// one of its containers is judged; `*` or `:nth-child` rules that reach it by position are not: those show only when the app is used).
 // A rule in any other at-rule block (`@container`, `@supports`, `@layer`, `@scope`) may or may not win: the contract is checked
 // without any of them, with each block's rules added and with all of them, so such a rule can break it but cannot fulfil it.
 // It is a heuristic and does not catch what nobody writes by mistake: `font-size: 0` or `color: transparent` on the status line or a

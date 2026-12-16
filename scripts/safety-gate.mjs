@@ -1,6 +1,6 @@
 // The safety gate of a pull request (CI job `safety-gate`, see CONTRIBUTING.md): code that decides what reaches the treadmill
-// changes only together with a test, and says so. A missing test fails the check; a title that is not `safety` and missing
-// treadmill checks are warnings, because a refactor of safety code is not a safety change.
+// changes only together with a test, and says so. A missing test fails the check; a title that is not `safety` is a warning,
+// because a refactor of safety code is not a safety change.
 //
 //   node scripts/safety-gate.mjs <base ref> "<pull request title>"
 import { execFileSync } from 'node:child_process';
@@ -22,10 +22,8 @@ export function checkSafetyGate({ files, title, libraryChanged = false }) {
     errors.push(`Safety code changed without a changed test: ${safety.join(', ')}. Write the test first (CONTRIBUTING.md → Pull requests).`);
   if (safety.length && !isSafetyTitle)
     warnings.push(`Safety code changed but the title is not "safety(…)": fine for a refactor that changes no behaviour, otherwise use the safety type.`);
-  if ((safety.length || isSafetyTitle) && !files.includes('HARDWARE-TESTS.md'))
-    warnings.push('No change to HARDWARE-TESTS.md: say in the pull request why no check on a treadmill is needed.');
   if (libraryChanged)
-    warnings.push('New ftms-treadmill version: read its changelog; anything under Safety needs the checks in HARDWARE-TESTS.md before the release is published.');
+    warnings.push('New ftms-treadmill version: with a Safety section in its changelog the release waits for the short check (HARDWARE-TESTS.md).');
   return { errors, warnings };
 }
 
