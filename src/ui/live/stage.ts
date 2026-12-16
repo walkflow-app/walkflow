@@ -116,8 +116,9 @@ export function setupStage(host: StageHost) {
     $('shKind').textContent = kind === 'workout' ? t.history.tagWorkout : t.history.tagRoute;
     $('shName').textContent = workout?.name ?? (route ? routeName(route.route, lang) : '');
     $('shPlace').textContent = route ? routePlace(route.route, lang) ?? '' : '';
-    // (The time left of the whole workout is under the ring in a large window, and in the small panel under the step's time)
+    // (The time left of the whole workout is under the ring; in small windows interval-ui writes it into this line, after shInfo)
     $('shInfo').textContent = workout ? t.program.summary(workout.steps.length, fmtLength(programLength(workout.steps))) : route?.info ?? '';
+    if (!workout) $('shTotal').textContent = '';
     const desc = route ? routeDescription(route.route, lang) : workout?.description ?? null;
     $('shDesc').textContent = desc?.text ?? '';
     $('shDesc').hidden = !desc;

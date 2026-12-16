@@ -136,7 +136,10 @@ export function setupInterval(host: IntervalHost) {
     const whole = programLength(steps);
     const wholeText = whole.meters === 0 ? fmtTime(whole.sec) : fmtLength(whole);
     $('ivBig').textContent = left ? leftText(left) : wholeText;
-    $('ivBig').classList.toggle('iv-long', !left && whole.meters !== 0);
+    const long = !left && whole.meters !== 0;
+    $('ivBig').classList.toggle('iv-long', long);
+    // 100 minutes and more, or a long distance with its unit: smaller, so it stays inside the ring at its smallest size
+    $('ivBig').classList.toggle('iv-wide', !long && $('ivBig').textContent.length >= 6);
     $('ivBigName').textContent = left ? ('sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
     $('ivBig').classList.toggle('iv-ending', view.ending);
     // Before the start the second line says what the number is; while it runs it is the time left of the whole workout, without words
@@ -144,8 +147,8 @@ export function setupInterval(host: IntervalHost) {
     $('ivSub').textContent = left ? total : t.interval.total;
     $('ivSubName').textContent = total ? t.interval.totalLeft(total) : '';
     const reduced = matchMedia(REDUCED_MOTION).matches;
-    drawRing($('ivRing'), { fraction: view.fraction, // The last seconds: the arc is red like the number (a step's own colour is for the rest of the step)
-      color: view.ending ? 'var(--stop)' : paceColor(view.stepSpeed ?? 0, host.presets()), dashed: view.ending && reduced });
+    // Always the colour of the step's speed, never the red of Stop and the alarms (spec 0020): the number carries the warning
+    drawRing($('ivRing'), { fraction: view.fraction, color: paceColor(view.stepSpeed ?? 0, host.presets()), dashed: view.ending && reduced });
   }
 
   /** The small layout's panel: the current step, the bar and the list of the next steps */
@@ -154,9 +157,9 @@ export function setupInterval(host: IntervalHost) {
     const left = p ? p.left : view.left;
     $('ivSpeed').textContent = step ? t.u.speedValue(target ?? step.speed, 1) : steps[0] && !p ? t.u.speedValue(steps[0].speed, 1) : '–';
     $('ivLeft').textContent = p ? (!left ? '–' : leftText(left)) : fmtLength(programLength(steps));
-    // The time left of the whole workout (only when every step is timed) follows the label, as it did in the line of the info bar before
-    const what = !left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft;
-    $('ivLeftLabel').textContent = p ? (view.totalSec !== null && what ? `${what} · ${t.interval.totalLeft(fmtTime(view.totalSec))}` : what) : t.interval.total;
+    $('ivLeftLabel').textContent = p ? (!left ? '' : 'sec' in left ? t.interval.timeLeft : t.interval.distanceLeft) : t.interval.total;
+    // The time left of the whole workout (only when every step is timed) ends the info line; the large layout has it under the ring
+    $('shTotal').textContent = p && view.totalSec !== null ? ` · ${t.interval.totalLeft(fmtTime(view.totalSec))}` : '';
     $('ivLeft').classList.toggle('iv-ending', view.ending);
     $<HTMLProgressElement>('ivBar').value = p ? Math.round(p.fraction * 1000) : 0;
     const next = upcoming(steps, p ? view.pos.index : -1, NEXT_COUNT);
