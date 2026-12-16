@@ -77,7 +77,7 @@
   html[data-view="training"] .stage[data-mode="map"] > #stageHead { margin-top:auto; border-top:1px solid var(--card-border); border-radius:14px 14px 0 0; padding-top:10px; }
   html[data-view="training"] .stage[data-mode="map"] > #routeLive { border-bottom:1px solid var(--card-border); border-radius:0 0 14px 14px; padding-bottom:10px; }
   html[data-view="training"] .stage[data-mode="map"] > #stageInfo { gap:2px; }
-  html[data-view="training"] .stage[data-mode="map"] :is(#shInfo, #shDesc, #routeEstimate) { display:none; }
+  html[data-view="training"] .stage[data-mode="map"] :is(#shLine, #shDesc, #routeEstimate) { display:none; }
   html[data-view="training"] .stage[data-mode="map"] > #stageInfo:not(:has(.cap-note:not(:empty))) { display:none; }
 
   html[data-view="training"] .stage[data-mode="map"] #routeProfile .profile-svg { height:56px; }
@@ -266,11 +266,13 @@
   }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .main-col {
     position:fixed; z-index:13; top:var(--hdr); left:var(--col-left); width:var(--col-w); bottom:calc(var(--dev-gap) + 16px);
-    display:grid; grid-template-columns:minmax(0, 1fr) auto; align-content:start; overflow-y:auto;
+    display:grid; grid-template-columns:minmax(0, 1fr) auto; row-gap:0; align-content:start; overflow-y:auto;
   }
-  html[data-view="training"][data-stage="free"] .main-col { grid-template-rows:auto auto auto auto minmax(0, 1fr) auto; row-gap:12px; }
-  html[data-view="training"][data-stage="workout"] .main-col { grid-template-rows:auto auto auto auto auto minmax(96px, 1fr) auto auto; row-gap:8px; }
-  /* More rows than free training: the ring is smaller, so the blocks keep their height in a window of 1024 × 600 */
+  /* No row-gap: each part brings its own margin, so a row that is empty (no banner, no status line) costs no height. In a short window the
+     blocks give way first, then the line above the ring (the bar is then reached by scrolling); the ring, the status line and the tiles do not */
+  html[data-view="training"][data-stage="free"] .main-col { grid-template-rows:auto auto auto auto minmax(0, 1fr) auto; }
+  html[data-view="training"][data-stage="workout"] .main-col { grid-template-rows:minmax(0, auto) auto auto auto auto minmax(0, 1fr) auto auto; }
+  /* More rows than free training: the ring is smaller */
   html[data-view="training"][data-stage="workout"] { --ring: clamp(140px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .3), 240px); }
   html[data-view="training"][data-stage]:not([data-stage="route"]) :is(.live, .hero, .hero-speed, .stage) { display:contents; }
   html[data-view="training"] #stageInterval[hidden] { display:none; }
@@ -278,7 +280,7 @@
   html[data-view="training"][data-stage]:not([data-stage="route"]) :is(.belt-banner, .ring-wrap, .iv-lead, .iv-ring-wrap, .iv-blocks, .status-line, .hero-stats, #stageHead, #stageInfo, #stageChart, #stageFreeHint) { grid-column:1 / -1; }
   /* The banner is one of the column's rows (not in the middle of the window); before the first connection it is the connect panel and stands alone */
   html[data-view="training"][data-stage]:not([data-stage="route"])[data-conn] .belt-banner {
-    position:relative; inset:auto; translate:none; width:auto; max-width:none; margin:0; padding:12px 20px; border-radius:18px; text-align:center;
+    position:relative; inset:auto; translate:none; width:auto; max-width:none; margin:8px 0 0; padding:12px 20px; border-radius:18px; text-align:center;
   }
   html[data-view="training"][data-stage="free"][data-conn] .belt-banner { grid-row:3; }
   html[data-view="training"][data-stage="workout"][data-conn] .belt-banner { grid-row:4; }
@@ -289,7 +291,7 @@
     position:relative; display:grid; place-content:center; width:var(--ring); height:var(--ring); text-align:center; justify-self:center;
   }
   html[data-view="training"][data-stage="free"] .ring-wrap { grid-row:1; }
-  html[data-view="training"][data-stage="workout"] .iv-ring-wrap { grid-row:2; }
+  html[data-view="training"][data-stage="workout"] .iv-ring-wrap { grid-row:2; margin-top:4px; }
   html[data-view="training"][data-stage="workout"] .hero .ring-wrap { display:none; }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .ring { display:block; position:absolute; inset:0; width:100%; height:100%; }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .ring :is(.ring-track, .ring-fill) { fill:none; stroke-width:6; stroke-linecap:round; }
@@ -301,36 +303,37 @@
   html[data-view="training"][data-stage="free"] .ring-unit { display:block; position:relative; margin-top:calc(var(--ring) * .03); font-size:calc(var(--ring) * .08); color:var(--mute); }
   /* The workout's ring: the time (or distance) left of the step, large; under it the time left of the whole workout, smaller */
   html[data-view="training"][data-stage="workout"] .iv-big { position:relative; font-size:calc(var(--ring) * .27); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  html[data-view="training"][data-stage="workout"] .iv-big.iv-wide { font-size:calc(var(--ring) * .2); }
   html[data-view="training"][data-stage="workout"] .iv-big.iv-long { font-size:calc(var(--ring) * .15); line-height:1.25; max-width:80%; }
   html[data-view="training"][data-stage="workout"] .iv-sub { position:relative; margin-top:calc(var(--ring) * .04); font-size:calc(var(--ring) * .09); color:var(--mute); font-variant-numeric:tabular-nums; }
-  html[data-view="training"][data-stage="workout"] .iv-lead { display:flex; grid-row:1; justify-content:center; align-items:baseline; gap:8px; margin:0; min-height:1.5em; font-size:1rem; text-align:center; }
+  html[data-view="training"][data-stage="workout"] .iv-lead { display:flex; grid-row:1; justify-content:center; align-items:baseline; gap:8px; margin:0; min-height:0; overflow:hidden; font-size:1rem; text-align:center; }
   html[data-view="training"][data-stage="workout"] .iv-lead .l { color:var(--mute); font-size:.85rem; }
   html[data-view="training"][data-stage="workout"] .iv-lead strong { font-weight:650; font-variant-numeric:tabular-nums; }
   html[data-view="training"][data-stage="free"] .status-line { grid-row:2; }
   html[data-view="training"][data-stage="workout"] .status-line { grid-row:3; }
-  html[data-view="training"][data-stage]:not([data-stage="route"]) .status-line { margin:0; text-align:center; text-shadow:none; flex-shrink:0; }
+  html[data-view="training"][data-stage]:not([data-stage="route"]) .status-line { margin:8px 0 0; text-align:center; text-shadow:none; flex-shrink:0; }
   html[data-view="training"][data-stage="free"] .hero-stats { grid-row:4; }
   html[data-view="training"][data-stage="workout"] .hero-stats { grid-row:5; }
-  html[data-view="training"][data-stage]:not([data-stage="route"]) .hero-stats { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:10px; }
+  html[data-view="training"][data-stage]:not([data-stage="route"]) .hero-stats { margin:8px 0 0; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:10px; }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .hero-stats .stat:not(.stat-speed), html[data-view="training"][data-stage="workout"] .hero-stats .stat-speed {
     display:grid; gap:2px; padding:10px 6px; text-align:center; background:var(--card); border:1px solid var(--card-border); border-radius:14px; box-shadow:0 2px 8px rgba(0, 0, 0, .06);
   }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .hero-stats .stat[hidden] { display:none; }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .hero-stats .v { font-size:clamp(1.4rem, 2.6vw, 2rem); font-weight:650; font-variant-numeric:tabular-nums; text-shadow:none; }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .hero-stats .l { text-shadow:none; }
-  html[data-view="training"][data-stage="free"] #stageChart { grid-row:5; min-height:0; }
+  html[data-view="training"][data-stage="free"] #stageChart { grid-row:5; min-height:0; overflow:hidden; margin:10px 0 0; }
   html[data-view="training"][data-stage="free"] #stageChart > h2 { margin:0 0 4px; text-align:center; font-size:.8rem; font-weight:500; color:var(--mute); }
   html[data-view="training"][data-stage="free"] #stageChart .t-5min { display:none; }
   html[data-view="training"][data-stage="free"] #stageChart .t-walk { display:inline; }
   html[data-view="training"][data-stage="free"] #stageFreeHint, html[data-view="training"][data-stage="free"]:not([data-conn="fresh"]) #todayPlan:not([hidden]) {
-    grid-row:6; margin:0; padding:12px 16px; background:var(--card); border:1px solid var(--card-border); border-radius:14px; box-shadow:0 2px 8px rgba(0, 0, 0, .06);
+    grid-row:6; margin:10px 0 0; padding:12px 16px; background:var(--card); border:1px solid var(--card-border); border-radius:14px; box-shadow:0 2px 8px rgba(0, 0, 0, .06);
   }
   html[data-view="training"][data-stage="free"] #stageFreeHint[hidden] { display:none; }
   html[data-view="training"][data-stage="free"] .main-col:has(#todayPlan:not([hidden])) #stageFreeHint { grid-column:1; border-radius:14px 0 0 14px; border-right:0; }
   html[data-view="training"][data-stage="free"]:not([data-conn="fresh"]) #todayPlan:not([hidden]) { grid-column:2; display:flex; align-items:center; gap:12px; border-radius:0 14px 14px 0; }
   /* The workout's blocks: the steps as blocks (width = length, height = speed), pale ahead and in the colour of the speed once walked; the
      speed written above each block where it fits (a container query on the label), a dot at the position at the height of the actual speed */
-  html[data-view="training"][data-stage="workout"] .iv-blocks { grid-row:6; position:relative; min-height:96px; }
+  html[data-view="training"][data-stage="workout"] .iv-blocks { grid-row:6; position:relative; min-height:0; container-type:size; margin:8px 0 0; }
   html[data-view="training"][data-stage="workout"] .iv-strip { display:block; width:100%; height:100%; }
   html[data-view="training"][data-stage="workout"] .iv-strip :is(.iv-todo, .iv-done, .iv-now-bar) { fill:var(--pace); fill-opacity:.22; }
   html[data-view="training"][data-stage="workout"] .iv-strip .iv-done { fill-opacity:1; }
@@ -347,8 +350,12 @@
     border-radius:50%; background:var(--fg); border:2px solid var(--bg); box-shadow:0 1px 4px rgba(0, 0, 0, .35); pointer-events:none; transition:left .5s linear, top .5s ease;
   }
   html[data-view="training"][data-stage="workout"] .iv-dot[hidden] { display:none; }
-  html[data-view="training"][data-stage="workout"] #stageHead { grid-row:7; margin:0; }
-  html[data-view="training"][data-stage="workout"] #stageInfo { grid-row:8; margin:0; }
+  /* Too low for a block and its label: nothing is drawn rather than a sliver with text over it */
+  @container (max-height: 44px) { html[data-view="training"][data-stage="workout"] .iv-strip, html[data-view="training"][data-stage="workout"] .iv-labels, html[data-view="training"][data-stage="workout"] .iv-dot { display:none; } }
+  html[data-view="training"][data-stage="workout"] #stageHead { grid-row:7; margin:8px 0 0; }
+  html[data-view="training"][data-stage="workout"] #stageInfo { grid-row:8; margin:8px 0 0; }
+  /* The time left of the whole workout is under the ring here; the info line carries it in small windows only */
+  html[data-view="training"][data-stage="workout"] #shTotal { display:none; }
   html[data-view="training"][data-stage="workout"] :is(#stageHead, #stageInfo) { background:var(--card); border:1px solid var(--card-border); border-radius:14px; padding:10px 16px; box-shadow:0 2px 8px rgba(0, 0, 0, .06); }
   html[data-view="training"][data-stage="workout"] :is(#stageHead, #stageInfo)[hidden] { display:none; }
   html[data-view="training"][data-stage="workout"] #stageInterval :is(.iv-now, #ivBar, .iv-next) { display:none; }

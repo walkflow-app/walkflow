@@ -96,14 +96,12 @@ describe('the ring of a workout', () => {
     expect(get('ivBig').classList.contains('iv-ending')).toBe(false);
   });
 
-  it('the arc is red in the last 10 seconds, like the number, and takes the colour of its step again with the next one', () => {
+  it('the arc keeps the colour of its step in the last 10 seconds: only the number turns red, ring and blocks are never the red of the alarms', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
     iv.render(progress(timed, 0, { sec: 10 }), 3, 3);
-    expect(get('ivRing').querySelector('.ring-fill').style.stroke).toBe('var(--stop)');
-    iv.render(progress(timed, 1, { sec: 60 }), 5, 5);
-    expect(get('ivRing').querySelector('.ring-fill').style.stroke).toBe(paceColor(5, PRESETS));
+    expect(get('ivRing').querySelector('.ring-fill').style.stroke).toBe(paceColor(3, PRESETS));
   });
 
   it('with reduced motion the arc is drawn dashed in the last seconds, so the warning is not colour alone; without it the arc stays whole', () => {
@@ -180,16 +178,41 @@ describe('the ring of a workout', () => {
   });
 });
 
-describe('the small layout\'s panel', () => {
-  it('names the time left of the whole workout after the label of the step\'s time, when every step is timed', () => {
+describe('the small layout: the time left of the whole workout stays in the info line', () => {
+  it('is written into the line while a workout runs and every step is timed, and the label of the step\'s time stays as it was', () => {
     const get = page();
     const iv = setupInterval({ presets: () => PRESETS });
     iv.reset(timed, null);
     iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
-    expect(get('ivLeftLabel').textContent).toBe('left · 7:00 left in total');
+    expect(get('shTotal').textContent).toBe(' · 7:00 left in total');
+    expect(get('ivLeftLabel').textContent).toBe('left');
     iv.reset(mixed, null);
     iv.render(progress(mixed, 0, { sec: 240 }), 3, 3);
-    expect(get('ivLeftLabel').textContent).toBe('left');
+    expect(get('shTotal').textContent).toBe('');
+  });
+
+  it('is gone when the workout is not running', () => {
+    const get = page();
+    const iv = setupInterval({ presets: () => PRESETS });
+    iv.reset(timed, null);
+    iv.render(progress(timed, 0, { sec: 240 }), 3, 3);
+    iv.renderPreview(timed, { index: 0, done: { sec: 60 } });
+    expect(get('shTotal').textContent).toBe('');
+  });
+});
+
+describe('a long time in the ring (the app writes minutes and seconds, so from 100 minutes on it has six characters)', () => {
+  it('is drawn smaller, so it fits the ring at its smallest size; up to 99:59 it keeps the large size', () => {
+    const get = page();
+    const iv = setupInterval({ presets: () => PRESETS });
+    iv.renderPreview([{ sec: 6135, speed: 3 }], null);
+    expect(get('ivBig').textContent).toBe('102:15');
+    expect(get('ivBig').classList.contains('iv-wide')).toBe(true);
+    iv.renderPreview([{ sec: 3735, speed: 3 }], null);
+    expect(get('ivBig').textContent).toBe('62:15');
+    expect(get('ivBig').classList.contains('iv-wide')).toBe(false);
+    iv.renderPreview(timed, null);
+    expect(get('ivBig').classList.contains('iv-wide')).toBe(false);
   });
 });
 
@@ -343,6 +366,25 @@ describe('the markup and the styles', () => {
   it('the blink of the number and its reduced-motion rule cover the ring\'s number too', () => {
     expect(styleCss).toMatch(/\.iv-big\.iv-ending\s*\{[^}]*animation:\s*iv-blink/);
     expect(styleCss).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*\.iv-big\.iv-ending[^}]*\{ animation:none; \}/);
+  });
+
+  it('in a short window the blocks give way first, then the line above the ring (the bar is reached by scrolling); the ring, the status line and the tiles do not', () => {
+    const wo = 'html[data-view="training"][data-stage="workout"]';
+    const rule = (sel: string) => layoutCss.split('\n').find(l => l.trim().startsWith(`${sel} {`)) ?? '';
+    // the line above the ring shrinks to nothing, the blocks take what is left, the ring, status, banner and tiles keep their height
+    expect(rule(`${wo} .main-col`)).toMatch(/grid-template-rows:minmax\(0, auto\) auto auto auto auto minmax\(0, 1fr\) auto auto;/);
+    expect(rule(`${wo} .iv-lead`)).toMatch(/min-height:0; overflow:hidden;/);
+    expect(rule(`${wo} .iv-blocks`)).toMatch(/min-height:0; container-type:size;/);
+    // the same for the drawing of free training: with no height left it must not lie over the line under it
+    expect(rule('html[data-view="training"][data-stage="free"] #stageChart')).toMatch(/overflow:hidden;/);
+    // too low for a block and its label: nothing is drawn rather than a sliver with text over it
+    expect(layoutCss).toMatch(/@container \(max-height: 44px\) \{[^}]*\.iv-strip[^}]*\.iv-labels[^}]*\.iv-dot[^}]*display:none/);
+  });
+
+  it('a row that is empty costs no gap: the column spaces its parts by their own margins', () => {
+    // the base styles give .main-col a gap, so the column has to take it away again, in one place only
+    const gaps = [...layoutCss.matchAll(/\.main-col \{[^}]*row-gap:([^;]*);/g)].map(m => m[1]);
+    expect(gaps).toEqual(['0']);
   });
 
   it('before the first connection nothing but the connect panel is on the column: the rules that hide the parts come after those that show them', () => {
