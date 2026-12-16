@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/walkflow-app/walkflow/compare/v0.9.0...v0.9.1) (2026-12-16)
+
+
+### Fixes
+
+* the tests run on Windows again, so the desktop app can be built ([#207](https://github.com/walkflow-app/walkflow/issues/207)) ([5d79600](https://github.com/walkflow-app/walkflow/commit/5d79600d52dd8f677863266c0e59b07159dbba10))
+
 ## [0.9.0](https://github.com/walkflow-app/walkflow/compare/v0.8.2...v0.9.0) (2026-12-16)
 
 
