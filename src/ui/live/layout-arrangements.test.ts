@@ -96,6 +96,38 @@ describe('the check at fixed sizes finds', () => {
     expect(check(CSS.replace('html .side { position: static; }', 'html .side { display: contents; }'))).toEqual([]);
   });
 
+  it('a layer over the bar that the script shows later (an alarm starts hidden)', () => {
+    const html = HTML.replace('<div class="layout">', '<div id="stopAlarm" hidden></div><div class="layout">');
+    expect(check(CSS + '#stopAlarm { position: fixed; z-index: 45; }', html).join('\n')).toMatch(/something lies over the bar/);
+    // what CSS hides in that state is no layer
+    expect(check(CSS + '#stopAlarm { display: none; position: fixed; z-index: 45; }', html)).toEqual([]);
+  });
+
+  it('a bar that is moved away from the edge', () => {
+    for (const move of ['transform: translateY(150%)', 'translate: 0 100%', 'margin-bottom: -200px', 'scale: 0']) {
+      expect(found(`@media ${NARROW} { html[data-view="training"] .dock { ${move}; } }`), move).toMatch(/moves the bar/);
+    }
+    expect(found(`@media ${NARROW} { html[data-view="training"] .dock { transform: none; margin-bottom: 0; } }`)).not.toMatch(/moves the bar/);
+  });
+
+  it('an !important that would win over the rules that fix the bar', () => {
+    expect(found(`@media ${NARROW} { .dock { position: static !important; } }`)).toMatch(/!important/);
+    expect(found('.control { z-index: 1 !important; }')).toMatch(/!important/);
+    expect(found('.dock { color: red !important; }')).not.toMatch(/!important/);
+  });
+
+  it('what quiet mode or developer mode would change', () => {
+    expect(found(`@media ${NARROW} { html[data-view="training"][data-quiet="1"]:not([data-conn="fresh"]) .dock { position: static; } }`)).toMatch(/quiet.*not fixed/);
+    expect(found('html[data-devtools="1"] #stop { display: none; }')).toMatch(/developer.*#stop is not shown/);
+    expect(found('html[data-dev="1"] .dock-foot { visibility: hidden; }')).toMatch(/developer.*#start is not shown/);
+  });
+
+  it('a stop bar that one of the other views hides', () => {
+    for (const view of ['history', 'workouts', 'routes', 'community']) {
+      expect(found(`html[data-view="${view}"] .stopbar { display: none; }`), view).toMatch(new RegExp(`${view}.*stop bar`));
+    }
+  });
+
   it('a page whose end the bar would cover', () => {
     expect(check(CSS.replace('.app { padding-bottom: 150px; }', '.app { padding-bottom: 0; }')).join('\n')).toMatch(/room under the page/);
   });

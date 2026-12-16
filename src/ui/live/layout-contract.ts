@@ -11,7 +11,7 @@
 
 /** `condition`: the at-rule blocks around the rule other than `@media`; null when there are none. `nested`: the rule holds rules of its
  *  own, which are not read */
-export interface Rule { nested?: true; media: string | null; condition: string | null; selector: string; decls: Record<string, string>; file: string }
+export interface Rule { important?: string[]; nested?: true; media: string | null; condition: string | null; selector: string; decls: Record<string, string>; file: string }
 export interface Node { tag: string; id: string; classes: string[]; hidden: boolean; parent: Node | null; children: Node[] }
 
 /** The controls and what contains them in the module */
@@ -81,6 +81,12 @@ function parseDecls(body: string): Record<string, string> {
   return out;
 }
 
+/** The properties a block declares with !important */
+function importantOf(body: string): { important?: string[] } {
+  const names = splitTop(body, ';').filter(d => /!important/i.test(d)).map(d => d.slice(0, d.indexOf(':')).trim().toLowerCase());
+  return names.length ? { important: names } : {};
+}
+
 /** The rules of a CSS text, with the `@media` query and the other conditions they sit in. At-rules without style rules (keyframes,
  *  font-face and the like) are left out. */
 export function parseCss(text: string, file = ''): Rule[] {
@@ -102,7 +108,7 @@ export function parseCss(text: string, file = ''): Rule[] {
       if (head.startsWith('@media')) walk(body, media === null ? head.slice(6).trim() : `${media} >> ${head.slice(6).trim()}`, condition);
       else if (/^@(?:-\w+-)?(keyframes|font-face|page|property|counter-style)\b/.test(head)) continue;
       else if (head.startsWith('@')) walk(body, media, condition === null ? head : `${condition} ${head}`);
-      else for (const sel of splitTop(head, ',').flatMap(expandIs)) rules.push({ media, condition, selector: sel.replace(/\s+/g, ' '), decls: parseDecls(body), file, ...(body.includes('{') && { nested: true as const }) });
+      else for (const sel of splitTop(head, ',').flatMap(expandIs)) rules.push({ media, condition, selector: sel.replace(/\s+/g, ' '), decls: parseDecls(body), file, ...importantOf(body), ...(body.includes('{') && { nested: true as const }) });
     }
   };
   walk(src, null, null);

@@ -4,6 +4,7 @@
 // condition it cannot know (another media feature, @container, a state it does not follow, a pseudo-class) is looked at with and
 // without, so it can break a check and never fulfil one.
 
+import { viewsFor, type View } from '../views';
 import { findAll, matches, parseCss, parseHtml, ruleApplies, TRAPPING, type Node, type Rule } from './layout-contract';
 
 export const LARGE = '(min-width: 1024px) and (min-height: 600px)';
@@ -54,12 +55,12 @@ export function specificity(selector: string): number {
   return ids * 10000 + (classes + attributes) * 100 + types;
 }
 
-interface State { view: 'training' | 'workouts'; stage: string; conn: 'fresh' | 'connected' | 'lost' }
+interface State { view: View; stage: string; conn: 'fresh' | 'connected' | 'lost'; quiet: boolean; dev: boolean }
 
 /** false: the selector cannot apply in this state; true: it does; null: it may */
 function selectorApplies(selector: string, s: State): boolean | null {
-  if (!ruleApplies(selector, { stage: s.stage, conn: s.conn, devtools: false })) return false;
-  const root: Record<string, string> = { view: s.view, stop: s.view === 'training' ? 'controls' : 'bar', quiet: '0', dev: '0' };
+  if (!ruleApplies(selector, { stage: s.stage, conn: s.conn, devtools: s.dev })) return false;
+  const root: Record<string, string> = { view: s.view, stop: s.view === 'training' ? 'controls' : 'bar', quiet: s.quiet ? '1' : '0', dev: s.dev ? '1' : '0' };
   for (const m of selector.matchAll(/(:not\()?\[data-(view|stop|quiet|dev)="([\w-]+)"\]/g)) if ((root[m[2]!] === m[3]) === Boolean(m[1])) return false;
   for (const m of selector.matchAll(/(:not\()?\.connected(?![\w-])/g)) if ((s.conn === 'connected') === Boolean(m[1])) return false;
   // The texts are loaded
@@ -77,6 +78,15 @@ export interface ArrangementInput { html: string; css: { name: string; text: str
 const CONTROLS = ['start', 'pause', 'stop', 'minus', 'plus'];
 const STAGES = ['free', 'workout', 'route'];
 const CONNS = ['fresh', 'connected', 'lost'] as const;
+/** As the person has it, in quiet mode (no safety notice) and in developer mode */
+const MODES = [{ quiet: false, dev: false }, { quiet: true, dev: false }, { quiet: false, dev: true }];
+/** What moves an element from where its position puts it */
+const MOVES: Record<string, (v: string) => boolean> = {
+  transform: v => v !== 'none', translate: v => v !== 'none', scale: v => v !== 'none', rotate: v => v !== 'none',
+  margin: v => !/^0(?:\s+0)*$/.test(v), 'margin-bottom': v => !/^0(px|%|em|rem)?$/.test(v),
+};
+/** Declared !important on the bar or what holds it, these would win over the rules that are read here */
+const DECIDING = new Set(['position', 'bottom', 'left', 'right', 'z-index', 'display', ...Object.keys(MOVES)]);
 
 const chain = (n: Node): Node[] => { const out: Node[] = []; for (let p: Node | null = n; p && p.tag !== '#root'; p = p.parent) out.push(p); return out; };
 
@@ -108,15 +118,25 @@ export function checkArrangements(input: ArrangementInput): string[] {
   };
 
   const found = new Set<string>(missing);
+  const barChain = new Set([...chain(dock), ...inDock]);
+  for (const r of rules) {
+    const props = r.important?.filter(p => DECIDING.has(p)) ?? [];
+    // `[hidden]` hides what carries the attribute, and nothing of the bar does
+    if (props.length && !/\[hidden\]/.test(r.selector) && [...barChain].some(n => matches(n, r.selector))) found.add(`"${r.selector}" sets ${props.join(', ')} with !important on the bar or what holds it, which this check does not follow`);
+  }
+  const zRules = rules.filter(r => Number.isFinite(Number(r.decls['z-index'])) && r.decls['z-index'] !== undefined).map(r => ({ r, targets: nodes.filter(n => matches(n, r.selector)) }));
+  // What is looked at: every screen of the training view in every state of the connection, and the other views with their stop bar
+  const states: State[] = [];
+  for (const mode of MODES) {
+    for (const stage of STAGES) for (const conn of CONNS) states.push({ view: 'training', stage, conn, quiet: mode.quiet, dev: mode.dev });
+    for (const view of viewsFor(true)) if (view !== 'training') states.push({ view, stage: 'free', conn: 'connected', quiet: mode.quiet, dev: mode.dev });
+  }
   for (const size of SIZES) {
     const large = mediaApplies(LARGE, size);
     const media = new Map(rules.map(r => r.media).map(m => [m, m === null ? true : mediaApplies(m, size)]));
-    const states: State[] = [
-      ...STAGES.flatMap(stage => CONNS.map(conn => ({ view: 'training' as const, stage, conn }))),
-      { view: 'workouts', stage: 'free', conn: 'connected' },
-    ];
     for (const state of states) for (const maybe of [false, true]) {
-      const where = `${size.width}x${size.height} ${state.view === 'training' ? `${state.stage} ${state.conn}` : 'other view'}`;
+      const mode = state.quiet ? ' quiet' : state.dev ? ' developer' : '';
+      const where = `${size.width}x${size.height} ${state.view === 'training' ? `${state.stage} ${state.conn}` : `${state.view} view`}${mode}`;
       const bad = (text: string) => found.add(`${where}: ${text}`);
       const on = (r: Rule) => {
         const m = media.get(r.media);
@@ -130,9 +150,10 @@ export function checkArrangements(input: ArrangementInput): string[] {
         if (!d) { d = Object.assign({}, ...matching(n).filter(on).map(r => r.decls)) as Record<string, string>; styles.set(n, d); }
         return d;
       };
-      const shown = (n: Node) => chain(n).every(a => {
+      /** Shown by the CSS; the hidden attribute of index.html is counted only where `asLoaded` says so (the script removes it) */
+      const shown = (n: Node, asLoaded = true) => chain(n).every(a => {
         const d = style(a);
-        return !a.hidden && d.display !== 'none' && d.visibility !== 'hidden' && d.visibility !== 'collapse' && !(d.opacity !== undefined && Number(d.opacity) === 0);
+        return !(asLoaded && a.hidden) && d.display !== 'none' && d.visibility !== 'hidden' && d.visibility !== 'collapse' && !(d.opacity !== undefined && Number(d.opacity) === 0);
       });
 
       if (state.view !== 'training') {
@@ -146,8 +167,10 @@ export function checkArrangements(input: ArrangementInput): string[] {
       // Before the first connection the large layout shows the connect panel only, without the module
       if (!(large && state.conn === 'fresh')) for (const [id, node] of controls) if (node && !shown(node)) bad(`#${id} is not shown`);
 
-      const count = notices.filter(shown).length;
-      if (state.conn === 'fresh' ? count > 1 : count !== 1) bad(`${count} safety notices show (exactly one must)`);
+      if (!state.quiet) {
+        const count = notices.filter(n => shown(n)).length;
+        if (state.conn === 'fresh' ? count > 1 : count !== 1) bad(`${count} safety notices show (exactly one must)`);
+      }
 
       // The bar of a small window: at the bottom edge while there is, or was, a connection
       if (large || state.conn === 'fresh') continue;
@@ -155,6 +178,7 @@ export function checkArrangements(input: ArrangementInput): string[] {
       if (bar.position !== 'fixed') bad('the bar (.dock) is not fixed');
       else if (bar.bottom !== '0' || bar.left !== '0' || bar.right !== '0') bad('the bar (.dock) is not fixed to the bottom edge');
       if (bar.display === 'contents') bad('the bar (.dock) draws no box of its own');
+      for (const [p, moves] of Object.entries(MOVES)) if (bar[p] !== undefined && moves(bar[p])) bad(`${p}: ${bar[p]} moves the bar away from its edge`);
       if (!(parseFloat(style(app)['padding-bottom'] ?? '0') > 0)) bad('there is no room under the page for the bar (.app padding-bottom)');
       for (const a of chain(dock).slice(1)) {
         const d = style(a);
@@ -167,11 +191,10 @@ export function checkArrangements(input: ArrangementInput): string[] {
       }
       // Above everything that can be on the screen with it (dialogs are in the browser's top layer)
       const z = Number(bar['z-index']);
-      for (const r of rules) {
+      for (const { r, targets } of zRules) {
         const other = Number(r.decls['z-index']);
-        if (!Number.isFinite(other) || !on(r)) continue;
-        const targets = nodes.filter(n => matches(n, r.selector));
-        if (targets.some(n => inDock.has(n)) || (targets.length > 0 && !targets.some(shown))) continue;
+        // What the script has not shown yet (an alarm) counts: it lies there when it does
+        if (!on(r) || targets.some(n => inDock.has(n)) || (targets.length > 0 && !targets.some(n => shown(n, false)))) continue;
         if (!(z > other)) bad(`something lies over the bar: "${r.selector}" has z-index ${other}, the bar ${bar['z-index'] ?? 'none'}`);
       }
     }
