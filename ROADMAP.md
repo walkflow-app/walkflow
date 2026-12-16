@@ -6,7 +6,7 @@ moves into *Now*. Each line links to where the work is. The treadmill library an
 [route-store](https://github.com/walkflow-app/route-store/blob/main/ROADMAP.md). Last updated: 2026-12-16.
 
 State: [0.9.1](https://github.com/walkflow-app/walkflow/releases/tag/v0.9.1) (2026-12-16), with ftms-treadmill 0.5.0, tested on
-a Sportstech sPad 500.
+a Sportstech sPad 500 (2026-12-16).
 
 ## Now
 
