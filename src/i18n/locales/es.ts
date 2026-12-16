@@ -112,7 +112,7 @@ export const es: Messages = {
     stepValue: (kmh: number) => u.speedValue(kmh, 1),
     minusLabel: (kmh: number) => `Bajar la velocidad ${u.speed(kmh, 1)}`,
     plusLabel: (kmh: number) => `Subir la velocidad ${u.speed(kmh, 1)}`,
-    rampHint: 'La app alcanza los saltos grandes por pasos (ver ajustes). Parar actúa siempre de inmediato.',
+    rampHint: 'La app hace los cambios grandes de velocidad por pasos (ver ajustes). Parar actúa siempre de inmediato.',
     speed: (kmh: number) => u.speed(kmh, 1),
     ramping: (from: number, to: number) => `Cambiando la velocidad por pasos: ${u.speedValue(from, 1)} → ${u.speed(to, 1)}`,
   },
@@ -253,7 +253,7 @@ export const es: Messages = {
     fileLabel: 'Paquete de entrenamiento',
     exportPackage: 'Exportar como paquete',
     openPackageTitle: '¿Importar este entrenamiento?',
-    openPackageText: (name: string, summary: string) => `“${name}” (${summary}) se ha abierto desde un archivo. ¿Añadirlo a tus entrenamientos? Al ejecutarlo, sus velocidades no superan tu límite de velocidad.`,
+    openPackageText: (name: string, summary: string) => `“${name}” (${summary}) se ha abierto desde un archivo. ¿Añadirlo a tus entrenamientos? Al ejecutarlo, sus velocidades se limitan a tu límite de velocidad.`,
     openPackageConfirm: 'Importar',
     imported: (name: string) => `“${name}” importado.`,
     packageTooLarge: 'Este paquete es demasiado grande (máximo 500 KB).',
@@ -368,7 +368,7 @@ export const es: Messages = {
     openPackageTitle: '¿Importar esta ruta?',
     openPackageText: (name: string, length: string) => `“${name}” (${length}) se ha abierto desde un archivo. ¿Añadirla a tus rutas?`,
     openPackageConfirm: 'Importar',
-    speedNote: (kmh: number) => `Esta ruta trae su propia velocidad: ${u.speed(kmh, 1)}. Al recorrerla no supera tu límite de velocidad.`,
+    speedNote: (kmh: number) => `Esta ruta trae su propia velocidad: ${u.speed(kmh, 1)}. Al recorrerla, se limita a tu límite de velocidad.`,
     packageTooLarge: 'Este paquete es demasiado grande (máximo 2 MB).',
     packageNewer: 'Este paquete se ha creado con una versión más nueva de Walkflow. Actualiza la app para leerlo.',
     packageInvalid: 'Este paquete está dañado o no tiene una ruta utilizable (al menos dos puntos, en total al menos 10 m).',
@@ -638,7 +638,7 @@ export const es: Messages = {
     lostWhileRunning: '⚠ Se ha perdido la conexión mientras la banda (probablemente) estaba en marcha. La app ya no puede detenerla.',
     runningTitle: 'La banda sigue en marcha',
     runningText: 'Después de desconectar, la app ya no puede detener la banda.',
-    stopFirst: 'Parar primero y desconectar',
+    stopFirst: 'Parar primero y luego desconectar',
     force: 'Desconectar de todos modos',
     stillMovingTitle: 'La cinta sigue indicando movimiento',
     stillMovingText: (kmh: number | undefined) =>
@@ -751,7 +751,7 @@ export const es: Messages = {
   disclaimer: {
     title: 'Antes de empezar',
     points: [
-      'Úsalo bajo tu propia responsabilidad. Walkflow es un proyecto privado de código abierto sin ninguna garantía (licencia MIT).',
+      'Usa Walkflow bajo tu propia responsabilidad. Walkflow es un proyecto privado de código abierto sin ninguna garantía (licencia MIT).',
       'Coloca la llave de seguridad de la cinta y sujétala a tu ropa.',
       'Arranca la banda solo mientras estés sobre los apoyapiés laterales, no sobre la banda.',
       'Si se corta la conexión Bluetooth, la app no puede detener la banda. Entonces solo sirven el botón de parada de la cinta o la llave de seguridad.',
@@ -837,6 +837,6 @@ export const es: Messages = {
     closeAnyway: 'Cerrar de todos modos',
     rendererGoneTitle: 'Walkflow ha dejado de funcionar',
     rendererGoneMessage: 'Detén ahora la banda en la cinta.',
-    rendererGoneDetail: 'La ventana ha fallado y la app ya no puede enviar Parar. Usa el botón de parada o la llave de seguridad de la cinta. Walkflow se volverá a abrir después de este mensaje.',
+    rendererGoneDetail: 'La ventana se ha cerrado inesperadamente y la app ya no puede enviar Parar. Usa el botón de parada o la llave de seguridad de la cinta. Walkflow se volverá a abrir después de este mensaje.',
   },
 };
