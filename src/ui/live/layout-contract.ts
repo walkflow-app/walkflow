@@ -17,6 +17,8 @@ export interface Node { tag: string; id: string; classes: string[]; hidden: bool
 /** The controls and what contains them in the module */
 const CONTROL_IDS = ['start', 'pause', 'stop', 'slider', 'minus', 'plus'] as const;
 const LARGE_MEDIA = '(min-width: 1024px) and (min-height: 600px)';
+/** Inside the large size: free training and the workout in two columns (spec 0021) */
+const TWO_COLUMN_MEDIA = '(min-width: 1440px) and (min-height: 700px)';
 /** The rules that may hide the module's container: the view gating (the controls exist in the training view only) */
 const ALLOWED_HIDING = [/^html:not\(\[data-stop="controls"\]\) \.side$/];
 /** The one rule that hides an ancestor: the page stays invisible until the texts are loaded (no flash of untranslated text) */
@@ -205,7 +207,8 @@ export function ruleApplies(selector: string, ctx: Context): boolean {
   }
   return true;
 }
-const isLarge = (r: Rule) => r.media !== null && r.media.replace(/\s+/g, ' ') === LARGE_MEDIA;
+const isMedia = (r: Rule, query: string) => r.media !== null && r.media.replace(/\s+/g, ' ') === query;
+const isLarge = (r: Rule) => isMedia(r, LARGE_MEDIA);
 
 // ---------- the contract ----------
 
@@ -213,10 +216,11 @@ const STAGES = ['free', 'workout', 'route'];
 /** What the column's size must name, so it leaves room for the module and the developer drawer */
 const KEEP_VARS = new Set(['--module-w', '--dev-gap']);
 
-/** The decls that apply to a node in a screen: rules without a media query and the large ones, in source order */
-function appliedIn(rules: Rule[], n: Node, ctx: Context): Record<string, string> {
+/** The decls that apply to a node in a screen: rules without a media query and the large ones (with `two`, those of the two columns
+ *  too), in source order */
+function appliedIn(rules: Rule[], n: Node, ctx: Context, two = false): Record<string, string> {
   const m: Record<string, string> = {};
-  for (const r of rulesFor(rules, n).filter(x => (x.media === null || isLarge(x)) && ruleApplies(x.selector, ctx))) Object.assign(m, r.decls);
+  for (const r of rulesFor(rules, n).filter(x => (x.media === null || isLarge(x) || (two && isMedia(x, TWO_COLUMN_MEDIA))) && ruleApplies(x.selector, ctx))) Object.assign(m, r.decls);
   return m;
 }
 
@@ -240,18 +244,20 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
   const ownWarners = new Set<Node>();
   for (const w of [status, banner, ...['alarm', 'stopAlarm', 'unsupported', 'hiddenBanner'].map(id => findAll(root, n => n.id === id)[0])]) if (w) { ownWarners.add(w); warners.add(w); for (const d of findAll(w, x => ['strong', 'p', 'span'].includes(x.tag) || x.classes.includes('bb-text'))) warners.add(d); for (const a of ancestors(w)) warners.add(a); }
 
-  for (const stage of STAGES) {
+  // One column, and two in a window large enough for them
+  for (const two of [false, true]) for (const stage of STAGES) {
     // Looked at with a live connection: before one the banner is the connect panel over the whole column
     const ctx: Context = { stage, devtools: false, conn: 'connected' };
-    const mine = appliedIn(rules, col, ctx);
+    const applied = (n: Node) => appliedIn(rules, n, ctx, two);
+    const mine = applied(col);
     const forThisScreen = rulesFor(rules, col).some(r => ruleApplies(r.selector, ctx) && r.selector.includes(`[data-stage="${stage}"]`));
     if (!forThisScreen && mine.position !== 'fixed') continue;
-    const where = `the column (.main-col) in ${stage} training`;
+    const where = `the column (.main-col) in ${stage} training${two ? ' (two columns)' : ''}`;
     if (mine.position !== 'fixed') bad.push(`${where} must be position: fixed in the large layout (the banner and the status line lie in it)`);
     // The layer of the column is the layer of the banner in it
     const z = Number(mine['z-index']);
-    const drawerZ = drawer ? Number(appliedIn(rules, drawer, ctx)['z-index'] ?? 0) : 0;
-    const messagesZ = messages ? Number(appliedIn(rules, messages, ctx)['z-index'] ?? 0) : 0;
+    const drawerZ = drawer ? Number(applied(drawer)['z-index'] ?? 0) : 0;
+    const messagesZ = messages ? Number(applied(messages)['z-index'] ?? 0) : 0;
     const moduleZ = Number(moduleDecls['z-index']);
     // The drawer is a child of the column (index.html): its layer is inside the column's, above the rows. So the column scrolls, and its
     // rows never sink under the drawer; a drawer outside the column has to lie below the column's layer instead.
@@ -261,13 +267,18 @@ function checkColumn(root: Node, rules: Rule[], bad: string[], moduleDecls: Reco
     if (!(z < messagesZ && z < moduleZ)) bad.push(`the belt banner lies in ${where}, whose layer (${mine['z-index']}) must be below the messages and the module (${messagesZ}, ${moduleZ})`);
     // The banner and the status line are rows of their own, not the first (the message column lies over it, with its notices) and
     // before the drawing, which is the row that gives way and scrolls first: they never are
-    const rowOf = (n: Node | undefined) => { const v = n ? /^(\d+)/.exec(appliedIn(rules, n, ctx)['grid-row'] ?? '') : null; return v ? Number(v[1]) : null; };
+    const rowOf = (n: Node | undefined) => { const v = n ? /^(\d+)/.exec(applied(n)['grid-row'] ?? '') : null; return v ? Number(v[1]) : null; };
+    // The column of the grid it lies in; null: not named, or over all of them
+    const columnOf = (n: Node) => { const v = applied(n)['grid-column']; return v === undefined || /\/\s*-1$/.test(v) ? null : /^(\d+)/.exec(v)?.[1] ?? null; };
     // The drawing: the walk's chart in free training, the blocks in a workout
-    const drawingRows = [findAll(root, n => n.id === 'stageChart')[0], one('iv-blocks')].map(rowOf).filter((v): v is number => v !== null);
-    const chartRow = drawingRows.length ? Math.min(...drawingRows) : null;
+    const drawings = [findAll(root, n => n.id === 'stageChart')[0], one('iv-blocks')].filter((n): n is Node => n !== undefined);
     for (const [part, name] of [[banner, 'the belt banner'], [status, 'the status line']] as const) {
       if (!part) continue;
       const row = rowOf(part);
+      // A drawing beside it, in another column, is not above or below it
+      const own = columnOf(part);
+      const drawingRows = drawings.filter(d => own === null || columnOf(d) === null || columnOf(d) === own).map(rowOf).filter((v): v is number => v !== null);
+      const chartRow = drawingRows.length ? Math.min(...drawingRows) : null;
       if (row === null) bad.push(`${name} in ${where} needs its own grid-row`);
       else if (row < 2) bad.push(`${name} in ${where} must not be in the first row: the message column starts there, over the column, and would cover it`);
       else if (chartRow !== null && row >= chartRow) bad.push(`${name} in ${where} must lie above the drawing: it is the row that gives way and scrolls first`);
@@ -452,7 +463,7 @@ function checkRules(input: ContractInput, rules: Rule[]): string[] {
   // arrangement queries (the large layout and everything else); what they do at which size is checked in layout-arrangements.ts
   for (const r of rules.filter(x => x.file === input.layoutFile)) {
     if (/stopbar|sbStop|stopBar/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" must not touch the stop bar`);
-    const arranged = r.media !== null && [LARGE_MEDIA, `not all and ${LARGE_MEDIA}`].includes(r.media.replace(/\s+/g, ' '));
+    const arranged = r.media !== null && [LARGE_MEDIA, TWO_COLUMN_MEDIA, `not all and ${LARGE_MEDIA}`].includes(r.media.replace(/\s+/g, ' '));
     if (!arranged && !/^\.(module-(notice|grip)|mode-card|cap-note)$/.test(r.selector) && !/^:root$/.test(r.selector)) bad.push(`${r.file}: "${r.selector}" is outside the arrangements' media queries`);
   }
 

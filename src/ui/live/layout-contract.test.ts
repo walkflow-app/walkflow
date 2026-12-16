@@ -229,6 +229,18 @@ describe('the stage layout (spec 0020)', () => {
     expect(run()).toBe('');
   });
 
+  it('(i) two columns: a drawing beside the ring needs no row order with the banner and the status line; in the same column it does', () => {
+    const two = (rules: string) => run({ css: `${SGOOD}\n@media (min-width: 1440px) and (min-height: 700px) {\n${rules}\n}` });
+    const rows = `${FREE} .belt-banner { grid-column: 1; grid-row: 4; } ${FREE} .status-line { grid-column: 1; grid-row: 3; }`;
+    expect(two(`${rows} ${FREE} #stageChart { grid-column: 2; grid-row: 1 / 7; }`)).toBe('');
+    expect(two(`${rows} ${FREE} #stageChart { grid-column: 1; grid-row: 2; }`)).toMatch(/banner.*above the drawing/);
+    expect(two(`${rows} ${FREE} #stageChart { grid-column: 2; grid-row: 1 / 7; } ${FREE} .belt-banner { grid-row: 1; }`)).toMatch(/banner.*not be in the first row/);
+    // a drawing over both columns is one more row above them
+    expect(two(`${rows} ${FREE} #stageChart { grid-column: 1 / -1; grid-row: 1; }`)).toMatch(/above the drawing/);
+    expect(two(`${FREE} .main-col { position: static; }`)).toMatch(/position: fixed/);
+    expect(two(`${FREE} .main-col { bottom: 0; }`)).toMatch(/room for the developer drawer/);
+  });
+
   it('(h) a rule in @container, @supports or @layer holds only sometimes: it can break the contract, it cannot fulfil it', () => {
     const inside = (at: string, rule: string) => add(`${at} { ${rule} }`);
     for (const at of ['@container (max-height: 44px)', '@supports (display: grid)', '@layer late']) {
@@ -307,6 +319,16 @@ describe('the figures stay readable in every palette (spec 0017, FR-002)', () =>
 });
 
 describe('the real layout', () => {
+  it('one column: the drawing and the blocks are no higher than half their width; from 1440 × 700 free training and the workout have two columns', () => {
+    const at = layoutCss.indexOf('@media (min-width: 1440px) and (min-height: 700px)');
+    expect(at).toBeGreaterThan(0);
+    const one = layoutCss.slice(0, at), two = layoutCss.slice(at, layoutCss.indexOf('\n}', at));
+    expect(one).toMatch(/#stageChart \{[^}]*max-height:calc\(var\(--col-w\) \/ 2\)/);
+    expect(one).toMatch(/\.iv-blocks \{[^}]*max-height:calc\(var\(--col-w\) \/ 2\)/);
+    expect(two).toMatch(/\.main-col \{[^}]*grid-template-columns:minmax\(440px, 2fr\) minmax\(0, 3fr\)/);
+    expect(two).toMatch(/:is\(#stageChart, \.iv-blocks\)[^{]*\{[^}]*max-height:none/);
+  });
+
   it('keeps the controls reachable', () => {
     const files = import.meta.glob<string>(['/src/**/*.ts', '!/src/**/*.test.ts'], { query: '?raw', import: 'default', eager: true });
     const sources = Object.entries(files).map(([path, text]) => ({ path: path.slice(1), text }));

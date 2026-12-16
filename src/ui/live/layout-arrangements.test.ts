@@ -34,7 +34,7 @@ describe('which media query applies at a size', () => {
   });
   it('the sizes checked are those of the spec, with the edges of the large size', () => {
     const names = SIZES.map(s => `${s.width}x${s.height}`);
-    for (const n of ['360x640', '390x844', '667x375', '844x390', '768x1024', '1024x600', '1100x480', '1280x560', '1280x800', '1440x900', '2000x1040', '2560x1440', '1023x800', '1024x599']) expect(names).toContain(n);
+    for (const n of ['360x640', '390x844', '667x375', '844x390', '768x1024', '1024x600', '1100x480', '1280x560', '1280x800', '1440x700', '1440x900', '2000x1040', '2560x1440', '1023x800', '1024x599']) expect(names).toContain(n);
   });
 });
 
