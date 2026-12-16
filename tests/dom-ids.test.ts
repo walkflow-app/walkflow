@@ -1,11 +1,12 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // `$('id')` throws when the page has no such element (src/ui/ui.ts), and what was still to be set up then is not. So every id
 // the code asks for by name has to be in index.html: an element taken out of the page shows up here, not in front of the belt.
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const sources = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap(e => {
   const path = join(dir, e.name);
   if (e.isDirectory()) return sources(path);
