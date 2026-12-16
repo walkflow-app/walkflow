@@ -241,6 +241,33 @@ describe('the stage layout (spec 0020)', () => {
     expect(two(`${FREE} .main-col { bottom: 0; }`)).toMatch(/room for the developer drawer/);
   });
 
+  it('(j) the two-column rules keep what the large layout needs of the module, the messages and the banner', () => {
+    const two = (rules: string) => run({ css: `${SGOOD}\n@media (min-width: 1440px) and (min-height: 700px) {\n${rules}\n}` });
+    const LIVE = 'html[data-view="training"]';
+    for (const [rule, says] of [
+      ['.dock-foot { position: static; }', /dock-foot must be position: sticky/],
+      ['.adjust { position: static; }', /adjust must be position: sticky/],
+      ['.module-box { overflow-y: visible; }', /module-box must scroll/],
+      ['#controlModule { position: absolute; }', /module must be position: fixed/],
+      ['#controlModule { left: 0; }', /module must not set left/],
+      ['#controlModule { width: 200px; }', /var\(--module-w\) wide/],
+      ['#messages { right: 0; }', /message column must keep right/],
+      ['#messages { overflow-y: visible; }', /message column needs a max-height/],
+      ['.belt-banner { position: fixed; right: 0; }', /banner must keep right/],
+    ] as const) expect(two(`${LIVE} ${rule}`), rule).toMatch(says);
+  });
+
+  it('(k) a drawing is beside the banner only when their columns do not overlap, however the span is written', () => {
+    const two = (rules: string) => run({ css: `${SGOOD}\n@media (min-width: 1440px) and (min-height: 700px) {\n${rules}\n}` });
+    const text = (column: string) => `${FREE} .belt-banner { grid-column: ${column}; grid-row: 4; } ${FREE} .status-line { grid-column: ${column}; grid-row: 3; }`;
+    const chart = (column: string, row: string) => ` ${FREE} #stageChart { grid-column: ${column}; grid-row: ${row}; }`;
+    expect(two(text('2') + chart('1 / 3', '2'))).toMatch(/above the drawing/);
+    expect(two(text('2') + chart('1 / span 2', '2'))).toMatch(/above the drawing/);
+    expect(two(text('1 / span 2') + chart('2', '1 / 7'))).toMatch(/above the drawing/);
+    expect(two(text('1') + chart('2 / auto', '1 / 7'))).toMatch(/above the drawing/);
+    expect(two(text('1 / 2') + chart('2 / span 1', '1 / 7'))).toBe('');
+  });
+
   it('(h) a rule in @container, @supports or @layer holds only sometimes: it can break the contract, it cannot fulfil it', () => {
     const inside = (at: string, rule: string) => add(`${at} { ${rule} }`);
     for (const at of ['@container (max-height: 44px)', '@supports (display: grid)', '@layer late']) {
@@ -327,6 +354,8 @@ describe('the real layout', () => {
     expect(one).toMatch(/\.iv-blocks \{[^}]*max-height:calc\(var\(--col-w\) \/ 2\)/);
     expect(two).toMatch(/\.main-col \{[^}]*grid-template-columns:minmax\(440px, 2fr\) minmax\(0, 3fr\)/);
     expect(two).toMatch(/:is\(#stageChart, \.iv-blocks\)[^{]*\{[^}]*max-height:none/);
+    // the ring gives way as in one column: with the developer drawer open a higher minimum pushes the banner out of view
+    expect([...two.matchAll(/--ring: ?clamp\((\d+)px/g)].map(m => m[1])).toEqual(['140', '140']);
   });
 
   it('keeps the controls reachable', () => {

@@ -241,8 +241,9 @@
   html[data-view="training"] .module-grip > span { width:44px; height:5px; border-radius:3px; background:var(--line); }
   html[data-view="training"] .module-grip:active { cursor:grabbing; }
 
-  /* Per-screen rules never set a property that the shared rules set (the shared selector is the more specific one, and layout-contract.ts
-     reads the rules in source order): rows, row gaps and sizes are each screen's own. */
+  /* Per-screen rules never set a property that the shared rules set, except grid-column, which the shared rule sets through :where() so
+     that the two columns can change it (layout-contract.ts reads the rules in source order): rows, row gaps and sizes are each screen's
+     own. */
   /* The middle column of free training and of the workout (spec 0020): no figure column. One column in the middle of the free width, as
      high as the window leaves it (the open drawer keeps its room). Free training: the ring with the speed, the status line, the banner
      when there is one, the tiles, the drawing of the walk and the bar. The workout: the line with the next step, the ring with what is
@@ -376,9 +377,9 @@
   :root {
     --col-w: min(1900px, calc(100vw - var(--module-w) - 48px));
     --col-left: calc((100vw - var(--module-w) - var(--col-w)) / 2);
-    --ring: clamp(240px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .44), 420px);
+    --ring: clamp(140px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .44), 420px);
   }
-  html[data-view="training"][data-stage="workout"] { --ring: clamp(220px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .42 - 10px), 420px); }
+  html[data-view="training"][data-stage="workout"] { --ring: clamp(140px, calc((100dvh - var(--hdr) - var(--dev-gap)) * .42 - 10px), 420px); }
   html[data-view="training"][data-stage]:not([data-stage="route"]) .main-col { grid-template-columns:minmax(440px, 2fr) minmax(0, 3fr); column-gap:40px; }
   html[data-view="training"][data-stage="free"] .main-col { grid-template-rows:minmax(0, 1fr) auto auto auto auto minmax(0, 1fr) auto; }
   html[data-view="training"][data-stage="workout"] .main-col { grid-template-rows:minmax(0, 1fr) minmax(0, auto) auto auto auto auto minmax(0, 1fr) auto; }
