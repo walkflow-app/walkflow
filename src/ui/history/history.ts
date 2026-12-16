@@ -17,6 +17,7 @@ import { onThemeChange } from '../theme';
 import { $, $button, $input, download } from '../ui';
 import { countError } from '../usage';
 import { store } from '../store';
+import { heartRateOfRun, heartRateShown, onHeartRateChange } from '../settings/heart-rate';
 
 const SAVE_RUNS_KEY = 'walkflow.saveRuns';
 const PAGE = 20;
@@ -236,7 +237,8 @@ export function setupHistory(host: HistoryHost) {
     fact(t.history.avgSpeed, t.history.speedValue(r.avgKmh));
     fact(t.history.maxSpeed, t.history.speedValue(r.maxKmh));
     if (r.kcal !== undefined) fact(t.history.kcal, t.number(r.kcal, 0));
-    if (r.avgHr !== undefined && r.maxHr !== undefined) fact(t.history.heartRate, t.history.hrValue(r.avgHr, r.maxHr));
+    const hr = heartRateOfRun(r, heartRateShown());
+    if (hr) fact(t.history.heartRate, t.history.hrValue(hr.avg, hr.max));
 
     const row = el('div', 'row');
     const csv = el('button', undefined, t.history.csv);
@@ -379,6 +381,8 @@ export function setupHistory(host: HistoryHost) {
     drawDays();
     for (const draw of charts.values()) draw();
   });
+  // A run's details that are open gain or lose their heart rate line
+  onHeartRateChange(() => { if (visible) void render(); });
   void checkStorage();
   // The saved run only changes every few seconds, but the badge follows the belt
   setInterval(() => { if (visible && recorder.currentId && recorder.standing !== standingShown) scheduleRender(); }, 1000);
