@@ -3,9 +3,9 @@
 
 import type { Route } from './routes';
 
-export const SAMPLE_NAMES = { en: 'Park Loop', de: 'Parkrunde', fr: 'Tour du parc' };
-export const SAMPLE_PLACE = { en: 'Berlin, Germany', de: 'Berlin, Deutschland', fr: 'Berlin, Allemagne' };
-export const SAMPLE_TEXTS = { en: 'A loop around the park.', de: 'Eine Runde um den Park.', fr: 'Un tour du parc.' };
+export const SAMPLE_NAMES = { en: 'Park Loop', de: 'Parkrunde', fr: 'Tour du parc', es: 'Vuelta al parque' };
+export const SAMPLE_PLACE = { en: 'Berlin, Germany', de: 'Berlin, Deutschland', fr: 'Berlin, Allemagne', es: 'Berlín, Alemania' };
+export const SAMPLE_TEXTS = { en: 'A loop around the park.', de: 'Eine Runde um den Park.', fr: 'Un tour du parc.', es: 'Una vuelta por el parque.' };
 export const SAMPLE_SOURCE = '© OpenStreetMap contributors (ODbL)';
 
 /** About 1.1 km long: a square around the park */

@@ -69,7 +69,7 @@ request; Dependabot keeps the GitHub Actions, which are pinned by commit, and th
 - **No new dependency without asking first** (open an issue). What the app runs is bundled at build time and kept small on purpose:
   besides its own code only the treadmill library, the map library and the sharing library; the desktop app also runs
   `electron-updater` (a runtime dependency in `package.json`, not bundled: `scripts/build-desktop.mjs` leaves it external).
-- **Texts.** The app is in English, German, French and Ukrainian. A new text needs all four (`src/i18n/locales/`); a test checks that
+- **Texts.** The app is in English, German, French, Ukrainian and Spanish. A new text needs all five (`src/i18n/locales/`); a test checks that
   they have the same shape. If you cannot write one of them, put a clear English text there and say so, and it will be fixed.
 - **Structure.** `docs/ARCHITECTURE.md` describes the layers. `npm test` checks them: lower layers do not import higher ones, nothing
   from sharing can reach the treadmill commands, and the pure layers have no DOM.

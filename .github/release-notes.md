@@ -16,4 +16,4 @@ The app is **not signed**. The system warns when you open it for the first time:
 - **Windows:** at “Windows protected your PC”, click *More info → Run anyway*.
 - **Linux:** `chmod +x Walkflow-*.AppImage`, then start it. Web Bluetooth on Linux is untested.
 
-The app is available in English, German, French and Ukrainian.
+The app is available in English, German, French, Ukrainian and Spanish.

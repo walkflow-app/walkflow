@@ -49,6 +49,7 @@ Level 2:
 - `lang.de`
 - `lang.fr`
 - `lang.uk`
+- `lang.es`
 - `run.free`
 - `run.workout`
 - `run.route`

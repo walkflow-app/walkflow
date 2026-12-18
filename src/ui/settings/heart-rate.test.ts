@@ -4,6 +4,7 @@ import { de } from '../../i18n/locales/de';
 import { en } from '../../i18n/locales/en';
 import { fr } from '../../i18n/locales/fr';
 import { uk } from '../../i18n/locales/uk';
+import { es } from '../../i18n/locales/es';
 import { HEART_RATE_STORAGE_KEY, heartRateOfRun, heartRateShown, onHeartRateChange, setupHeartRate } from './heart-rate';
 
 // No DOM in the tests: the switch and the tile are fakes that keep what is written to them
@@ -77,7 +78,7 @@ describe('the setting "Show heart rate"', () => {
     expect(indexHtml).toMatch(/<div class="stat" id="statHr" hidden>\s*<div class="v" id="vHr">/);
   });
 
-  it.each([['en', en], ['de', de], ['fr', fr], ['uk', uk]] as const)('has its label and hint in %s', (_n, loc) => {
+  it.each([['en', en], ['de', de], ['fr', fr], ['uk', uk], ['es', es]] as const)('has its label and hint in %s', (_n, loc) => {
     expect(loc.settings.heartRateLabel.length).toBeGreaterThan(5);
     expect(loc.settings.heartRateHint.length).toBeGreaterThan(20);
   });

@@ -22,12 +22,12 @@ describe('appStartName (level 1)', () => {
 });
 
 describe('langName (level 2)', () => {
-  it('is lang.<language> for the four languages', () => {
-    expect(['en', 'de', 'fr', 'uk'].map(langName)).toEqual(['lang.en', 'lang.de', 'lang.fr', 'lang.uk']);
+  it('is lang.<language> for the five languages', () => {
+    expect(['en', 'de', 'fr', 'uk', 'es'].map(langName)).toEqual(['lang.en', 'lang.de', 'lang.fr', 'lang.uk', 'lang.es']);
   });
 
   it('builds nothing for any other string', () => {
-    for (const l of ['', 'EN', 'es', 'en-US', 'en&x=1', 'en ', '__proto__']) expect(langName(l), l).toBeNull();
+    for (const l of ['', 'EN', 'it', 'en-US', 'en&x=1', 'en ', '__proto__']) expect(langName(l), l).toBeNull();
   });
 });
 
@@ -46,7 +46,7 @@ describe('levelOf', () => {
   });
 
   it('knows nothing else: an outside string has no level, so the sender sends nothing for it', () => {
-    for (const s of ['', 'app.web', 'app.web.v0.7', 'app.web.v0.7.2/x', 'app.web.v0.7.2&p=x', 'app.ios.v0.7.2', 'lang.es', 'lang.en.x', 'view.community', 'Lang.en', 'x\napp.web.v0.7.2']) expect(levelOf(s), s).toBeNull();
+    for (const s of ['', 'app.web', 'app.web.v0.7', 'app.web.v0.7.2/x', 'app.web.v0.7.2&p=x', 'app.ios.v0.7.2', 'lang.it', 'lang.en.x', 'view.community', 'Lang.en', 'x\napp.web.v0.7.2']) expect(levelOf(s), s).toBeNull();
   });
 
   it('gives a level to every fixed name', () => {

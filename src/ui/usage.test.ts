@@ -41,7 +41,7 @@ describe('the sender of usage counts', () => {
     const { count, urls } = setup();
     count(null);
     count('page.x&p=secret' as UsageName);
-    count('lang.es' as UsageName);
+    count('lang.it' as UsageName);
     expect(urls).toEqual([]);
   });
 

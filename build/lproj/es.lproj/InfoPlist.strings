@@ -1,0 +1,3 @@
+/* Text of the macOS Bluetooth permission prompt */
+"NSBluetoothAlwaysUsageDescription" = "Walkflow se conecta a tu cinta de correr por Bluetooth para controlarla y mostrar los datos en directo.";
+"NSBluetoothPeripheralUsageDescription" = "Walkflow se conecta a tu cinta de correr por Bluetooth para controlarla y mostrar los datos en directo.";

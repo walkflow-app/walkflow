@@ -125,7 +125,7 @@ checkout of the library, then `npm link ../ftms-treadmill` here (`npm install` p
 | something that drives or reads the treadmill | the library's repository, [walkflow-app/ftms-treadmill](https://github.com/walkflow-app/ftms-treadmill); then a release of it and a new pinned version here |
 | a part of the page for a feature | `ui/<feature>/` |
 | a part that several features use | `ui/components/` |
-| a text for people | `i18n/locales/en.ts`, `de.ts`, `fr.ts`, `uk.ts` |
+| a text for people | `i18n/locales/en.ts`, `de.ts`, `fr.ts`, `uk.ts`, `es.ts` |
 | a helper for the build or the desktop shell, without the browser | `platform/` |
 
 ## Known debt (small, on purpose not done in one go)

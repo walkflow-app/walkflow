@@ -6,6 +6,7 @@ import { de } from '../../i18n/locales/de';
 import { en } from '../../i18n/locales/en';
 import { fr } from '../../i18n/locales/fr';
 import { uk } from '../../i18n/locales/uk';
+import { es } from '../../i18n/locales/es';
 
 function memory(initial: Record<string, string> = {}) {
   const values = { ...initial };
@@ -60,7 +61,7 @@ describe('the usage section of the Info tab', () => {
 });
 
 describe('the notice in the first-start popup', () => {
-  it.each([['en', en], ['de', de], ['fr', fr], ['uk', uk]] as const)('has its own text in %s, apart from the safety points', (_n, loc) => {
+  it.each([['en', en], ['de', de], ['fr', fr], ['uk', uk], ['es', es]] as const)('has its own text in %s, apart from the safety points', (_n, loc) => {
     expect(loc.disclaimer.usage.length).toBeGreaterThan(20);
     expect(loc.disclaimer.points).not.toContain(loc.disclaimer.usage);
     expect(loc.info.usageWhere('c.goatcounter.com')).toContain('c.goatcounter.com');
