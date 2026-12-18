@@ -1,6 +1,6 @@
 // Two small conveniences, both optional: the download button names the visitor's system and the matching card is marked (on a
 // Mac the web app: there is no macOS app for now),
-// and a first visit from a German browser lands on the German page. This script sends nothing anywhere and stores nothing (the
+// and a first visit from a German or Spanish browser lands on the German or Spanish page. This script sends nothing anywhere and stores nothing (the
 // page's anonymous visit count is a plain image at the end of each page, not part of this script).
 (() => {
   const ua = navigator.userAgent;
@@ -31,9 +31,10 @@
     }
   }
 
-  // The German page is the one in the folder de/; ?lang=en (the language switch) keeps the English one
+  // The German page is the one in the folder de/, the Spanish one in es/; ?lang=en (the language switch) keeps the English one
   const here = document.documentElement.lang;
   const asked = new URLSearchParams(location.search).get('lang');
-  const german = (navigator.languages && navigator.languages[0] || navigator.language || '').toLowerCase().startsWith('de');
-  if (here === 'en' && german && !asked && !/\/de\//.test(location.pathname)) location.replace('de/');
+  const first = (navigator.languages && navigator.languages[0] || navigator.language || '').toLowerCase();
+  const other = first.startsWith('de') ? 'de' : first.startsWith('es') ? 'es' : null;
+  if (here === 'en' && other && !asked) location.replace(other + '/');
 })();

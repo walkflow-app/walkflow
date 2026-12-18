@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walkflow – controla tu cinta de correr desde el ordenador</title>
+<meta name="description" content="Walkflow es una app gratuita y de código abierto que controla cintas de correr con Bluetooth (FTMS): entrenamientos, rutas reales con mapa y tu historial. Sin cuenta, sin nube.">
+<meta name="color-scheme" content="light dark">
+<meta property="og:title" content="Walkflow – controla tu cinta de correr desde el ordenador">
+<meta property="og:description" content="Gratuita y de código abierto. Entrenamientos, rutas reales con mapa y tu historial para cintas de correr con Bluetooth. Sin cuenta, sin nube.">
+<meta property="og:type" content="website">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="canonical" href="{{site}}/es/">
+<link rel="alternate" hreflang="en" href="{{site}}/">
+<link rel="alternate" hreflang="de" href="{{site}}/de/">
+<link rel="alternate" hreflang="es" href="{{site}}/es/">
+<link rel="alternate" hreflang="x-default" href="{{site}}/">
+<meta property="og:url" content="{{site}}/es/">
+<meta property="og:image" content="{{site}}/img/social-es.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Walkflow: la vista de entrenamiento con velocidad, ruta y controles">
+<meta property="og:locale" content="es_ES">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="de_DE">
+<meta property="og:site_name" content="Walkflow">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Walkflow",
+  "description": "Walkflow es una app gratuita y de código abierto que controla cintas de correr con Bluetooth (FTMS): entrenamientos, rutas reales con mapa y tu historial. Sin cuenta, sin nube.",
+  "url": "{{site}}/es/",
+  "applicationCategory": "HealthApplication",
+  "operatingSystem": "macOS, Windows, Linux, Chrome, Edge",
+  "softwareVersion": "{{version}}",
+  "license": "https://opensource.org/licenses/MIT",
+  "inLanguage": "es",
+  "image": "{{site}}/img/social-es.png",
+  "downloadUrl": "https://github.com/walkflow-app/walkflow/releases/latest",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+  }
+}
+</script>
+<link rel="stylesheet" href="../site.css">
+<script src="../site.js" defer></script>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="../favicon.svg" alt="" width="32" height="32">Walkflow</a>
+    <nav class="main" aria-label="Menú principal">
+      <a href="#features">Funciones</a>
+      <a href="#safety">Seguridad</a>
+      <a href="#download">Descarga</a>
+      <a href="https://github.com/walkflow-app/walkflow">Código fuente</a>
+      <span class="langs"><a href="../?lang=en" hreflang="en" lang="en">English</a> · <a href="../de/" hreflang="de" lang="de">Deutsch</a> · <a href="./" hreflang="es" lang="es" aria-current="page">Español</a></span>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="hero" style="padding-top: 24px">
+  <div class="wrap">
+    <h1>Tu cinta de correr, en tus manos</h1>
+    <p class="lead">Walkflow se conecta a tu cinta de correr por Bluetooth y la controla desde el ordenador: entrenamientos por pasos, rutas reales en un mapa y tu historial. Gratis, de código abierto y sin cuenta.</p>
+    <div class="cta">
+      <a class="btn primary" id="dl-main" href="#download" data-label="Descargar para {os}" data-mac-label="Abrir en Chrome o Edge" data-mac-href="../app/?lang=es">Descargar</a>
+      <a class="btn secondary" id="dl-second" href="../app/?lang=es" data-mac-hide>Abrir en el navegador</a>
+    </div>
+    <p class="note version">Última versión <strong>{{version}}</strong> · <a href="https://github.com/walkflow-app/walkflow/releases/tag/v{{version}}">Notas de la versión</a></p>
+    <p class="note">Para cintas de correr con Bluetooth FTMS. Hasta ahora probada con la Sportstech sPad 500. <a href="#compat">Más sobre compatibilidad</a></p>
+    <div class="shot">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../img/dark-es-training.webp">
+        <img src="../img/light-es-training.webp" width="1600" height="1000" alt="La vista de entrenamiento de Walkflow: una ruta alrededor del Reservoir de Central Park en un mapa, la velocidad actual de 4,0 km/h, distancia y tiempo, y los controles con Iniciar, Pausa y Parar.">
+      </picture>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>Cómo funciona</h2>
+    <p class="intro">No hay que configurar nada más que el Bluetooth. Puedes probarlo todo con la cinta de demostración incluida antes de conectar una real.</p>
+    <ol class="steps">
+      <li><strong>Conecta</strong><span>Enciende la cinta y conéctala por Bluetooth. O inicia la demostración, que no necesita cinta.</span></li>
+      <li><strong>Elige qué hacer</strong><span>Entrena libremente, elige un entrenamiento o recorre una ruta y mira dónde estás en el mapa.</span></li>
+      <li><strong>Inicia</strong><span>Walkflow lleva la banda a la velocidad elegida en pequeños pasos. Parar está siempre a un clic, o a la barra espaciadora, de distancia.</span></li>
+    </ol>
+  </div>
+</section>
+
+<section id="features">
+  <div class="wrap">
+    <h2>Qué puede hacer</h2>
+    <p class="intro">La pantalla de la propia cinta es limitada. Walkflow le da una pantalla de verdad.</p>
+
+    <div class="feature">
+      <div class="text">
+        <h3>Rutas con mapa</h3>
+        <p>Camina por un lugar real. Importa un archivo GPX de tu planificador de rutas o elige una de la tienda de rutas. El mapa muestra dónde estás en la ruta, con el progreso y el tiempo que te queda.</p>
+        <ul>
+          <li>Rutas de la tienda del proyecto, con puntos de paso y actualizaciones</li>
+          <li>Mapas abiertos (OpenStreetMap), que solo se cargan para una ruta que elijas</li>
+          <li>Tus propias rutas se pueden exportar y compartir como archivos</li>
+        </ul>
+      </div>
+      <div class="shot"><picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../img/dark-es-routes.webp">
+        <img src="../img/light-es-routes.webp" width="1600" height="1000" loading="lazy" alt="La biblioteca de rutas con cuatro rutas: Vuelta al Außenalster, Vuelta al Reservoir de Central Park, Vuelta al Palacio Imperial de Tokio y Vuelta a la Ringstraße de Viena, cada una con su longitud, su tiempo y un pequeño mapa del recorrido.">
+      </picture></div>
+    </div>
+
+    <div class="feature">
+      <div class="text">
+        <h3>Entrenamientos por pasos</h3>
+        <p>Crea un entrenamiento con pasos de tiempo o de distancia, cada uno con su propia velocidad. Un plan semanal te muestra tus minutos de la semana y te sugiere qué hacer hoy.</p>
+        <ul>
+          <li>Pasos por tiempo o por distancia</li>
+          <li>La velocidad cambia en pasos pequeños, nunca de golpe</li>
+          <li>Importa y exporta entrenamientos como archivos</li>
+        </ul>
+      </div>
+      <div class="shot"><picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../img/dark-es-workouts.webp">
+        <img src="../img/light-es-workouts.webp" width="1600" height="1000" loading="lazy" alt="La biblioteca de entrenamientos con los entrenamientos 5 km constantes, Paseo de la mañana y Ráfagas cortas, cada uno con su número de pasos y su duración o distancia.">
+      </picture></div>
+    </div>
+
+    <div class="feature">
+      <div class="text">
+        <h3>Tu historial</h3>
+        <p>Cada sesión se guarda en tu dispositivo. Mira la distancia por día de los últimos 30 días, tu racha y tu mejor semana, y exporta las sesiones como CSV o TCX.</p>
+        <ul>
+          <li>Se guarda automáticamente, solo en tu dispositivo</li>
+          <li>Copia de seguridad y restauración en un solo archivo</li>
+          <li>Exportación para otras apps de fitness</li>
+        </ul>
+      </div>
+      <div class="shot"><picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../img/dark-es-history.webp">
+        <img src="../img/light-es-history.webp" width="1600" height="1000" loading="lazy" alt="La vista del historial: distancia de esta semana, de este mes y total, un gráfico de barras con la distancia por día de los últimos 30 días, días seguidos, la sesión más lejana y la más larga y la mejor semana.">
+      </picture></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Privada por diseño</h2>
+    <p class="intro">No tienes que registrarte ni entregar nada.</p>
+    <div class="facts">
+      <div class="fact"><h3>Sin cuenta, sin nube</h3><p>Tus sesiones, entrenamientos y rutas se quedan en tu propio dispositivo.</p></div>
+      <div class="fact"><h3>Sin seguimiento de personas</h3><p>Sin cookies, sin publicidad, sin scripts de terceros. Solo recuentos anónimos, nada sobre quién eres.<!-- usage -->*<!-- /usage --></p></div>
+      <div class="fact"><h3>Código abierto</h3><p>Licencia MIT. Puedes leer cada línea y puedes cambiarla.</p></div>
+      <div class="fact"><h3>Funciona sin conexión</h3><p>Instálala desde el navegador o como app de escritorio. El mapa y la tienda de rutas necesitan internet; lo demás, no.</p></div>
+    </div>
+    <!-- usage -->
+    <p class="fineprint">* Esta página y la app cuentan de forma anónima con qué frecuencia se usan, con GoatCounter: sin cookie, sin identificador, nunca quién. Tu dirección IP llega al contador como en cualquier sitio web; GoatCounter indica que no la guarda. En la app puedes desactivar todo salvo el recuento del inicio de la app. Detalles: <a href="../app/legal/en/privacy.html">Privacidad</a> (en inglés).</p>
+    <!-- /usage -->
+  </div>
+</section>
+
+<section id="safety">
+  <div class="wrap">
+    <div class="safety">
+      <h2>Por favor, lee esto primero</h2>
+      <ul>
+        <li><strong>Úsala bajo tu propia responsabilidad.</strong> Walkflow es un proyecto privado de código abierto, sin ninguna garantía.</li>
+        <li><strong>Si se corta la conexión Bluetooth, la app no puede parar la banda.</strong> Entonces solo ayudan el botón de parada de la cinta o su llave de seguridad. Ten ambos al alcance de la mano.</li>
+        <li>Si tu cinta tiene llave de seguridad, úsala. Pon la banda en marcha solo mientras estés sobre los apoyapiés laterales.</li>
+        <li>La velocidad, la distancia, las calorías y la frecuencia cardíaca vienen de la cinta o son estimaciones, y pueden ser incorrectas.</li>
+        <li>Detente si no te encuentras bien. Si no estás seguro de que el entrenamiento en cinta te convenga, consulta antes a un médico.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2>Descarga</h2>
+    <p class="intro">De uso gratuito. Los instaladores están en GitHub; los enlaces descargan el archivo directamente.</p>
+    <div class="downloads">
+      <a class="dl" data-os="mac" data-badge="Tu sistema" href="../app/?lang=es"><strong><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>macOS</strong><span>Por ahora no hay app de escritorio. Abre Walkflow en Chrome o Edge e instálala como app en Ajustes → Info.</span></a>
+      <a class="dl" data-os="windows" data-badge="Tu sistema" href="https://github.com/walkflow-app/walkflow/releases/download/v{{version}}/Walkflow-{{version}}-win-x64.exe"><strong><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1"/><rect x="13" y="13" width="7.5" height="7.5" rx="1"/></svg>Windows</strong><span>64 bits (.exe)</span></a>
+      <a class="dl" data-os="linux" data-badge="Tu sistema" href="https://github.com/walkflow-app/walkflow/releases/download/v{{version}}/Walkflow-{{version}}-linux-x86_64.AppImage"><strong><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3.5 3L7 15M13 15h4"/></svg>Linux</strong><span>AppImage, 64 bits. El Bluetooth de la app no está probado en Linux.</span></a>
+      <a class="dl" href="../app/?lang=es"><strong><svg class="os" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>En el navegador</strong><span>Chrome o Edge en un ordenador o en un teléfono Android. Instálala como app en Ajustes → Info, sin descargar nada.</span></a>
+    </div>
+    <p class="release">Última versión <strong>{{version}}</strong> · <a href="https://github.com/walkflow-app/walkflow/releases/tag/v{{version}}">Notas de la versión</a> · <a href="https://github.com/walkflow-app/walkflow/releases/download/v{{version}}/SHA256SUMS.txt">SHA256SUMS.txt</a></p>
+    <div class="unsigned">
+      <h3>Los instaladores no están firmados</h3>
+      <p style="margin: 0 0 6px">Tu sistema te avisará al abrir la app por primera vez. Es lo esperado, y el archivo es el de la página de GitHub de este proyecto. Puedes comprobarlo con <code>SHA256SUMS.txt</code> (enlazado arriba).</p>
+      <ul>
+        <li><strong>macOS:</strong> por ahora no hay app para macOS: tendría que ser notarizada por Apple, lo que cuesta una cuota anual, y sin eso macOS la bloquea. Abre Walkflow en Chrome o Edge y pulsa “Instalar Walkflow” en Ajustes → Info (o el icono de instalar en la barra de direcciones). Después se abre como cualquier otra app y funciona sin conexión.</li>
+        <li><strong>Windows:</strong> en “Windows protegió su PC”, haz clic en “Más información” y luego en “Ejecutar de todas formas”.</li>
+        <li><strong>Linux:</strong> haz el archivo ejecutable (<code>chmod +x</code>) y ejecútalo.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="compat" style="padding-top: 8px">
+  <div class="wrap">
+    <h2>¿Qué cintas funcionan?</h2>
+    <p class="intro" style="margin-bottom: 12px">Walkflow habla FTMS (Fitness Machine Service), el protocolo Bluetooth estándar para cintas de correr. El manual o la app de tu cinta suelen decir si lo admite. Hasta ahora se ha probado con una sola cinta, la Sportstech sPad 500; otras pueden comportarse de forma distinta. Los resultados se recogen en las <a href="https://github.com/walkflow-app/walkflow/blob/main/HARDWARE-TESTS.md">notas de pruebas</a> (en inglés). Si pruebas otro modelo, una nota en el <a href="https://github.com/walkflow-app/walkflow/issues">gestor de incidencias</a> ayuda a todos.</p>
+    <p class="intro" style="margin: 0">La versión web necesita Web Bluetooth: Chrome o Edge en un ordenador o en un teléfono Android. Safari y el iPhone no lo admiten; usa en su lugar la app de escritorio. La app está disponible en inglés, alemán, francés, ucraniano y español.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>Walkflow · Licencia MIT · un proyecto independiente, sin relación con ningún fabricante de cintas de correr.</div>
+    <div class="links">
+      <a href="../app/legal/en/legal-notice.html">Aviso legal (en inglés)</a>
+      <a href="../app/legal/en/privacy.html">Privacidad (en inglés)</a>
+      <a href="https://github.com/walkflow-app/walkflow">Código fuente</a>
+      <a href="https://github.com/walkflow-app/walkflow/issues">Informar de un problema</a>
+    </div>
+  </div>
+</footer>
+
+<!-- usage -->
+<img src="{{usage}}/count?p=site.es&t=site.es&e=true" alt="" width="1" height="1">
+<!-- /usage -->
+
+</body>
+</html>
