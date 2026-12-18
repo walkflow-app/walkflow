@@ -27,7 +27,7 @@ pull request; when it drops one, remove it.
 ## Rules
 
 - **English in the repository**: docs, code comments, test names, commit messages, workflow step names. Exceptions: the
-  locale files, the de/fr/uk legal pages, `legacy/`.
+  locale files, the de/fr/uk legal pages, `site/de/` and `site/es/` (the product page in German and Spanish), `legacy/`.
 - **Safety test first.** Anything that changes the speed limit, the ramp, stopping or the warnings (`src/core/safety/`, and
   everything that ends in a call that drives the belt) gets its failing test before the code, and must not weaken a limit,
   a delay or a warning. Most of that logic lives in `ftms-treadmill`; change it there.
