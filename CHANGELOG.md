@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.10.0](https://github.com/walkflow-app/walkflow/compare/v0.9.1...v0.10.0) (2026-12-18)
+
+
+### Features
+
+* Spanish, as a fifth language ([#214](https://github.com/walkflow-app/walkflow/issues/214)) ([e620316](https://github.com/walkflow-app/walkflow/commit/e620316cd5e66bfd0f26cdc407eb27c516a9046f))
+
 ## [0.9.1](https://github.com/walkflow-app/walkflow/compare/v0.9.0...v0.9.1) (2026-12-16)
 
 
