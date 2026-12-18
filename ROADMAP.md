@@ -29,6 +29,7 @@ a Sportstech sPad 500 (2026-12-16).
 
 ## Done recently
 
+- 2026-12-18: the product page in Spanish (`site/es/`), with its own screenshots and preview image; it goes live with the next release or a manual run of the Pages workflow. The legal links on it lead to the English pages, as in the app.
 - 2026-12-16: 0.9.1 (0.9.0 was never published: its Windows build stopped on a test that fails only on Windows,
   [#209](https://github.com/walkflow-app/walkflow/issues/209)), with ftms-treadmill 0.5.0: no ramp step during the start countdown.
 - 2026-12-16: one training view for every screen size ([#195](https://github.com/walkflow-app/walkflow/issues/195)): phones and tablets

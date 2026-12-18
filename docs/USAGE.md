@@ -127,7 +127,7 @@ app's update ended in an error). And `unexpected`: an exception nobody caught (`
 - `error.unexpected.v<x.y.z>`
 
 The platform is `web` for the web build, otherwise the desktop app's system. The version is the app's version, and only a
-plain `x.y.z` (a pre-release sends nothing). The product page is counted separately, by its own pixel (`site.en`, `site.de`: an image without a script or a cookie);
+plain `x.y.z` (a pre-release sends nothing). The product page is counted separately, by its own pixel (`site.en`, `site.de`, `site.es`: an image without a script or a cookie);
 it is not part of the app. `scripts/build-pages.mjs` fills the pixel's address like the app build
 does (`WALKFLOW_USAGE`, else the official site for the official repository); without a counter the pages carry no pixel and no small print about counting.
 
