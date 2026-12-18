@@ -10,12 +10,12 @@ change, with file and line and the proposed new text.
 1. Get the diff (`git diff origin/main...HEAD` or `gh pr diff <n>`). List what a person would notice: features, settings,
    names of buttons and menus, numbers (limits, times), file formats, commands.
 2. Search the docs for each of these (`grep -rn` in README.md, HARDWARE-TESTS.md, CONTRIBUTING.md, SECURITY.md, `docs/`,
-   `site/index.html`, `site/de/index.html`) and read the matches. Anything the change makes wrong or incomplete is a finding.
+   `site/index.html`, `site/de/index.html`, `site/es/index.html`) and read the matches. Anything the change makes wrong or incomplete is a finding.
 3. **Texts:** every new or changed key in `src/i18n/locales/en.ts` must be in `de.ts`, `fr.ts`, `uk.ts` and `es.ts` with a real
    translation (not English copied over, unless marked). The tests check the shape; you check the meaning. Units: km/h and mph
    both handled?
 4. **Language rules:** everything in the repository is English except the locale files, the de/fr/uk legal pages, `legacy/`
-   and `site/de/`. Comments and test names in English?
+   `site/de/` and `site/es/`. Comments and test names in English?
 5. **Never invented:** legal texts, addresses, names, donation links. Flag any that appear.
 6. **Commit type:** a change to `site/` only is `docs(site)` or `chore(site)`, never `feat(site)`.
 7. **Privacy.** We collect no data about individual users; anonymous statistics to improve the app are fine. Does the change collect, store or send anything about a person or a device, or add a third party? Say so; it is a decision of the maintainer.
