@@ -3,10 +3,10 @@
 What is being done on the Walkflow app and its site, what comes next, and what may come later. The maintainer decides what
 moves into *Now*. Each line links to where the work is. The treadmill library and the route store have their own roadmaps:
 [ftms-treadmill](https://github.com/walkflow-app/ftms-treadmill/blob/main/ROADMAP.md),
-[route-store](https://github.com/walkflow-app/route-store/blob/main/ROADMAP.md). Last updated: 2026-12-16.
+[route-store](https://github.com/walkflow-app/route-store/blob/main/ROADMAP.md). Last updated: 2026-12-18.
 
-State: [0.9.1](https://github.com/walkflow-app/walkflow/releases/tag/v0.9.1) (2026-12-16), with ftms-treadmill 0.5.0, tested on
-a Sportstech sPad 500 (2026-12-16).
+State: [0.10.0](https://github.com/walkflow-app/walkflow/releases/tag/v0.10.0) (2026-12-18), with ftms-treadmill 0.5.0; its belt
+behaviour was checked on a Sportstech sPad 500 (2026-12-16).
 
 ## Now
 
@@ -29,7 +29,8 @@ a Sportstech sPad 500 (2026-12-16).
 
 ## Done recently
 
-- 2026-12-18: the product page in Spanish (`site/es/`), with its own screenshots and preview image; it goes live with the next release or a manual run of the Pages workflow. The legal links on it lead to the English pages, as in the app.
+- 2026-12-18: 0.10.0: Spanish as a fifth language ([#213](https://github.com/walkflow-app/walkflow/issues/213), [#214](https://github.com/walkflow-app/walkflow/pull/214)), with Spanish texts for all store routes ([route-store#59](https://github.com/walkflow-app/route-store/pull/59)).
+- 2026-12-18: the product page in Spanish ([#216](https://github.com/walkflow-app/walkflow/pull/216)), with its own screenshots and preview image; live since the same day. The legal links on it lead to the English pages, as in the app, and the privacy pages name Spanish among the counted languages ([#217](https://github.com/walkflow-app/walkflow/pull/217)).
 - 2026-12-16: 0.9.1 (0.9.0 was never published: its Windows build stopped on a test that fails only on Windows,
   [#209](https://github.com/walkflow-app/walkflow/issues/209)), with ftms-treadmill 0.5.0: no ramp step during the start countdown.
 - 2026-12-16: one training view for every screen size ([#195](https://github.com/walkflow-app/walkflow/issues/195)): phones and tablets
