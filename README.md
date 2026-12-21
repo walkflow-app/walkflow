@@ -96,6 +96,7 @@ npm run dev
 | `npm run lint` | oxlint with type information and knip (unused files, exports, dependencies); rules and how to switch one off for a line in [CONTRIBUTING.md](CONTRIBUTING.md#static-analysis) |
 | `npm run build` | Web build to `dist/` (with service worker) |
 | `npm run electron` | Build the desktop variant and start Electron |
+| `npm run test:desktop` | Build the desktop variant, start it once with a data folder of its own and without network, and check that its page comes up |
 | `npm run electron:dev` | Start Electron in watch mode: changes in `src/` show at once (hot reload), a change in `electron/` restarts the app |
 | `npm run dist` | Installer for the current system in `release/` |
 | `npm run icons` | Regenerate the icons (`scripts/make-icons.mjs`) |

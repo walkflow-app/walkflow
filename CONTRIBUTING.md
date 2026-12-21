@@ -20,6 +20,9 @@ npm run lint
 npm test
 ```
 
+CI also builds the web app and starts the desktop app once (`npm run test:desktop`, `scripts/check-desktop.mjs`: the window, its page and
+the preload script come up, and the app quits). Run it yourself after a change to `electron/` or to the version of Electron.
+
 ## Static analysis
 
 `npm run lint` runs [oxlint](https://oxc.rs/docs/guide/usage/linter) with type information (`--type-aware`, built on
