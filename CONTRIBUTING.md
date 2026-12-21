@@ -91,7 +91,7 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
 - The review is a review of the app *walkflow-reviewer* on the reviewed commit: `OK` approves, `OK with remarks` comments,
   `changes needed` and `blocking` request changes. It runs again on every new commit, except one
   with the line `Local-Review: done` on a person's pull request: the pipeline takes that as `OK` (also when GitHub then
-  merges `main` into it).
+  merges `main` into it, once or more often).
 - `agent-pipeline.yml` (after a review, CI or a fix, and every 15 minutes) decides: merge (squash) when the head commit is
   approved, `test` and `safety-gate` are green and there is no conflict; start `agent-fix.yml` for remarks, a failing check or
   a conflict (one try per commit, a failed fix run is tried once more); or park the pull request with a comment why: the label
@@ -115,12 +115,19 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
 - **Belt code** (`SAFETY` in `scripts/paths.mjs`, and a new `ftms-treadmill` version) and **trust-boundary code** (`TRUST`:
   `src/net/`, `src/core/share/`) are merged only when the review says `OK` and on top of the current
   `main`. No label `needs-hardware` is set by a path: whoever finds that a change needs a treadmill sets it and says why.
-- **Never merged by an agent** (`PROTECTED` in `scripts/agent-pipeline.mjs`: the rules themselves): changes to `.github/`, `.claude/`,
+- **Never merged by an agent** (`PROTECTED` in `scripts/pipeline-config.mjs`: the rules themselves): changes to `.github/`, `.claude/`,
   `CLAUDE.md`, `scripts/`, dependencies and npm settings, the test, lint, build and release configuration, `public/legal/`, and a
   check in `HARDWARE-TESTS.md` that is removed, ticked off or added as ticked (adding a check is ordinary); also drafts, pull
-  requests from forks or from outside the organisation, release-please and Dependabot, anything labelled `hold`. Who is inside
+  requests from forks or from outside the organisation, release-please, anything labelled `hold`. Who is inside
   is asked of the organisation (the app *walkflow-writer* needs the permission "Organization members: read"; the association GitHub
   shows says "contributor" for a member who keeps the membership private); anything but a clear yes counts as outside.
+- **Updates of Dependabot:** the pipeline merges a plain one: only version lines of `package.json` and the lock file, minor or patch
+  (below 1.0 only patch), every package from npm, no new runtime package, no new install script, not `ftms-treadmill`. When the
+  checks are green, an empty commit by the app *walkflow-writer* starts the review (a run Dependabot starts gets no secrets); on
+  `OK` it is merged, anything else is `stuck`. Everything else of Dependabot (major versions, GitHub Actions) is the PM's.
+- **One script for all repositories:** `scripts/agent-pipeline.mjs` is the same file in walkflow, ftms-treadmill and route-store.
+  Change it here first, then copy it; what differs is in `scripts/pipeline-config.mjs`. The job `copies` of the other two fails
+  while they are behind.
 - **The release gate:** a release is built only when every pull request since the last release that has `needs-hardware`, or
   takes an `ftms-treadmill` version whose release notes have a *Safety* section (or cannot be read) or goes back to an older
   one, has a comment that is

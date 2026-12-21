@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -23,6 +24,22 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  # The release build runs the suite on Windows after the tag exists, too late to fix anything (0.8.0 and 0.9.0 were never
+  # published for it). So once on the release pull request, and by hand (walkflow#209). Not a required check: the release
+  # skill waits for it
+  windows:
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && startsWith(github.head_ref, 'release-please--'))
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
 
   # Belt code (the list SAFETY in scripts/paths.mjs) changes only together with a test (scripts/safety-gate.mjs)
   safety-gate:

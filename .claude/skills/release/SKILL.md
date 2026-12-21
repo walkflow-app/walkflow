@@ -19,6 +19,9 @@ Check that the changelog lists what was merged since the last release (`git log 
 with the workflow token, which starts no CI, and `main` needs `test` and `safety-gate`: with the agent pipeline on, an empty
 commit of *walkflow-writer* starts them (`agent-pipeline.yml`, within 15 minutes); otherwise close and reopen it.
 
+The job `windows` runs only here: wait until it is green too (it is not a required check, so GitHub would let you merge). Red:
+stop, the fix goes in first.
+
 Then the release gate, which says whether this release needs the treadmill:
 
 ```bash
@@ -80,5 +83,13 @@ If no run started within a minute, start one: `gh workflow run pages.yml --ref m
 curl -s https://walkflow-app.github.io/ | grep -o 'Walkflow-[0-9.]*-[^"]*' | sort -u
 ```
 
-The download links must name the new version (GitHub Pages can take a minute). Then report in a few lines: version, what is
+The download links must name the new version (GitHub Pages can take a minute).
+
+## 7. The roadmap
+
+In `ROADMAP.md`: *State* names the new version, its date and the `ftms-treadmill` version; what the release finished moves from
+*Now* or *Next* to *Done recently*; *Last updated*. One pull request, `docs: roadmap after <version>`, merged after green checks.
+From a session in `meta` also the board and the other roadmaps the release finished something in (skill `roadmap`).
+
+Then report in a few lines: version, what is
 in it, the release and site links, anything that needed a second try.

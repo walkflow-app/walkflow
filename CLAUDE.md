@@ -2,7 +2,7 @@
 
 Walkflow drives a real treadmill that a person is standing on. Safety is a matter of course here, not the goal that overrides
 everything: code that can end in a command to the belt (**belt code**, the list `SAFETY` in `scripts/paths.mjs`) is built test
-first and reviewed twice; everything else, also what lies nearby, is ordinary work. Agents build and merge belt code (the
+first and reviewed by the safety reviewer; everything else, also what lies nearby, is ordinary work. Agents build and merge belt code (the
 maintainer's decision, 2026-11-22); the treadmill is checked only for what only a treadmill can show (below). Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md) and
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code; this file only adds what an agent tends to miss.
 
@@ -83,6 +83,9 @@ npm run dev                                     # Demo (no treadmill) in the con
 - **Stop list** (only these wait for the maintainer): approving a feature; scope, non-goals, what a person sees; a new runtime
   dependency; data that leaves the device or a new third party; money or an account; the treadmill and `/hardware-ok`; facts only
   the maintainer has; secrets, settings, rulesets; publishing; the rules themselves (`CLAUDE.md`, `.claude/`, workflows, gates).
+- **Between the steps** of approved or requested work an agent does not ask: it starts the next one and says so (review, issue,
+  pull request, merge where nothing waits for the maintainer). After a merge it cleans up unasked: its own branch, its own
+  servers, `main` pulled, the board, the roadmap.
 - **Handing back:** for a stop-list item the label `needs-maintainer` and a line `Stop: <item>`; anything else is yours to decide,
   or `stuck` (the pipeline's label; the PM looks). A material spec gap: a `Spec gap:` comment with a proposal and `Stop:`.
 - **A rule that does not fit:** follow the principles as far as you can, and write the rule with a proposed change under
@@ -107,7 +110,7 @@ npm run dev                                     # Demo (no treadmill) in the con
   nothing checks that a review ran.
 - **Before a session merges a pull request:** `node scripts/agent-pipeline.mjs protected <pr>`. It exits 0 only when nothing in it
   waits for the maintainer (the rules themselves, a removed test, a changed hardware check, the labels `hold` and
-  `needs-maintainer`); for belt code it says to bring the branch up to date first.
+  `needs-maintainer`), and then the session merges, belt code of an approved feature or a bug included; for belt code it says to bring the branch up to date first.
 - **Treadmill checks**: skill `hardware-check` says whether a change needs the treadmill at all, reads a log the maintainer
   pastes, and prepares the short check (mode C: the build running, the log followed, the steps).
 - **Website**: agent `site-editor`.
