@@ -12,6 +12,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:desktop": "node scripts/build-desktop.mjs && node scripts/check-desktop.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.electron.json",
     "build:pages": "npm run typecheck && node scripts/build-pages.mjs",
     "build:desktop": "node scripts/build-desktop.mjs",
