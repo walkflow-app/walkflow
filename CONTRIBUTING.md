@@ -122,7 +122,8 @@ takes a pull request to `main` without a maintainer. The rules are in `scripts/a
   is asked of the organisation (the app *walkflow-writer* needs the permission "Organization members: read"; the association GitHub
   shows says "contributor" for a member who keeps the membership private); anything but a clear yes counts as outside.
 - **Updates of Dependabot:** the pipeline merges a plain one: only version lines of `package.json` and the lock file, minor or patch
-  (below 1.0 only patch), every package from npm, no new runtime package, no new install script, not `ftms-treadmill`. When the
+  (below 1.0 only patch), every package from npm, no package the lock file did not have, no new install script, not
+  `ftms-treadmill`. What an updated package itself depends on may move further. When the
   checks are green, an empty commit by the app *walkflow-writer* starts the review (a run Dependabot starts gets no secrets); on
   `OK` it is merged, anything else is `stuck`. Everything else of Dependabot (major versions, GitHub Actions) is the PM's.
 - **One script for all repositories:** `scripts/agent-pipeline.mjs` is the same file in walkflow, ftms-treadmill and route-store.

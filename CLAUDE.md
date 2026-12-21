@@ -118,7 +118,7 @@ npm run dev                                     # Demo (no treadmill) in the con
   before the release pull request is merged, for the short check and one `/hardware-ok`; publishing a release is the maintainer's.
 - **Agent pipeline** (`AGENT_PIPELINE` = `on`, CONTRIBUTING.md → *Agents on GitHub*): agents review, fix and merge pull
   requests themselves; the release gate waits for the maintainer's `/hardware-ok` where the treadmill is needed, and the paths
-  in `PROTECTED` of `scripts/agent-pipeline.mjs` are never merged by an agent. Never change that list, the gates or the
+  in `PROTECTED` of `scripts/pipeline-config.mjs` are never merged by an agent (but plain updates of Dependabot). Never change that list, the gates or the
   workflows to let more through without being asked.
 - **On GitHub:** `agent-review.yml` runs the reviewers on every new pull request and posts their verdicts (comment
   `@claude review` to run it again); `claude.yml` takes on `@claude …` requests and issues labelled `agent-ready`: bugs and
