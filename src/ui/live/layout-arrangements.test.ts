@@ -214,3 +214,9 @@ describe('one view', () => {
     expect(block('(max-height: 499px)')).toMatch(/\.dock \.presets \{ display:none; \}/);
   });
 });
+
+describe('the map credit and the log drawer', () => {
+  it('in a large window the credit at the bottom right of the map stays above the log drawer (#212)', () => {
+    expect(layoutCss).toMatch(/html\[data-view="training"\] \.stage \.maplibregl-ctrl-bottom-right \{ bottom:var\(--dev-gap\); \}/);
+  });
+});

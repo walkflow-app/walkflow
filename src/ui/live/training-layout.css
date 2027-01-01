@@ -176,6 +176,8 @@ html[data-view="training"][data-stage="workout"][data-conn="fresh"] :is(.iv-lead
   /* The map's controls in the lower right corner of the map, all three one kind of box: the brightness (dark theme, a vertical
      slider) above the zoom buttons. The map is the whole window, so they sit at the very edge and the module may cover them. */
   html[data-view="training"] .stage .maplibregl-ctrl-top-right { top:auto; bottom:calc(36px + var(--dev-gap)); right:0; }
+  /* The map credit (bottom right) stays above the log drawer, like the zoom buttons */
+  html[data-view="training"] .stage .maplibregl-ctrl-bottom-right { bottom:var(--dev-gap); }
   html[data-view="training"] .stage .maplibregl-ctrl-group,
   html[data-view="training"] #mapBrightnessBox {
     width:32px; box-sizing:border-box; border-radius:8px; background:color-mix(in srgb, var(--card) 92%, transparent);
